@@ -1,5 +1,12 @@
 # Changelog
 
+## Camera recovery — October 23, 2026
+
+- Detect disconnected or ended camera tracks and provide a restart path, including after returning to the page. Preserve saved cards and handle preview playback errors.
+- Add regression tests for ended-track and visibility-return recovery.
+- Live verification: existing 33-pull recap export with audio, refresh recovery, and OBS replay audio. Fresh difficult-card trials, prolonged iPhone testing and a physical 100+ card session remain pending.
+- No version bump, database migration or new dependency.
+
 ## 2.7.8 follow-up — scenes and replay polish — October 23, 2026
 
 - Add 12 small static SVG scenes: three Magic-inspired, three Pokémon-inspired and six holidays. Keep the original scenes and plain colors.

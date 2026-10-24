@@ -233,11 +233,43 @@ export function CardScanner({
     const stream = cameraStream;
     if (!camera || !video || !stream) return;
     video.srcObject = stream;
-    void video.play();
+    void video.play().catch(() => {
+      if (streamRef.current === stream) setCameraStatus("Camera preview paused. Restart the camera to continue.");
+    });
     return () => {
       if (video.srcObject === stream) video.srcObject = null;
     };
   }, [camera, cameraStream]);
+
+  useEffect(() => {
+    if (!cameraStream) return;
+    const track = cameraStream.getVideoTracks?.()[0];
+    const ended = () => {
+      if (streamRef.current !== cameraStream) return;
+      stopCardCamera(cameraStream);
+      streamRef.current = null;
+      setCameraStream(null);
+      setCamera(false);
+      setAutoCountdown(null);
+      detectorRef.current = createFrameDetector();
+      setControls(emptyControls());
+      setCameraStatus("Camera disconnected or stopped. Tap Start camera to reconnect. Your saved cards are kept.");
+    };
+    const resume = () => {
+      if (document.hidden || streamRef.current !== cameraStream) return;
+      if (track?.readyState === "ended") { ended(); return; }
+      const video = videoRef.current;
+      if (video) void video.play().catch(() => {
+        if (streamRef.current === cameraStream) setCameraStatus("Camera preview paused. Restart the camera to continue.");
+      });
+    };
+    track?.addEventListener?.("ended", ended);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      track?.removeEventListener?.("ended", ended);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [cameraStream]);
 
   useEffect(() => () => {
     void dispose();

@@ -1099,3 +1099,17 @@ describe("guided live viewfinder", () => {
     await waitFor(() => expect(terminate).toHaveBeenCalledTimes(1));
   });
 });
+
+it.each(['ended','visibilitychange'])('offers camera restart after %s without a new capture', async (event) => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const track = Object.assign(new EventTarget(), {readyState:'live',stop:vi.fn(),getSettings:()=>({deviceId:'rear'})});
+  const stream = {getTracks:()=>[track],getVideoTracks:()=>[track]} as unknown as MediaStream;
+  const onResult=vi.fn();
+  render(<CardScanner onResult={onResult} consentStore={consentStore('allow')} startCamera={vi.fn(async()=>stream)} listCameras={vi.fn(async()=>[])} />);
+  fireEvent.click(screen.getByRole('button',{name:'Start camera'}));
+  await screen.findByLabelText('Card camera preview');
+  act(()=>{track.readyState='ended';(event==='ended'?track:document).dispatchEvent(new Event(event));});
+  expect(await screen.findByRole('button',{name:'Start camera'})).toBeEnabled();
+  expect(screen.getByText(/Camera disconnected or stopped/)).toBeVisible();
+  expect(onResult).not.toHaveBeenCalled();
+});
