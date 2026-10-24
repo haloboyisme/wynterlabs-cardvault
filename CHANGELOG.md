@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.8 follow-up — scenes and replay polish — October 23, 2026
+
+- Add 12 small static SVG scenes: three Magic-inspired, three Pokémon-inspired and six holidays. Keep the original scenes and plain colors.
+- Filter the background picker by category; preserve uploaded artwork, intensity, framing and position when changing scenes. Extend server validation for admin site-wide backgrounds.
+- Simplify replay controls with a saved-pull count, separate previous-session/card-editing sections and dedicated video/OBS areas. Preserve replay, finish, new pack, highlights, removal, export, download, cancel and private-link actions.
+- Keep the existing release version and tags; no database migration or new dependencies. Update both API and web to save the new shared branding presets.
+
 ## 2.7.8 — Collector Workspace — September 27, 2026
 
 - Reconcile current install, upgrade, account, scanner, security, contribution and publishing guides with 2.7.8; preserve historical releases and license terms.

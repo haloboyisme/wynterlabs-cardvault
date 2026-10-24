@@ -9,7 +9,7 @@ INVALID_LOGO_MESSAGE = "Choose a PNG, JPEG, or WebP logo no larger than 512 KB."
 
 
 class BackgroundDesign(BaseModel):
-    preset: Literal["none", "pokemon", "magic", "anime"] = "none"
+    preset: Literal["none", "pokemon", "magic", "anime", "magic-arcane", "magic-forest", "magic-ember", "pokemon-meadow", "pokemon-ocean", "pokemon-electric", "holiday-halloween", "holiday-christmas", "holiday-winter", "holiday-newyear", "holiday-valentine", "holiday-spring"] = "none"
     upload: str = Field(default="", max_length=1400000)
     still: str = Field(default="", max_length=1400000)
     opacity: float = Field(default=0.35, ge=0, le=0.8)

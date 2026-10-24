@@ -107,3 +107,19 @@ it("switches focused workspaces without discarding a draft",async()=>{
  fireEvent.click(screen.getByRole("button",{name:/1 Look/}));
  expect(screen.getByLabelText("Card animation")).toHaveValue("flip");
 });
+
+it("keeps replay, editing and sharing actions available in the simplified menu",async()=>{
+ const {container}=render(<Studio/>);await screen.findByText("Save presentation settings");
+ container.querySelector("details")!.open=true;
+ fireEvent.click(screen.getByRole("button",{name:/3 Replay & OBS/}));
+ expect(screen.getByRole("heading",{name:"Watch it again."})).toBeVisible();
+ expect(screen.getByRole("button",{name:"Replay recap"})).toBeEnabled();
+ expect(screen.getByRole("button",{name:"Finish Pack & replay"})).toBeEnabled();
+ expect(screen.getByRole("button",{name:"Save recap video"})).toBeVisible();
+ fireEvent.click(screen.getByText("Choose cards for the replay"));
+ fireEvent.click(screen.getByRole("button",{name:"Highlight Example"}));
+ await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith("/api/v1/presentation/events",expect.objectContaining({body:expect.stringContaining('"kind":"highlight","target":"one"')})));
+ fireEvent.click(screen.getByText("Previous session & new pack"));
+ expect(screen.getByRole("button",{name:"Start new pack"})).toBeDisabled();
+ expect(screen.getByRole("button",{name:"Replay last session"})).toBeDisabled();
+});

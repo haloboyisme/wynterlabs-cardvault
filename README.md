@@ -68,7 +68,7 @@ A redesigned collector workspace adds sidebar/top navigation, header search, pho
 
 ### Included from Version 2.7.7
 
-- **Custom backgrounds:** three original trainer, mana and anime-inspired stills; layer your own PNG, JPEG or GIF over a preset. Personal choices stay per account/browser; admins can save site-wide defaults and restore branding.
+- **Custom backgrounds:** 15 illustrated scenes across Magic-inspired, Pokémon-inspired, anime and holiday categories, plus plain theme colors; layer your own PNG, JPEG or GIF over a preset. Personal choices stay per account/browser; admins can save site-wide defaults and restore branding.
 - **Comfort and speed:** adjustable motion speed and three interface cue styles. Animated uploads switch to a still while scanning, hidden, reduced-motion or low-power mode is active.
 - **Catalog recovery:** all supported games by default, live per-game results and retry failed games only. One failed provider no longer stops the remaining games.
 - **Scanner and recap:** wider framing, zoom out/in, rotated and contrast-enhanced OCR retries, uncapped saved recap lists and smaller export image buffers.
@@ -296,3 +296,5 @@ For alternate ports, recovery, upgrades, and additional details, follow the
 Made for fun, learning, and collectors who would rather spend money on cards.
 
 </div>
+
+Latest follow-up: [Expanded scenes and simplified replay controls](docs/scenes-and-replay.md).

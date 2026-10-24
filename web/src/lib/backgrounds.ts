@@ -1,8 +1,20 @@
 export const BACKGROUNDS = [
-  {id:"none",name:"Plain · use theme colors",image:""},
-  {id:"pokemon",name:"Pokémon · trainer horizon",image:"/backgrounds/trainer-horizon.png"},
-  {id:"magic",name:"Magic · five mana realms",image:"/backgrounds/mana-realms.png"},
-  {id:"anime",name:"Anime · neon evening",image:"/backgrounds/neon-evening.png"},
+  {id:"none",name:"Plain · use theme colors",image:"",group:"Classic"},
+  {id:"pokemon",name:"Pokémon · trainer horizon",image:"/backgrounds/trainer-horizon.png",group:"Pokémon"},
+  {id:"magic",name:"Magic · five mana realms",image:"/backgrounds/mana-realms.png",group:"Magic"},
+  {id:"anime",name:"Anime · neon evening",image:"/backgrounds/neon-evening.png",group:"Classic"},
+  {id:"magic-arcane",name:"Magic · arcane observatory",image:"/backgrounds/magic-arcane.svg",group:"Magic"},
+  {id:"magic-forest",name:"Magic · enchanted woodland",image:"/backgrounds/magic-forest.svg",group:"Magic"},
+  {id:"magic-ember",name:"Magic · ember peaks",image:"/backgrounds/magic-ember.svg",group:"Magic"},
+  {id:"pokemon-meadow",name:"Pokémon · meadow adventure",image:"/backgrounds/pokemon-meadow.svg",group:"Pokémon"},
+  {id:"pokemon-ocean",name:"Pokémon · ocean journey",image:"/backgrounds/pokemon-ocean.svg",group:"Pokémon"},
+  {id:"pokemon-electric",name:"Pokémon · electric skyline",image:"/backgrounds/pokemon-electric.svg",group:"Pokémon"},
+  {id:"holiday-halloween",name:"Halloween · moonlit pumpkins",image:"/backgrounds/holiday-halloween.svg",group:"Holidays"},
+  {id:"holiday-christmas",name:"Christmas · snowy village",image:"/backgrounds/holiday-christmas.svg",group:"Holidays"},
+  {id:"holiday-winter",name:"Winter · northern lights",image:"/backgrounds/holiday-winter.svg",group:"Holidays"},
+  {id:"holiday-newyear",name:"New Year · midnight celebration",image:"/backgrounds/holiday-newyear.svg",group:"Holidays"},
+  {id:"holiday-valentine",name:"Valentine’s · rose garden",image:"/backgrounds/holiday-valentine.svg",group:"Holidays"},
+  {id:"holiday-spring",name:"Spring · egg hunt",image:"/backgrounds/holiday-spring.svg",group:"Holidays"},
 ];
 export const backgroundDefaults = {preset:"none",upload:"",still:"",opacity:0.35,position:"center",size:"cover"};
 export type BackgroundSettings = typeof backgroundDefaults;
