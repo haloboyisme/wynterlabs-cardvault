@@ -82,6 +82,8 @@ def create_app(
     app.include_router(scan_failures.router)
     app.include_router(presentation.router)
     app.include_router(catalog.router)
+    from app.routers.inventory import router as inventory_router
+    app.include_router(inventory_router)
     app.include_router(collection.router)
     app.include_router(custom_cards.router)
     app.include_router(community.router)

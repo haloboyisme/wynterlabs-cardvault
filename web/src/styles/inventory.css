@@ -1,0 +1,11 @@
+.cv-tools{padding:clamp(14px,2vw,26px);margin-bottom:18px;border:1px solid #9380c755;border-radius:18px;background:#9676df0c;overflow-wrap:anywhere}
+.cv-tools .cv-line,.cv-tools .cv-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cv-tools .cv-row{border-top:1px solid #9289b63d;padding:14px 0}
+.cv-tools .cv-row>div:first-of-type{flex:1 1 215px}
+.cv-tools .cv-row>div+div{font-variant-numeric:tabular-nums;flex:0 1 245px}
+.cv-tools label{display:grid;gap:5px;min-width:0;flex:1 1 140px}
+.cv-tools form{padding:18px;margin:14px 0;background:#9676df16;border-radius:14px}
+.cv-tools input:not([type=checkbox]),.cv-tools select{max-width:100%;min-width:0;border-radius:9px;padding:10px;border:1px solid #9085bf88;color:inherit;background:transparent}
+.cv-tools option{color:CanvasText;background:Canvas}
+.cv-tools input[type=checkbox]{width:20px;height:20px;accent-color:#875de9}
+.cv-tools p,.cv-tools small,.cv-tools .cv-row>div{line-height:1.55}

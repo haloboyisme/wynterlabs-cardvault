@@ -36,6 +36,7 @@ services:
       CARDS_CATALOG_MEDIA_CACHE_DIR: /var/lib/wynterlabs/catalog-media
       CARDS_ENVIRONMENT: production
     volumes:
+      - ${CARDS_INSTALL_ROOT}/maintenance:/run/cardvault:ro
       - cards-catalog-media:/var/lib/wynterlabs/catalog-media
     secrets:
       - db_password

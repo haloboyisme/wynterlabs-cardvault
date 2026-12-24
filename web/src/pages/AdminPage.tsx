@@ -7,6 +7,7 @@ import { EmailSettingsPanel } from "../components/EmailSettingsPanel";
 import { GoogleSettingsPanel } from "../components/GoogleSettingsPanel";
 import { DisclosurePanel } from "../components/workspace/DisclosurePanel";
 import { FeedbackBanner } from "../components/workspace/FeedbackBanner";
+import { Maintenance } from "../components/Maintenance";
 import { PageHeader } from "../components/workspace/PageHeader";
 import { StatTile } from "../components/workspace/StatTile";
 import { useAuth } from "../app/auth";
@@ -455,6 +456,7 @@ function AdminContents({ role }: { role: "owner" | "super_admin" | "admin" }) {
       >
         Admin controls
       </PageHeader>
+      {isRoleManager && <Maintenance />}
 
       {(catalog || (isRoleManager && administratorsLoaded)) && (
         <section className="admin-operational-section" aria-labelledby="admin-operational-heading">

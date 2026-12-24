@@ -35,7 +35,7 @@ function approvedCardImage(value: string | undefined, custom = false): string | 
 }
 
 export function CardImage({ name, imageUris, className }: CardImageProps) {
-  const sources = ["normal", "large", "small", "reference", "custom"]
+  const sources = ["normal", "large", "small", "png", "reference", "custom"]
     .map((kind) => ({ kind, source: approvedCardImage(imageUris[kind], kind === "custom") }))
     .filter((item): item is { kind: string; source: string } => Boolean(item.source))
     .filter((item, index, items) => (
@@ -50,6 +50,7 @@ export function CardImage({ name, imageUris, className }: CardImageProps) {
 
   if (!selected) {
     return (
+      <>
       <div
         className={className}
         role="img"
@@ -57,17 +58,21 @@ export function CardImage({ name, imageUris, className }: CardImageProps) {
       >
         Image unavailable for {name}
       </div>
+      {sources.length > 0 && <button type="button" className="button ghost"
+        onClick={event => { event.stopPropagation(); setSourceIndex(0); }}>Retry image</button>}
+      </>
     );
   }
   const reference = selected.kind === "reference";
   return <>
     <img
       className={className}
+      key={selected.source}
       src={selected.source}
       alt={`${name} ${reference ? "reference artwork" : "card"}`}
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setSourceIndex((current) => current + 1)}
+      onError={() => setSourceIndex(current => current === sourceIndex ? current + 1 : current)}
     />
     {reference ? (
       <span className="card-image-reference-note">

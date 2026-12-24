@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.7.12
+Owner diagnostics and host-managed updates. From /opt/cardvault run
+`bash deploy/standalone/maintenance.sh enable` then use `backup` for a first check.
+Daily at 03:30 Indianapolis time the timer runs a local backup, isolated restore
+and version check. Keep the MFA key and offsite backups separately. To upgrade,
+review development and run the same command with `update FULL_COMMIT_ID`.
+
+## 2.7.11
+Per-copy costs, estimated unrealized gain/loss and inclusive price alerts checked
+in the organizer on load and refresh. Missing prices or costs are excluded.
+
+## 2.7.10
+Private binder and folder assignments per inventory entry, bulk moves and extra
+copy filters. Locations belong to the entire entry and are included in DB backups.
+
+## 2.7.9
+Collection account identity, image retry, stale camera request cleanup and
+remembered camera fallback fixes.
+
 ## Camera recovery — October 23, 2026
 
 - Detect disconnected or ended camera tracks and provide a restart path, including after returning to the page. Preserve saved cards and handle preview playback errors.

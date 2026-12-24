@@ -656,6 +656,7 @@ class CollectionImportPreview(Base):
 
 class CollectionItem(Base):
     __tablename__ = "collection_items"
+    organizer: Mapped[dict | None] = mapped_column(json_document(), nullable=True)
     __table_args__ = (
         UniqueConstraint(
             "user_id",

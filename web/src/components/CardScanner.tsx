@@ -156,6 +156,7 @@ export function CardScanner({
   const videoRef = useRef<HTMLVideoElement>(null);
   const viewfinderRef = useRef<HTMLElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
+  const cameraRequest = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
   const workerRef = useRef<CardOcrWorker | null>(null);
   const previewRef = useRef("");
@@ -211,6 +212,7 @@ export function CardScanner({
   };
 
   const dispose = async () => {
+    cameraRequest.current++;
     generation.current += 1;
     busyRef.current = false;
     setBusy(false);
@@ -415,18 +417,26 @@ export function CardScanner({
   }, [refreshCameraList, selectedDeviceId]);
 
   const openCamera = async () => {
+    const request = ++cameraRequest.current;
     setError("");
     setCameraStatus("");
     try {
-      const rememberedDeviceId = deviceStore.read();
+      let rememberedDeviceId = deviceStore.read();
       let stream: MediaStream;
       try {
         stream = await startCamera(rememberedDeviceId ?? undefined);
       } catch (reason) {
         if (!rememberedDeviceId || !cameraUnavailable(reason)) throw reason;
+        if (request !== cameraRequest.current) return;
         deviceStore.clear();
+        rememberedDeviceId = "";
         stream = await startCamera(undefined);
       }
+      if (request !== cameraRequest.current) {
+        stopCardCamera(stream);
+        return;
+      }
+      if (streamRef.current && streamRef.current !== stream) stopCardCamera(streamRef.current);
       detectorRef.current = createFrameDetector();
       setAutoCountdown(null);
       setAutoStatus("");
@@ -436,6 +446,11 @@ export function CardScanner({
       refreshCameraControls(stream);
       await refreshCameraList(stream, rememberedDeviceId ?? "");
     } catch (reason) {
+      if (request !== cameraRequest.current) return;
+      if (reason instanceof Error && reason.name === "NotReadableError") {
+        setError("Camera is busy. Close other camera apps or tabs, then try again or choose a photo.");
+        return;
+      }
       setError(
         cameraPermissionBlocked(reason)
           ? "Camera access is blocked in this browser's site settings. Allow Camera for this WynterLabs site, reload the page, or choose a photo instead."
@@ -456,6 +471,10 @@ export function CardScanner({
     setCameraStatus("");
     try {
       const replacement = await startCamera(deviceId);
+      if (streamRef.current !== previousStream) {
+        stopCardCamera(replacement);
+        return;
+      }
       streamRef.current = replacement;
       setCameraStream(replacement);
       setSelectedDeviceId(deviceId);
