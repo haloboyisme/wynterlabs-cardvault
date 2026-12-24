@@ -178,8 +178,8 @@ require_supported_host() {
   fi
   id="$(sed -n 's/^ID=//p' "$os_file" | tr -d '"' | head -n 1)"
   version="$(sed -n 's/^VERSION_ID=//p' "$os_file" | tr -d '"' | head -n 1)"
-  [[ "$id" = ubuntu && "$version" = 26.04 && "$machine" = x86_64 ]] || \
-    standalone_die "Standalone installation requires Ubuntu 26.04 LTS on amd64."
+  [[ "$id" = ubuntu && ( "$version" = 24.04 || "$version" = 26.04 ) && "$machine" = x86_64 ]] || \
+    standalone_die "Standalone installation requires Ubuntu 24.04 or 26.04 LTS on amd64."
 }
 
 require_safe_directory() {
