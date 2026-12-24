@@ -20,6 +20,7 @@ export function InventoryTools({full=false}:{full?:boolean}) {
   return <section className="cv-tools" key={user?.id}>
     <div className="cv-line"><div><strong>{user?.display_name}</strong> · {user?.email}
       <div>Collections are private to each login. Missing cards? Check your account.</div></div>
+      <Link className="button primary" to="/collection/studio">Visual binders, sets & price history</Link>
       <Link className="button primary" to={full?"/collection":"/collection/organize"}>
         {full?"Back to collection":"Binders, duplicates & price alerts"}</Link></div>
     {full && <Organizer/>}

@@ -92,6 +92,8 @@ export function ScannerPage() {
   useEffect(() => {setEnlargedPhoto(false);}, [capturedPhoto]);
   const [candidates, setCandidates] = useState<ScanCandidate[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [advance, setAdvance] = useState(false);
+  const [shine, setShine] = useState(false);
   const [finish, setFinish] = useState("");
   const [condition, setCondition] = useState<CollectionCondition>("near_mint");
   const [quantity, setQuantity] = useState(1);
@@ -291,7 +293,8 @@ export function ScannerPage() {
     }
   };
 
-  const receiveScan = async ({ hints, previewUrl, imageBlob, trace }: CapturedScan) => {
+  const receiveScan = async ({ hints, previewUrl, imageBlob, trace, reflective }: CapturedScan) => {
+    setShine(Boolean(reflective));
     scanTrace.current = trace ?? scanTrace.current ?? createScanTrace("single");
     setCapturedPhoto(previewUrl);
     setScanHints(hints);
@@ -343,6 +346,11 @@ export function ScannerPage() {
         setEnlargedPhoto(false);
         setSuccess(selected.name + " was added to your collection.");
         setSessionAdded((value) => value + 1);
+        if (advance) {
+          scanTrace.current = null;
+          scanNextCard();
+          setSuccess(selected.name + " saved. Ready for the next card.");
+        }
         setConfirmed(false);
       }
     } catch (reason) {
@@ -437,6 +445,7 @@ export function ScannerPage() {
                 />
               </ScanModeToggle>
               <section className="scanner-session-summary scanner-session-strip" aria-label="Single-card scanning session">
+                <label><input type="checkbox" checked={advance} onChange={e=>setAdvance(e.target.checked)}/> Continuous review · return to camera after each confirmed save</label>
                 <p>{sessionAdded
                   ? `${sessionAdded} ${sessionAdded === 1 ? "card" : "cards"} added this session.`
                   : "No cards added in this session yet."}</p>
@@ -540,6 +549,9 @@ export function ScannerPage() {
           {selected ? <section className="scan-confirmation" aria-labelledby="scan-confirm-title">
             <h2 id="scan-confirm-title">Confirm collection details</h2>
             <p><strong>{selected.name}</strong> · {selected.set.name} · {selected.collector_number}</p>
+            {selected.finishes.some(v=>/foil|etched|holo/i.test(v)&&v!=="nonfoil") &&
+              <p role="note"><strong>Finish check.</strong> {shine?"Bright reflections detected. Sleeves can also cause glare. ":""}
+                Tilt the card under soft light. Check whether the artwork or border changes sheen, then choose the matching finish. A photo alone cannot confirm foil.</p>}
             <label>Finish<select value={finish} onChange={(event) => { setFinish(event.target.value); setConfirmed(false); }}>
               {selected.finishes.map((value) => <option value={value} key={value}>{value}</option>)}
             </select></label>

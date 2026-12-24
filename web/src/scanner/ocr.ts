@@ -170,6 +170,7 @@ export async function createCardOcrWorker(
     async recognize(image) {
       const card = image as HTMLCanvasElement;
       const titleTexts: string[] = [];
+      let previousStrongTitle = "";
       for (const [index, region] of TITLE_REGIONS.entries()) {
         activePass = index;
         await worker.setParameters({
@@ -181,6 +182,10 @@ export async function createCardOcrWorker(
         const title = preprocessOcrRegion(card, region);
         const result = await worker.recognize(title);
         titleTexts.push(result.data.text);
+        // Skip the remaining crops only when independent passes agree.
+        const strong = result.data.confidence >= 92 ? bestTitle(result.data.text).toLowerCase() : "";
+        if (strong.length >= 5 && strong === previousStrongTitle) break;
+        previousStrongTitle = strong;
       }
       const titleText = titleTexts.join("\n");
       const collector = preprocessOcrRegion(card, {

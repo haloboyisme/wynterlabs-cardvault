@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog.summary import first_face_images
 from app.collection_value import collection_price
 from app.database import get_db
 from app.dependencies import CurrentAuth, require_ready_auth, require_role_manager
@@ -46,9 +47,12 @@ async def inventory(auth: CurrentAuth = Depends(require_ready_auth), database: A
              .where(CollectionItem.user_id == auth.user.id)
              .order_by(OracleCard.name, CollectionItem.id))
     result = []
-    for item, printing, name, code in await database.execute(query):
+    rows = (await database.execute(query)).all()
+    faces = await first_face_images(database, [p.id for _, p, _, _ in rows if not p.image_uris])
+    for item, printing, name, code in rows:
         price = collection_price(item, printing)
-        result.append(dict(id=item.id, revision=item.revision, name=name,
+        result.append(dict(id=item.id, images=printing.image_uris or faces.get(printing.id, {}),
+                           history=(item.price_log or {}).get("points", []), revision=item.revision, name=name,
                            detail=f"{printing.game} · {code.upper()} #{printing.collector_number} · {item.finish} · {item.condition}",
                            qty=item.quantity, price=None if price is None else int(round(Decimal(price)*100)),
                            **Tracking(binder="", folder="").model_copy(update=item.organizer or {}).model_dump()))
@@ -80,5 +84,5 @@ async def maintenance(auth: CurrentAuth = Depends(require_role_manager), databas
         status = json.loads(Path("/run/cardvault/status.json").read_text())
     except (OSError, ValueError):
         status = {}
-    return {"schema": schema, "version": "2.7.12",
+    return {"schema": schema, "version": "2.7.16",
             **{k: status.get(k) for k in ("verified", "checked", "available", "free_gb", "services", "backup")}}

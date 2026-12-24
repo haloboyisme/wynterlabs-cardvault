@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.7.16
+Continuous review after manual confirmation, highlight and finish guidance,
+early exit for agreeing OCR crops and conflict checks on collector numbers.
+
+## 2.7.15
+Collection → Price history shows daily estimates and absolute per-copy movers
+over 7, 30 or 90 days. Hourly checks retain 90 daily observations per entry.
+Opt-in email groups newly met thresholds. Existing targets may trigger when enabled.
+
+## 2.7.14
+Active set completion by distinct printing, missing lists and private wishlists.
+
+## 2.7.13
+Nine-pocket binder pages with cover titles, colors and drag or tap reordering.
+One pocket represents one holding including all identical copies.
+
 ## 2.7.12
 Owner diagnostics and host-managed updates. From /opt/cardvault run
 `bash deploy/standalone/maintenance.sh enable` then use `backup` for a first check.

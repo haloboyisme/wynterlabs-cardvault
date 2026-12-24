@@ -4,6 +4,7 @@ interface CardImageProps {
   name: string;
   imageUris: Record<string, string>;
   className?: string;
+  retry?: boolean;
 }
 
 function approvedCardImage(value: string | undefined, custom = false): string | undefined {
@@ -34,7 +35,7 @@ function approvedCardImage(value: string | undefined, custom = false): string | 
   }
 }
 
-export function CardImage({ name, imageUris, className }: CardImageProps) {
+export function CardImage({ name, imageUris, className, retry=true }: CardImageProps) {
   const sources = ["normal", "large", "small", "png", "reference", "custom"]
     .map((kind) => ({ kind, source: approvedCardImage(imageUris[kind], kind === "custom") }))
     .filter((item): item is { kind: string; source: string } => Boolean(item.source))
@@ -58,7 +59,7 @@ export function CardImage({ name, imageUris, className }: CardImageProps) {
       >
         Image unavailable for {name}
       </div>
-      {sources.length > 0 && <button type="button" className="button ghost"
+      {retry && sources.length > 0 && <button type="button" className="button ghost"
         onClick={event => { event.stopPropagation(); setSourceIndex(0); }}>Retry image</button>}
       </>
     );

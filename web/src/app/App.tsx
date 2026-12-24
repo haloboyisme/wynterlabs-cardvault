@@ -12,6 +12,7 @@ import { CardsPage } from "../pages/CardsPage";
 import { ChangePasswordPage } from "../pages/ChangePasswordPage";
 import { CollectionImportPage } from "../pages/CollectionImportPage";
 import { CustomCardImportPage } from "../pages/CustomCardImportPage";
+import { CollectorStudio } from "../components/CollectorStudio";
 import { InventoryTools } from "../components/InventoryTools";
 import { CollectionPage } from "../pages/CollectionPage";
 import { CollectionPricingPage } from "../pages/CollectionPricingPage";
@@ -57,6 +58,7 @@ export function App() {
             <Route path="/cards" element={<ProtectedRoute><CardsPage /></ProtectedRoute>} />
             <Route path="/cards/:printingId" element={<ProtectedRoute><CardDetailPage /></ProtectedRoute>} />
             <Route path="/custom-card-import" element={<ProtectedRoute><CustomCardImportPage /></ProtectedRoute>} />
+            <Route path="/collection/studio" element={<ProtectedRoute><CollectorStudio /></ProtectedRoute>} />
             <Route path="/collection/organize" element={<ProtectedRoute><InventoryTools full /></ProtectedRoute>} />
             <Route path="/collection" element={<ProtectedRoute><InventoryTools /><CollectionPage /></ProtectedRoute>} />
             <Route

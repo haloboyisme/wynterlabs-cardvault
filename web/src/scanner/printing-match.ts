@@ -61,7 +61,13 @@ export function uniqueDetectedPrintingId(
       })
     : ranked;
   if (title && titleMatches.length === 0) return "";
-  if (titleMatches.length === 1) return titleMatches[0].printing_id;
+  if (titleMatches.length === 1) {
+    const only = titleMatches[0];
+    if (hints.set && hints.collector &&
+        (normalizedSet(only.set.code) !== normalizedSet(hints.set) ||
+         normalizedCollector(only.collector_number) !== normalizedCollector(hints.collector))) return "";
+    return only.printing_id;
+  }
   if (!title) return ranked.length === 1 ? ranked[0].printing_id : "";
 
   const collector = hints.collector ? normalizedCollector(hints.collector) : "";
@@ -74,6 +80,7 @@ export function uniqueDetectedPrintingId(
     return exactMatches.length === 1 ? exactMatches[0].printing_id : "";
   }
 
+  if (setCode && collector) return "";
   const preference = normalizedSet(preferredSet);
   const preferredGameKey = normalizedSet(preferredGame);
   const preferredMatches = titleMatches.filter((candidate) =>

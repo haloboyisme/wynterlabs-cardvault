@@ -1,0 +1,21 @@
+.studio fieldset{border:0;padding:0;min-width:0;margin:1rem 0}
+.studio nav,.studio .cv-line{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.studio button{font:inherit;color:inherit;background:#9880f012;border:1px solid #9880f06b;border-radius:10px;padding:9px 13px;cursor:pointer}
+.studio button:hover,.studio button[aria-pressed=true]{background:#7153c7;color:white}
+.studio button:disabled{opacity:.5;cursor:default}
+.studio progress{width:100%;accent-color:#8861e8}
+.studio svg[role=img]{display:block;width:100%;max-height:320px;color:#9373f5;background:repeating-linear-gradient(0deg,#9070fa10 0 1px,transparent 1px 25%);border-block:1px solid #947bd650}
+.book-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.4fr);gap:4%;max-width:1120px;margin:auto}
+.leather{text-align:center;border-radius:6px 18px 18px 6px;box-shadow:inset 12px 0 14px #0005,0 8px 16px #0003;background-image:linear-gradient(90deg,#0003 6%,#fff2 7%,transparent 10%),repeating-linear-gradient(35deg,#fff1 0 1px,transparent 1px 4px);padding:24% 10%;color:white;outline:1px solid #efca88;outline-offset:-12px}
+.leather h2{font:italic 1.8rem Georgia,serif;color:white}
+.studio .leather small{letter-spacing:.18em;color:#ffe2a1}
+.studio .book-layout form{display:grid;gap:12px}
+.studio input[type=color]{width:100%;height:48px}
+.sleeve{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 12px 12px 5%;border-radius:8px 18px 18px 8px;background:linear-gradient(90deg,#393742,#191824 4%,#4e4b6044 5%,#a5a6ba44);box-shadow:0 12px 24px #0002;animation:leaf .26s ease-out;transform-origin:left}
+@keyframes leaf{from{transform:perspective(1100px) rotateY(-18deg);opacity:.65}}
+@media(prefers-reduced-motion:reduce){.sleeve{animation:none}}
+.studio .pocket{min-width:0;position:relative;padding:5%;aspect-ratio:5/7;display:grid;place-items:center;border:1px solid #fff5;border-radius:5px;background:linear-gradient(125deg,#fff2,transparent 40%,#fff1),#1b1927;color:white;overflow:hidden;box-shadow:inset 0 3px 6px #0005;font-size:clamp(10px,1.2vw,14px)}
+.studio .pocket img{width:100%;height:100%;object-fit:contain;min-height:0;pointer-events:none}
+.studio .pocket>span:last-child{position:absolute;bottom:0;left:0;right:0;background:#10101be6;color:#fff;padding:4px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.studio .pocket[aria-pressed=true]{outline:3px solid #d6bcff;outline-offset:-3px}
+@media(max-width:720px){.book-layout{display:block}.leather{padding:26px}.studio .book-layout form{grid-template-columns:2fr 1fr;padding:10px}.studio .book-layout form button{grid-column:1/-1}.sleeve{gap:3px;padding:5px 4px 5px 12px}}

@@ -48,7 +48,24 @@ import {
   shouldCaptureFromKeyboard,
 } from "../scanner/capture-shortcut";
 
+function reflectiveHighlights(source:HTMLCanvasElement){
+  try {
+    const sample=document.createElement("canvas");
+    sample.width=48; sample.height=64;
+    const ctx=sample.getContext("2d");
+    if(!ctx)return false;
+    ctx.drawImage(source,0,0,48,64);
+    const pixels=ctx.getImageData(0,0,48,64).data;
+    let highlights=0;
+    for(let i=0;i<pixels.length;i+=4){
+      if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>245) highlights++;
+    }
+    return highlights>60;
+  } catch { return false; }
+}
+
 export interface CapturedScan {
+  reflective?: boolean;
   trace?: ScanTrace;
   hints: OcrHints;
   previewUrl: string;
@@ -336,7 +353,7 @@ export function CardScanner({
       const hints = await worker.recognize(canvas);
       const imageBlob = await upload;
       if (request === generation.current) {
-        onResult({ trace, hints, previewUrl: imageUrl, ...(imageBlob ? { imageBlob } : {}) });
+        onResult({ trace, hints, previewUrl: imageUrl, ...(!continuous && reflectiveHighlights(canvas) ? {reflective:true} : {}), ...(imageBlob ? { imageBlob } : {}) });
         pendingTrace.current = null;
         transferred = continuous;
         if (!continuous) setPreviewDelivered(true);

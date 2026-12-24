@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import registration
+from app.routers import studio
 from app.catalog.scheduler import catalog_scheduler_loop
 from app.config import Settings
 from app.database import create_engine, create_session_factory
@@ -53,9 +54,13 @@ def create_app(
             market_price_loop(resolved_settings, session_factory), name="daily-market-prices"
         )
         scan_log_task = asyncio.create_task(scan_failures.cleanup_failure_logs(session_factory), name="scan-log-retention")
+        daily = asyncio.create_task(studio.watch(resolved_settings, session_factory))
         try:
             yield
         finally:
+            daily.cancel()
+            with suppress(asyncio.CancelledError):
+                await daily
             scan_log_task.cancel()
             with suppress(asyncio.CancelledError):
                 await scan_log_task
@@ -84,6 +89,7 @@ def create_app(
     app.include_router(catalog.router)
     from app.routers.inventory import router as inventory_router
     app.include_router(inventory_router)
+    app.include_router(studio.router)
     app.include_router(collection.router)
     app.include_router(custom_cards.router)
     app.include_router(community.router)

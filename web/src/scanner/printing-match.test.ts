@@ -187,3 +187,7 @@ it("leaves same-name promo printings for explicit selection", () => {
   expect(uniqueDetectedPrintingId(options, {name:"Black Lotus"}, "fdn", "mtg")).toBe("");
   expect(uniqueDetectedPrintingId(options, {name:"Black Lotus",collector:"99"}, "fdn", "mtg")).toBe("promo");
 });
+
+it("leaves a single title match unselected if the printed set and number conflict",()=>{
+  expect(uniqueDetectedPrintingId([printing("pip","PIP","232")],{name:"Black Lotus",set:"pip",collector:"233"})).toBe("");
+});

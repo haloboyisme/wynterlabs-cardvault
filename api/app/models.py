@@ -65,6 +65,7 @@ class SiteBranding(Base):
 
 class User(Base):
     __tablename__ = "users"
+    studio: Mapped[dict | None] = mapped_column(json_document(), nullable=True)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(320))
@@ -656,6 +657,7 @@ class CollectionImportPreview(Base):
 
 class CollectionItem(Base):
     __tablename__ = "collection_items"
+    price_log: Mapped[dict | None] = mapped_column(json_document(), nullable=True)
     organizer: Mapped[dict | None] = mapped_column(json_document(), nullable=True)
     __table_args__ = (
         UniqueConstraint(
