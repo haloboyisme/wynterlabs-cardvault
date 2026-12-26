@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.44 — Furniture tray
+
+Size tray rows to fit each thumbnail and label. Adjacent items no longer overlap or intercept a click or drag.
+
 ## 2.7.43 — Drag to decorate
 
 In Build, drag a furniture picture or Pocket item onto the floor, or select it and tap a tile. The thumbnail lifts into a 3D preview. Use R or Rotate to turn it. Red marks blocked space. Release to place, then Save layout. Undo restores the previous layout and Pocket counts.
