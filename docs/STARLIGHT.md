@@ -37,9 +37,27 @@ The five solo targets below are combined into one private release. The two rooms
 
 **Phase 2 playtest criteria.** Refine the existing two rooms before adding more. A new player should be able to see what looks interesting, try it and understand what changed without opening a guide.
 
+### Walk to use an object
+
+**Planned solo priority before adding more furniture.** Every in-world Use action follows the same sequence, whether selected by tap, click, menu, controller or device shortcut. Build previews and browsing phone apps stay independent.
+
+1. Highlight the target immediately. Give each action reachable standing tiles, a facing direction and a contact point that rotate with the object. Walk around furniture to the nearest reachable tile. If already there, turn in place.
+2. Recheck that the item is still present, usable and in reach. Face it and play the matching avatar and object animations together. Trigger the effect or open the controls at contact. Never open a panel across the room.
+3. Let another destination or Cancel stop the approach. If blocked, explain “I can’t reach that” and highlight the space to clear. A moved or packed item cancels the pending action. Closing returns control immediately and resets the pose.
+4. Ignore repeated taps during the same interaction. Record completed changes once in the activity log. Interrupted approaches grant no progress or rewards.
+
+| Object | At contact | On finish |
+|---|---|---|
+| Drawer | Reach for the handle, slide the drawer out and show its inventory | Slide it shut and lower the hand |
+| Closet | Open the doors and preview mixed outfit pieces on the avatar | Save the outfit or cancel to restore the original, then shut the doors |
+| Display case or wall frame | Turn toward the cards and lean in to inspect them | Switch spots without walking again. Selecting the same spot closes the view |
+| Chair or bed | Approach the open side and sit or lie aligned with the furniture | Stand on a free adjacent tile |
+| Computer or laptop | Face the screen, check connectivity and begin typing | Close the apps and return to idle |
+| Lamp or door | Touch the switch or handle | Change the light or open the door before crossing the threshold |
+
 ### First pass — quests, expansion and presentation
 
-- **Give one clear next action.** Show a short objective, progress and a preview of the reward. Keep hints, rules and advanced options behind Details. Let players hide the objective and decorate freely. Credit things they already own or have done. If a player is stuck, highlight the relevant object or offer a different route.
+- **Give one clear next action.** Show a short objective, progress and reward preview only in Phone → Quests. Keep hints, rules and advanced options behind Details. Closing the phone hides all quest guidance. Credit things they already own or have done. If a player is stuck, show the relevant object or another route inside the app.
 - **Make progress visible in the room.** For the reading quest, let a bookmark peek out from the shelf. When the lamp comes on, reveal a moon symbol on the page. After the player solves the clue, show the chosen finish on the lamp or frame immediately. Give the gallery its own reveal when the centerpiece goes up.
 - **Simplify expansion.** Distinguish a larger shelf, a larger floor and another room. Preview the existing floor with the new area outlined, show the exact dimensions and any cost, then offer Expand or Cancel. Preserve placements, door links and the player's position. Return to the player after the reveal.
 - **Use short, skippable cutscenes.** At the first expansion, let the floor unfold, light the doorway and show a glimpse of the greenhouse. Use original cel-shaded animation, readable silhouettes and restrained effects. Keep the 32° camera angle. Offer Skip immediately, a still alternative for reduced motion and optional journal replays. Save the result once before playback. Skipping, replaying or reconnecting must never repeat a reward or trap the player.
@@ -141,7 +159,12 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 
 ### In-game devices · 2.7.39
 
-Walk is the starting mode. Open the phone from the dock or the avatar menu. Since 2.7.40, desktop apps require a saved computer or laptop in a connected location. Place one under Electronics in Build, save, then right-click or long-press it in Walk. The starting shop is home. The greenhouse is offline. Future cafés and arcades will have internet regardless of the visual theme. Shared apps include Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
+Walk is the starting mode. Open the phone from the dock or the avatar menu. Since 2.7.40, desktop apps require a saved computer or laptop in a connected location. Place one under Electronics in Build, save, then right-click or long-press it in Walk. The starting shop is home. The greenhouse is offline. Future cafés and arcades will have internet regardless of the visual theme. In 2.7.39 the shared apps included Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
+
+#### Planned app access
+
+- **Phone only — Quests.** Keep objectives, hints, tracking, rewards and claims inside the phone. Remove quest entries from computers, room overlays, menus and the Journal. Keep environmental clues and progress tracking active with the phone closed. Preserve existing saves.
+- **Phone and computer — Achievements.** Both apps read the same account progress, locked and earned badges, and unlock dates. Refresh on open. Earning a badge once must never grant it twice. Keep the existing physical computer and internet requirements.
 
 ### Four walls · 2.7.37
 
@@ -172,7 +195,7 @@ Use Neon Arcade as the starting preset for new rooms. Preserve existing room sty
 - **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Keep this as an optional preset.
 - **Neon Arcade** uses midnight blue, luminous edge trim, cel-shaded props, animated marquees and bold illustrated signs. Offer a still version for reduced motion.
 - Give each collection coordinated walls, floors, trim, windows, doors, stairs and furniture in several finishes. Let players preview a complete set, mix individual pieces and undo changes without spending currency.
-- Keep play centered on the room. Show the room name, rank and next goal in one compact strip. Open the full goal list on demand. In Build, show a searchable furniture tray, placement preview, rotation, cost and a persistent exit button. Test a furnished scene on a phone and a desktop for legibility, occlusion and responsiveness.
+- Keep play centered on the room. Show the room name and rank in one compact strip. Keep quest goals inside the phone. In Build, show a searchable furniture tray, placement preview, rotation, cost and a persistent exit button. Test a furnished scene on a phone and a desktop for legibility, occlusion and responsiveness.
 
 ### Make each room your own
 
@@ -223,7 +246,7 @@ Start with the existing chair, stool, bed, desk, plant, lamp, books, case and sp
 | Collector gallery | Arrange a rotating case, caption a binder stand, aim spotlights | Curate a three-piece exhibit using owned or starter items |
 | Living room | Sit on a sectional, change TV channels, dim lamps | Save a movie-night lighting scene |
 | Kitchen and dining room | Gather ingredients, cook at a stove, set a table | Complete a three-course menu |
-| Bedroom and dressing room | Rest in bed, mix outfits at a mirror, save wardrobe presets | Design a matching outfit and room theme |
+| Bedroom and dressing room | Open a closet to change outfits, rest in bed, preview looks at a mirror, save wardrobe presets | Design a matching outfit and room theme |
 | Bathroom and spa | Run a fountain, fold towels, blend scents | Create a relaxation routine |
 | Library and study | Sort shelves, read clues, solve a desk puzzle | Complete a mystery collection |
 | Greenhouse and courtyard | Sow seeds, water planters, graft flowers | Grow three varieties without a daily attendance requirement |
@@ -255,6 +278,7 @@ The private preview is implemented through 2.7.33. Each later step needs a revie
 | 2.7.19 private preview | Starlight fox, three palettes, 2 → 4 → 6 spots, recent edits | Guest sees samples only. Cross-account IDs, duplicates, stale edits and excess expansion fail. |
 | 2.7.20 • 3D | Front-facing 32° room, walking, nine character options and a furniture grid. | Validate item IDs, bounds, overlap, spawn, account revision and local catalog isolation. |
 | 2.7.21–22 | Context menus, Play navigation, private pockets and furniture poses. | Check right-click, long press, undo and saved counts. |
+| Next • solo interactions | [Walk to use an object](#walk-to-use-an-object) and apply [device rules](#planned-app-access). | Test rotated and blocked furniture, cancellation, rapid taps, reduced motion and reloads with touch, mouse, keyboard and controller. Verify phone-only quests and matching achievements across devices. |
 | Next • whole site | Shared silhouettes, illustrated icons, ink outlines, two-tone shadows and purple, gray and mint accents. Collector stays quiet. Play gets illustrated locations. | Review Home, login, dashboard, search, details, scanner, import, collection, decks, settings, staff pages and errors. Keep existing themes, prices-hidden choices, keyboard focus and reduced motion. |
 | Room builder | Grow up to 250 ranked rooms of up to 500 × 500 tiles each, edit a shop sign and outfit, preview and undo. Display a set binder, packs, graded cards and custom collectibles. | Validate dimensions, placement limits and item references. Save across devices. Missing assets get placeholders. |
 | Progression | Earn decor for a themed shelf, a completed checklist or a creative challenge. Add a seasonal display challenge with several free paths. | Cap size and reward frequency. No rewards for repeat scanning, account farming or raw card value. No penalties for missing days. |
