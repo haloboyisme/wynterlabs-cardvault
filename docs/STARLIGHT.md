@@ -6,9 +6,33 @@ The first visit should take a minute. Pick an avatar, place a favorite card, fil
 
 The five solo targets below are combined into one private release. The two rooms have separate furniture, inventories, snapshots and ranks. They share the card shelf and wardrobe. The greenhouse can use either connection. Rank 3 unlocks the 40 × 40 floor. The current furniture cap is 32 per room. New ranks, more floor plans, professions and playtesting remain ahead.
 
+## Polish the solo experience
+
+**Planned after 2.7.27.** Refine the existing two rooms before adding more. A new player should be able to see what looks interesting, try it and understand what changed without opening a guide.
+
+### First pass — quests, expansion and presentation
+
+- **Give one clear next action.** Show a short objective, progress and a preview of the reward. Keep hints, rules and advanced options behind Details. Let players hide the objective and decorate freely. Credit things they already own or have done. If a player is stuck, highlight the relevant object or offer a different route.
+- **Make progress visible in the room.** For the reading quest, let a bookmark peek out from the shelf. When the lamp comes on, reveal a moon symbol on the page. After the player solves the clue, show the chosen finish on the lamp or frame immediately. Give the gallery its own reveal when the centerpiece goes up.
+- **Simplify expansion.** Distinguish a larger shelf, a larger floor and another room. Preview the existing floor with the new area outlined, show the exact dimensions and any cost, then offer Expand or Cancel. Preserve placements, door links and the player's position. Return to the player after the reveal.
+- **Use short, skippable cutscenes.** At the first expansion, let the floor unfold, light the doorway and show a glimpse of the greenhouse. Use original cel-shaded animation, readable silhouettes and restrained effects. Keep the 32° camera angle. Offer Skip immediately, a still alternative for reduced motion and optional journal replays. Save the result once before playback. Skipping, replaying or reconnecting must never repeat a reward or trap the player.
+- **Review the whole session.** Walk through onboarding, movement, building, inventory, projects, rewards, travel and resuming a save. On phone and desktop, check that a first-time player can identify the next step, distinguish all three upgrades and find the way home without coaching. Ask which activity they would choose again and why.
+
+### Camera and connected rooms
+
+The existing Close view follows the player or Build cursor on expanded floors. Extend it with adjustable zoom centered on the avatar, a one-tap Find me button and Whole floor. Support pinch, mouse wheel over the scene, keyboard and visible plus/minus controls. Remember the preference per device. Keep the player visible near walls and after expanding or traveling. In Build, follow the cursor and restore player focus on exit.
+
+Replace automatic doorway positioning with a choice of **left, right or front wall**. Show valid positions on both room plans and preview the destination name. Keep each door anchored when furniture moves or a floor grows. Reserve a walkable landing on both sides, reject blocked connections and let players walk to the door to travel. Keep stairs, the floor plan and Return home available. Preserve existing links when upgrading a save.
+
+### Later — drawers and food
+
+Treat a **drawer as inventory for any owned, storable non-food item**. Open it from the object menu to search, sort, deposit or retrieve items. Show contents before moving furniture. Keep contents attached to the drawer's stable ID when moved or pocketed. Prevent nested storage loops and require an empty drawer before trading or deleting it. Validate ownership and item category on the server and log both ends of each transfer. Test interrupted moves, retries and restore without lost or duplicated items.
+
+Give food separate pantry or refrigerator storage when cooking arrives. Explore meals that restore health or stamina and support activities such as gardening, crafting and companion training. Preview the effect before use. Start with free recovery through rest, no depletion while away and no food requirement for basic movement, building or returning home. Playtest the balance before setting numerical costs.
+
 ## Single-player first
 
-**Make Starlight enjoyable for someone who never meets another player.** The next milestone is a complete evening in a small home. Give the player a choice, let them make something that feels like theirs, and leave them with an idea for tomorrow. Multiplayer development waits for the [solo playtest](#when-to-start-multiplayer). All solo features below are planned unless already listed in the 2.7.22 preview.
+**Make Starlight enjoyable for someone who never meets another player.** The next milestone is a complete evening in a small home. Give the player a choice, let them make something that feels like theirs, and leave them with an idea for tomorrow. Multiplayer development waits for the [solo playtest](#when-to-start-multiplayer). All solo features below are planned unless already included in the 2.7.27 release.
 
 ### The first playable story — A light in the window
 
