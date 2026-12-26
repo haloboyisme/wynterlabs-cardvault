@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.20
+Starlight now uses 3D meshes and a locked front-facing orthographic camera
+pitched down 32 degrees. Tap to walk or use WASD and arrow keys. Character
+and Build let you preview and save outfits and tile layouts. See
+[host item rules](docs/STARLIGHT.md) for optional local palettes and reskins.
+Existing cards, levels, palettes and Studio preferences are preserved.
+
 ## 2.7.19
 Private Starlight Card Shop and guest preview. Display up to six collection
 entries across three levels. Choose a shopkeeper color and room palette.

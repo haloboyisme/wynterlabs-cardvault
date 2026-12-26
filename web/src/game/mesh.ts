@@ -1,0 +1,83 @@
+// Software triangle renderer. World axes are right, up, and toward the camera.
+// Orthographic projection with no camera yaw. Keep a static depth buffer for the room.
+export const width=960,height=640,scale=80;
+const angle=32*Math.PI/180, s=Math.sin(angle),c=Math.cos(angle);
+export const floorPoint=(u:number,v:number)=>({x:Math.round((u-480)/scale+5),z:Math.round((v-277)/(scale*s))});
+type V=[number,number,number];
+const ink=0xff412339;
+export class Scene{
+  image=new ImageData(width,height);
+  rgb=new Uint32Array(this.image.data.buffer);
+  depth=new Float32Array(width*height).fill(-100);
+  ids=new Int16Array(width*height).fill(-1);
+  id=-1;
+  origin:V=[0,0,0];
+  co=1;si=0;zoom=1;
+  at(x:number,z:number,yaw=0){
+    this.origin=[x,0,z];this.co=Math.cos(yaw);this.si=Math.sin(yaw);
+  }
+  project(x:number,y:number,z:number):V{
+    x*=this.zoom;y*=this.zoom;z*=this.zoom;
+    const X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
+    return [480+(X-5)*scale,277+(Z*s-y*c)*scale,Z*c+y*s];
+  }
+  triangle(a:V,b:V,d:V,color:number){
+    const ax=b[0]-a[0],ay=b[1]-a[1],bx=d[0]-a[0],by=d[1]-a[1];
+    const det=ax*by-ay*bx;
+    if(Math.abs(det)<.001)return;
+    const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],d[0]))),x1=Math.min(width-1,Math.floor(Math.max(a[0],b[0],d[0])));
+    const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],d[1]))),y1=Math.min(height-1,Math.floor(Math.max(a[1],b[1],d[1])));
+    const az=b[2]-a[2],bz=d[2]-a[2];
+    const nx=ay*bz-az*by,ny=az*bx-ax*bz;
+    const light=(det*.57+(nx*40-ny*53))*Math.sign(det)/Math.hypot(det,nx*80,ny*80);
+    const k=light>.78?1.1:light>.34?1:.78;
+    const fill=0xff000000 | Math.min(255,(color>>16)*k) | (Math.min(255,((color>>8)&255)*k)<<8) | (Math.min(255,(color&255)*k)<<16);
+    for(let y=y0;y<=y1;y++){
+      const dy=y-a[1];
+      for(let x=x0,i=y*width+x0;x<=x1;x++,i++){
+        const dx=x-a[0],u=(dx*by-dy*bx)/det,v=(dy*ax-dx*ay)/det;
+        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+        const z=a[2]+az*u+bz*v;
+        if(z>=this.depth[i]){
+          this.depth[i]=z;this.rgb[i]=fill;this.ids[i]=this.id;
+        }
+      }
+    }
+  }
+  quad(a:V,b:V,d:V,e:V,color:number){this.triangle(a,b,d,color);this.triangle(a,d,e,color);}
+  box(x:number,y:number,z:number,w:number,h:number,l:number,color:number){
+    const v:V[]=[];
+    for(const j of [-1,1])for(const k of [-1,1])for(const i of [-1,1])
+      v.push(this.project(x+i*w/2,y+j*h/2,z+k*l/2));
+    for(const [a,b,d,e] of [[4,5,7,6],[2,3,7,6],[0,1,5,4],[0,2,6,4],[1,3,7,5],[0,1,3,2]])
+      this.quad(v[a],v[b],v[d],v[e],color);
+  }
+  // Revolve a radius/height profile around the vertical axis.
+  spin(x:number,y:number,z:number,profile:number[][],color:number,stretch=1,n=14){
+    let last:V[]=[];
+    for(const [r,h] of profile){
+      const ring:V[]=[];
+      for(let j=0;j<n;j++){
+        const t=j*2*Math.PI/n;
+        ring.push(this.project(x+r*Math.sin(t),y+h,z+r*stretch*Math.cos(t)));
+      }
+      if(last.length)for(let j=0;j<n;j++){
+        const k=(j+1)%n;this.quad(last[j],last[k],ring[k],ring[j],color);
+      }
+      last=ring;
+    }
+  }
+  ball(x:number,y:number,z:number,r:number,h:number,l:number,color:number){
+    const rings=[];
+    for(let i=-4;i<=4;i++)rings.push([r*Math.cos(i*Math.PI/8),h*Math.sin(i*Math.PI/8)]);
+    this.spin(x,y,z,rings,color,l/r);
+  }
+  copy(other:Scene){this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
+  outline(){
+    const d=this.depth;
+    for(let j=width;j<d.length-width;j++){
+      if(d[j]===-100)continue;
+      if(d[j]-Math.min(d[j-1],d[j+1],d[j-width],d[j+width])>.13)this.rgb[j]=ink;
+    }
+  }
+}

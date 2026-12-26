@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.20", "Walk into your 3D shop", "Create a character, mix outfits and rearrange your room. Walk with arrow keys or tap the floor."],
   ["V2.7.19", "Starlight Card Shop", "Display your cards, choose a fox shopkeeper and unlock two more shelves. Your room is private. Guests can try sample cards."],
   ["V2.7.18", "Simpler navigation", "Scan from Home or open your binders directly. Expand Advanced tools for imports, price alerts and duplicate management."],
   ["V2.7.17", "Faster binder browsing", "Binders load nine cards at a time. Price alerts include every matching card."],
@@ -34,7 +35,7 @@ const updates = [
 
 const roadmap = [
   ["Next", "Collector and Play modes", "Bring a consistent cartoon look to each page with a lightweight layout, touch controls and keyboard navigation."],
-  ["Next", "Room builder", "Display sets and sealed packs. Add furniture, avatar outfits, goals and a catalogue of reviewed items."],
+  ["Next", "Room builder", "Display sets and sealed packs. Expand furniture, outfits, goals and a catalogue of reviewed items."],
   ["Planned", "Friends and town square", "Start with private invites, visits, blocking, reporting and moderation. Add a meeting map and casual games after safety testing."],
   ["Planned", "Trading and competition", "Separate physical exchanges from verified digital items. Keep ranked games and scheduled tournaments on the official server."],
   ["Later", "Community worlds", "Add opt-in, isolated servers and reviewed add-ons. Keep core collecting free."],
@@ -123,7 +124,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.19</summary>
+        <summary>What’s new · V2.7.20</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

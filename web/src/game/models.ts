@@ -1,0 +1,138 @@
+import {Scene} from "./mesh";
+import type {Addons,Look,Piece} from "./world";
+
+const palette:Record<string,number>={
+  peach:0xffcea5,honey:0xe9a26d,chestnut:0xb86f4e,umber:0x764537,rose:0xffb6a6,
+  ink:0x382846,copper:0xd45a38,snow:0xeae3ff,orchid:0xa579ed,sea:0x229eac,
+  violet:0x8551e7,melon:0xf65c6b,mint:0x42cbae,sky:0x449bea,night:0x323252,
+  cream:0xffebcd,berry:0xcf3b69,black:0x302739,aqua:0x4ce7de,
+  indigo:0x4a3f99,jade:0x177564,amber:0x9b5220
+};
+const dark=0x35243f,gold=0xffbe52,white=0xfff0cf,wood=0x8b4551,oak=0xe58c56,teal=0x42c6b7;
+const tint=(key:string,addons:Addons)=>addons[key]?parseInt(addons[key].tint.slice(1),16):palette[key];
+export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number){
+  const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
+  const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
+  m.at(x,z,yaw);m.id=-2;
+  o(0,.022,0,.48,.016,.36,0x8a5266);
+  const h=.05*Math.abs(phase),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
+  for(const j of [-1,1]){
+    const step=j*phase, lift=Math.max(0,step)*.13;
+    o(j*.153,.37+lift,step*.135,.14,.3,.14,look.legs==="shorts"?skin:pants);
+    if(look.legs==="shorts")b(j*.153,.53,step*.1,.28,.24,.3,pants);
+    if(look.legs==="cargo")b(j*.28,.42,step*.1,.09,.17,.24,0x758465);
+    o(j*.16,.137+lift,.07+step*.21,.159,.139,.222,shoe);
+    o(j*.16,.068+lift,.07+step*.21,.163,.056,.23,white);
+    o(j*.37,.85+h,-step*.17,.14,look.top==="tee"?.15:.25,.144,coat);
+    o(j*.39,.645+h,-step*.235,.113,.136,.115,skin);
+  }
+  if(look.legs==="skirt")r(0,.42,0,[[.41,0],[.27,.28],[0,.28]],0x4b336c,.84);
+  r(0,h,0,[[.35,.59],[.34,.83],[.31,1.03],[.18,1.13],[0,1.13]],coat,.83);
+  if(look.top==="hoodie"){
+    o(0,h+1.03,-.13,.414,.18,.32,coat);
+    b(0,h+.72,.27,.36,.13,.045,0x512f87);
+    for(const j of [-1,1])b(.09*j,h+.95,.27,.023,.19,.04,white);
+  }
+  if(look.top==="varsity"){
+    b(0,h+.83,.273,.15,.46,.05,white);
+    for(const j of [-1,1])o(j*.385,h+.86,-j*phase*.17,.144,.21,.15,white);
+  }
+  if(look.top==="sailor"){b(0,h+1,.255,.48,.115,.06,white);b(0,h+.877,.28,.105,.21,.065,0xf54965);}
+  if(look.top==="tee")o(0,h+.85,.28,.115,.115,.035,gold);
+  o(0,1.61+h,-.08,.538,.549,.48,hair);
+  o(0,1.49+h,.045,.486,.468,.435,skin);
+  for(const j of [-1,1]){
+    o(.468*j,1.47+h,.02,.091,.116,.09,skin);
+    o(.19*j,1.555+h,.436,.085,.133,.05,dark);
+    o(.19*j,1.54+h,.468,.058,.091,.035,palette[look.eyes]);
+    o(.19*j-.018,1.594+h,.5,.025,.036,.012,0xffffff);
+    o(.30*j,1.414+h,.386,.055,.026,.02,0xf18b80);
+    o(.428*j,1.71+h,.16,.1,look.hair==="bob"?.45:.23,.21,hair);
+    if(look.hair==="buns")o(.47*j,1.97+h,-.085,.235,.245,.23,hair);
+  }
+  o(0,1.382+h,.48,.066,.018,.008,dark);
+  for(let i=-2;i<=2;i++)o(i*.164,1.894+h-.023*Math.abs(i),.307-Math.abs(i)*.035,.165,.17+(i===-1?.086:0),.152,hair);
+  if(look.hair==="spikes")for(let i=-2;i<=2;i++)r(i*.165,h+1.92,0,[[.18,0],[0,.41-.04*Math.abs(i)]],hair);
+  if(look.hat==="cap"){o(0,2+h,-.04,.555,.252,.51,coat);o(0,1.982+h,.406,.528,.051,.31,coat);o(0,2.12+h,.392,.074,.078,.044,gold);}
+  if(look.hat==="ears")for(const j of [-1,1])r(.34*j,1.93+h,0,[[.222,0],[0,.486]],hair,.75,5);
+  if(look.hat==="crown"){
+    r(0,h+2.07,0,[[.32,0],[.35,.14],[0,.14]],gold);
+    for(let i=-1;i<=1;i++)r(.231*i,h+2.2,.1,[[.11,0],[0,.2]],gold,.8,5);
+  }
+}
+
+function furniture(m:Scene,p:Piece,a:Addons){
+  const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
+  const custom=a[p.kind],kind=custom?.model??p.kind,accent=custom?tint(p.kind,a):teal;
+  m.at(p.x,p.z,p.turn*Math.PI/2);
+  o(0,.022,0,.53,.017,.48,0xa36669);
+  if(kind==="desk"||kind==="chair"||kind==="stool"||kind==="bed"){
+    const y=kind==="desk"?.81:.44;
+    for(const j of [-1,1])for(const k of [-1,1])b(j*.34,y/2,k*.3,.1,y,.105,wood);
+    b(0,y,0,.96,.15,.83,custom?accent:oak);
+    if(kind==="chair"){b(0,.91,-.34,.9,.98,.18,accent);b(0,.59,.033,.88,.169,.69,accent);b(0,1.28,-.23,.63,.064,.06,white);}
+    if(kind==="desk"){b(0,.645,.28,.63,.23,.15,wood);b(0,.66,.385,.22,.045,.08,gold);}
+    if(kind==="bed"){b(0,.58,0,.94,.22,.94,accent);o(0,.74,-.27,.37,.134,.183,white);}
+    if(kind==="stool")o(0,.54,0,.435,.135,.415,custom?accent:0xfe7171);
+  }else if(kind==="books"){
+    b(0,.918,0,.97,1.8,.62,wood);
+    for(let i=0;i<3;i++){
+      b(0,.14+i*.56,.05,.984,.09,.73,oak);
+      for(let j=0;j<5;j++){
+        const h=.29+((i*3+j*7)%5)*.037;
+        b((j-2)*.159,.19+h/2+i*.56,.272,.14,h,.212,[accent,gold,0x9373dd,0xfc8888,white][(i+j)%5]);
+        b((j-2)*.159,.24+i*.56,.383,.118,.026,.015,white);
+      }
+    }b(0,1.84,0,1,.12,.752,oak);
+  }else if(kind==="lamp"){
+    r(0,0,0,[[.38,.02],[.35,.1],[.065,.18],[.045,1.36]],dark);
+    r(0,1.27,0,[[.46,0],[.29,.5],[0,.5]],custom?accent:0xffdb72);
+    o(0,1.81,0,.085,.083,.082,gold);b(0,1.28,0,.88,.04,.04,white);
+  }else if(kind==="plant"){
+    r(0,0,0,[[.24,.02],[.33,.5],[.37,.51],[.37,.61],[0,.61]],custom?accent:0xff9878);
+    for(let j=0;j<7;j++){
+      const t=j*2.4;
+      o(Math.sin(t)*.25,.85+(j%3)*.134,Math.cos(t)*.244,.163,.28,.17,[0x278778,0x54cd88,0x93d947][j%3]);
+    }o(0,1.22,0,.17,.417,.17,0x61bd69);
+  }else if(kind==="speaker"){
+    b(0,.648,0,.764,1.25,.643,dark);
+    for(const y of [.38,.956]){o(0,y,.319,.25,.25,.035,accent);o(0,y,.35,.18,.18,.032,0x55476a);o(0,y,.38,.086,.086,.023,dark);}
+  }else if(kind==="case"){
+    b(0,.59,0,.97,1.14,.67,dark);
+    for(const y of [.38,.885])for(const j of [-1,1]){
+      b(.2*j,y,.346,.31,.423,.058,gold);b(.2*j,y,.383,.245,.35,.03,j===1?accent:0x9c80ef);o(.2*j,y,.402,.087,.087,.017,white);
+    }b(0,1.18,0,.99,.1,.72,oak);
+  }
+}
+
+export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean){
+  const m=new Scene(),b=m.box.bind(m),o=m.ball.bind(m);
+  const wall=[0x9072c1,0x429da5,0xe18474][theme];
+  b(5,1.69,-.65,11.16,3.45,.28,wall);
+  for(let j=0;j<11;j++)b(j,1.7,-.495,.033,3.29,.03,0x674877);
+  b(5,.19,-.446,11.13,.38,.133,wood);b(5,.397,-.413,11.14,.07,.18,oak);
+  b(5,3.447,-.51,11.26,.132,.53,dark);
+  for(const x of [1,9]){
+    b(x,2,-.442,2.28,2.326,.144,white);
+    b(x,2,-.345,2.085,2.137,.067,0x393881);
+    for(let k=0;k<10;k++)o(x+Math.sin(k*23)*.87,1.5+(k*37%9)*.154,-.29,.029,.03,.013,white);
+    o(x+.36,2.52,-.283,.275,.275,.014,0xffda79);
+    for(let k=-3;k<=3;k++)b(x+k*.29,1.22,-.253,.287,.56+.25*Math.cos(k*4),.04,0x6954b3);
+    b(x,2,-.204,.064,2.128,.116,white);b(x,2.06,-.204,2.108,.069,.12,white);
+    b(x,.85,-.25,2.381,.106,.53,oak);
+  }
+  b(5,2.11,-.39,5.28,2.145,.22,wood);b(5,2.12,-.252,5.07,1.94,.102,dark);
+  b(5,1.13,-.157,5.45,.154,.55,oak);
+  b(5,-.206,3.5,11.14,.4,8.08,wood);
+  for(let z=0;z<8;z++)for(let x=0;x<11;x++){
+    b(x,0,z,.99,.012,.99,[0xeaae79,0xf5bf88,0xf0b881][(3*z+x*7+z*x)%3]);
+    if(build)b(x,.013,z,.934,.01,.935,x===5&&z===5?gold:0xcbb8e7);
+  }
+  if(!build){
+    for(const [r,y,color] of [[2.77,.01,0x674066],[2.66,.013,0xffdda2],[2.56,.016,0x9b5286],[2.21,.018,0x824887]])
+      m.spin(5,y,4.45,[[r,0],[0,0]],color,.85,48);
+    for(let j=0;j<20;j++)o(5+2.39*Math.cos(j*Math.PI/10),.02,4.45+2.03*Math.sin(j*Math.PI/10),.066,.003,.066,white);
+  }
+  layout.forEach((p,id)=>{m.id=id;furniture(m,p,addons);});
+  return m;
+}

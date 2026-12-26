@@ -8,11 +8,12 @@ The first visit should take a minute. Pick an avatar, place a favorite card, fil
 
 ## Delivery order
 
-Only the first row is implemented. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
+The first two releases are implemented. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
 
 | Stage | Player experience | Exit check |
 |---|---|---|
 | 2.7.19 private preview | Starlight fox, three palettes, 2 → 4 → 6 spots, recent edits | Guest sees samples only. Cross-account IDs, duplicates, stale edits and excess expansion fail. |
+| 2.7.20 • 3D | Front-facing 32° room, walking, nine character options and a furniture grid. | Validate item IDs, bounds, overlap, spawn, account revision and local catalog isolation. |
 | Next • whole site | Shared silhouettes, illustrated icons, ink outlines, two-tone shadows and purple, gray and mint accents. Collector stays quiet. Play gets illustrated locations. | Review Home, login, dashboard, search, details, scanner, import, collection, decks, settings, staff pages and errors. Keep existing themes, prices-hidden choices, keyboard focus and reduced motion. |
 | Room builder | Move furniture on a small grid, edit a shop sign and outfit, preview and undo. Display a set binder, packs, graded cards and custom collectibles. | Validate dimensions, placement limits and item references. Save across devices. Missing assets get placeholders. |
 | Progression | Earn decor for a themed shelf, a completed checklist or a creative challenge. Add a seasonal display challenge with several free paths. | Cap size and reward frequency. No rewards for repeat scanning, account farming or raw card value. No penalties for missing days. |
@@ -75,3 +76,19 @@ Publish an HTTPS website and a versioned discovery document per host. A short-li
 The repository currently uses PolyForm Noncommercial. Keep it intact pending rights review and owner selection of an open-source license. Inventory third-party art, fonts and data separately. Document local setup, contribution review, changelog, security reporting, schema migrations, test fixtures and compatibility policy before distributing a host kit. No public launch or billing is authorized by this roadmap.
 
 References for implementation review include the OWASP [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) checklists.
+
+## 2.7.20 controls and host item rules
+
+Walk with WASD or arrows, press the directional buttons, or tap a reachable tile. The camera has zero yaw and 32° pitch. Character shows a magnified preview. Save an outfit to keep it. Build supports drag, tap, a selection list, cursor buttons, rotate, remove, undo, starter layout and save. The 11 × 8 floor accepts 32 one-tile pieces. The gold arrival tile stays clear. Cards stay on the wall rack. Movement is temporary. Signed-in outfit and layout saves use the existing room revision and 50-entry history. Guests start fresh each visit.
+
+Official hosts leave CARDS_ROOM_WORLD and CARDS_ROOM_ITEMS unset. The API validates each slot against app/room_catalog.py. For a separate self-hosted installation with its own database, a host operator may set these **cards-api process environment variables** in a local Compose override and recreate that API. The official deployment remains unchanged.
+
+```yaml
+services:
+  cards-api:
+    environment:
+      CARDS_ROOM_WORLD: local
+      CARDS_ROOM_ITEMS: '[{"key":"local:lime","category":"color","tint":"#99DD44"},{"key":"local:rose-chair","category":"furniture","model":"chair","tint":"#EC6699"}]'
+```
+
+The list accepts up to 32 unique local keys. Supported categories are dye, color, shoes and furniture. Furniture uses a built-in model. No scripts, external files, new geometry or cross-world unlocks. Back up before removing any pack. Unavailable pieces drop out of previews and can be lost on a later save. Keep add-ons installed while their layouts are in use.

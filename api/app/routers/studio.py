@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
 from app.collection_value import collection_price
 from app.custom_cards import visible_to
@@ -185,7 +186,9 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["place", "clear", "upgrade", "avatar", "theme"]
+    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build"]
+    look: dict[str, str] | None = Field(default=None, max_length=9)
+    layout: list[Piece] | None = Field(default=None, max_length=32)
     slot: int = Field(default=0, ge=0, le=5)
     card: UUID | None = None
     style: int = Field(default=0, ge=0, le=2)
@@ -194,7 +197,7 @@ class RoomEdit(BaseModel):
 def room_view(data, owned):
     saved = data.get("room", {})
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
-    return dict(revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
+    return dict(**design(saved), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
                 theme=saved.get("theme", 0), events=saved.get("events", []))
 
 
@@ -205,7 +208,9 @@ def apply_room(data, owned, edit):
     slots = room["slots"]
     event = {"at": datetime.now(UTC).isoformat(), "action": edit.action,
              "revision": edit.revision + 1}
-    if edit.action == "upgrade":
+    if edit.action in ("dress", "build"):
+        customize(room, edit, event)
+    elif edit.action == "upgrade":
         if len(slots) >= 6 or not all(slots):
             raise AppError(409, "locked", "Fill every spot before expanding. Six is the limit.")
         slots.extend([None, None])
@@ -237,7 +242,7 @@ async def get_room(auth: CurrentAuth = Depends(require_ready_auth), db: AsyncSes
              .order_by(OracleCard.name, CollectionItem.id))
     cards = {str(key): f"{name} · {code.upper()} #{number} · {finish} · {condition}"
              for key, name, code, number, finish, condition in await db.execute(query)}
-    return {**room_view(state(auth.user), cards), "cards": cards}
+    return {**room_view(state(auth.user), cards), "cards": cards, "addons": host_items()}
 
 
 @router.put("/room")

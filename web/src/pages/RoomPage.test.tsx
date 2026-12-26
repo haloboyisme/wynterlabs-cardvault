@@ -13,3 +13,33 @@ it("lets guests expand a sample shelf without accessing private inventory",()=>{
   expect(request).not.toHaveBeenCalled();
   request.mockRestore();
 });
+
+import {cleanup} from "@testing-library/react";
+import {route,starter} from "../game/world";
+import {floorPoint} from "../game/mesh";
+it("walks around occupied floor tiles with no diagonal camera rotation",()=>{
+  expect(floorPoint(480,277)).toEqual({x:5,z:0});
+  expect(floorPoint(560,277)).toEqual({x:6,z:0});
+  const layout=starter().layout;
+  expect(route(layout,{x:5,z:5},{x:5,z:1})).toEqual([]);
+  const path=route(layout,{x:5,z:5},{x:5,z:0});
+  expect(path.length).toBeGreaterThan(5);
+  expect(path.some(v=>layout.some(p=>p.x===v.x&&p.z===v.z))).toBe(false);
+});
+it("mixes outfits and edits furniture in a guest room",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Character");
+  fireEvent.change(screen.getByLabelText("Hat"),{target:{value:"crown"}});
+  fireEvent.change(screen.getByLabelText("Top"),{target:{value:"varsity"}});
+  click("Save outfit");
+  click("Build");
+  fireEvent.change(screen.getByLabelText(/Add furniture/),{target:{value:"plant"}});
+  click("Place here");
+  click("Save layout");
+  expect(screen.getByText("Recent changes (2)")).toBeInTheDocument();
+  click("Character");
+  expect(screen.getByLabelText("Hat")).toHaveValue("crown");
+  expect(screen.getByLabelText("Top")).toHaveValue("varsity");
+});

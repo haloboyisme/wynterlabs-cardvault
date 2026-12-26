@@ -44,3 +44,28 @@ class RoomTests(unittest.TestCase):
         self.edit("theme", style=2)
         self.assertEqual(len(self.data["room"]["events"]), 50)
         self.assertEqual(self.data["room"]["events"][0]["revision"], 61)
+
+    def test_build_and_dress(self):
+        look = room_view(self.data, self.keys)["look"]
+        self.edit("dress", look={**look, "top": "varsity", "shoes": "berry"})
+        self.edit("build", layout=[dict(kind="lamp", x=2, z=3, turn=1)])
+        self.assertEqual(self.data["room"]["look"]["shoes"], "berry")
+        self.assertEqual(self.data["room"]["layout"][0]["turn"], 1)
+        self.assertEqual(self.data["room"]["events"][0]["added"][0]["kind"], "lamp")
+        for kind,x,z in [("local:cheat",1,1), ("desk",5,5), ("unlisted",0,0)]:
+            with self.assertRaises(AppError):
+                self.edit("build", layout=[dict(kind=kind,x=x,z=z,turn=0)])
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="lamp",x=1,z=1,turn=0)]*2)
+        with self.assertRaises(AppError):
+            self.edit("dress", look={**look, "hat":"unknown"})
+
+    def test_local_boundary(self):
+        from unittest.mock import patch
+        from app.room_catalog import host_items
+        self.addCleanup(host_items.cache_clear)
+        items = '[{"key":"local:lime","category":"color","tint":"#66cc00"}]'
+        for world in ("official", "local"):
+            with patch.dict("os.environ", CARDS_ROOM_WORLD=world, CARDS_ROOM_ITEMS=items):
+                host_items.cache_clear()
+                self.assertEqual("local:lime" in host_items(), world == "local")
