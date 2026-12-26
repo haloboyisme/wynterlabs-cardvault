@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.38", "Quick pickup", "Hold furniture, windows or linked doors for three seconds in Build. Preview and save wall moves."],
   ["V2.7.37", "Four walls", "Rotate to a corner, move windows and hang pictures, lights or framed cards on any wall."],
   ["V2.7.36", "Orbit Pop", "Chunky toy shapes, bold cartoon inks and a new retro space skyline in Starlight."],
   ["V2.7.35", "Build your way", "Hold furniture to move it, paint tiles and save a personal room preset."],
@@ -133,7 +134,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.37</summary>
+        <summary>What’s new · V2.7.38</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

@@ -246,14 +246,14 @@ it("previews, undoes and saves independent finishes without changing the preset"
 
 import {act,renderHook} from "@testing-library/react";
 import {anchored,usePickup} from "../game/BuildTools";
-it("requires a full five seconds and cancels early release",()=>{
+it("requires a full three seconds and cancels early release",()=>{
   vi.useFakeTimers();
   try{
     const lift=vi.fn(),hook=renderHook(()=>usePickup(lift));
     hook.result.current.begin(7,2);
-    vi.advanceTimersByTime(4999);hook.result.current.stop();vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(2999);hook.result.current.stop();vi.advanceTimersByTime(100);
     expect(lift).not.toHaveBeenCalled();
-    hook.result.current.begin(7,2);vi.advanceTimersByTime(5000);
+    hook.result.current.begin(7,2);vi.advanceTimersByTime(3000);
     expect(lift).toHaveBeenCalledWith(7,2);
     hook.unmount();
   }finally{vi.useRealTimers();}
@@ -279,7 +279,7 @@ it("uses the controller to pick up and cancel without changing the layout",()=>{
     for(let i=0;i<3;i++)fireEvent.keyDown(window,{key:"ArrowLeft"});
     buttons[0].pressed=true;
     act(()=>vi.advanceTimersByTime(70));
-    act(()=>vi.advanceTimersByTime(5000));
+    act(()=>vi.advanceTimersByTime(3000));
     expect(screen.getByText("Cancel move")).toBeVisible();
     buttons[0].pressed=false;buttons[5].pressed=true;
     act(()=>vi.advanceTimersByTime(70));
@@ -332,4 +332,43 @@ it("moves a preset window to the side, hangs a light and restores both after sav
   click("left");
   expect(spot("left 4 Neon skyline window")).toBeInTheDocument();
   expect(spot("left 5 Neon wall light")).toBeInTheDocument();
+});
+
+import {movePane,wallSource} from "../game/WallMove";
+it("moves a window between walls without changing the rest of the room",()=>{
+  const from=wallSource(-101)!;
+  const to=wallSource(-405)!;
+  const next=movePane({windows:"lake",wall:"sea"},from,to);
+  expect(next).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:bottom:5":"lake"});
+  expect(movePane(next,to,["right",2])).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:right:2":"lake"});
+  expect(wallSource(-3,["bottom",4])).toEqual(["bottom",4]);
+});
+
+it("holds a rendered window for three seconds and saves a bottom-wall preview",()=>{
+  cleanup();vi.useFakeTimers();
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  vi.stubGlobal("PointerEvent",MouseEvent);
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    localStorage.clear();
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.setPointerCapture=()=>{};
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const point={clientX:130,clientY:96,button:0};
+    fireEvent.pointerDown(canvas,point);
+    act(()=>vi.advanceTimersByTime(2999));
+    expect(screen.queryByLabelText("Destination wall")).toBeNull();
+    act(()=>vi.advanceTimersByTime(1));
+    fireEvent.pointerUp(canvas,point);
+    fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"bottom"}});
+    fireEvent.click(screen.getByText("Save position"));
+    fireEvent.click(screen.getByText("Customize room"));
+    fireEvent.click(screen.getByText("Windows & wall décor"));
+    fireEvent.click(screen.getByText("bottom"));
+    expect(screen.getByLabelText("bottom 1 Neon skyline window")).toBeVisible();
+  }finally{
+    cleanup();ctx.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();
+  }
 });

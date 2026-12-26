@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.38 — Quick pickup
+
+Build pickup takes three seconds. Hold a window, linked door or stairs, select a wall and numbered position, then save or cancel. Changing one end preserves the other. The floor planner also supports the bottom wall.
+
 ## 2.7.37 — Four walls
 
 - Use the camera arrows or [ and ] in Walk or Build to lock onto any corner. Reset view restores the original front angle. Near walls cut away automatically.

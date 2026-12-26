@@ -1,3 +1,4 @@
+import {wallContent} from "./WallMove";
 import {useState} from "react";
 import catalog from "./finishes.json";
 
@@ -17,14 +18,7 @@ export function Finishes({slots,port,lockView,value,change,cancel,save,busy,boun
   for(const [id,[label]] of Object.entries(catalog.windows))if(id!=="solid")choices[id]=label+" window";
   slots.forEach((name,i)=>choices["card"+i]="Frame · "+name);
   const length=side==="left"||side==="right"?h:w;
-  function mounted(face:string,i:number){
-    const key=value["hang:"+face+":"+i];
-    if(key||face!=="top")return key;
-    const pane=value["pane:"+i];
-    if(pane)return pane==="solid"?"":pane;
-    if(value.manual==="yes"||value.windows==="solid")return "";
-    return i===1||i===9||i>=12&&i%4===0?value.windows||"city":"";
-  }
+  function mounted(face:string,i:number){return wallContent(value,[face==="top"?"front":face,i]);}
   function place(i:number){
     const next={...value};
     function write(face:string,n:number,item:string){

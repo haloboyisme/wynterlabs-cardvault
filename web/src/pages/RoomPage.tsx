@@ -146,7 +146,7 @@ function Shop({demo}:{demo:boolean}){
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>gate.current?.(name)}>{name}</button>)}</div>
-        <World framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+        <World previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
           <div className="shop-rank">★ Shelf {size/2} / 3</div>

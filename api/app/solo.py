@@ -183,8 +183,9 @@ def check_passage(room):
         size = s["room"]["size"] if wing is room else wing["room"]["size"]
         w, h = [(11, 8), (20, 20), (40, 40)][size - 1]
         wall, n = port
-        require(wall in ("left", "front", "right") and 0 <= n < (w if wall == "front" else h))
-        goal = (n, 0) if wall == "front" else (0 if wall == "left" else w - 1, n)
+        horizontal = wall in ("front", "bottom")
+        require(wall in ("left", "front", "right", "bottom") and 0 <= n < (w if horizontal else h))
+        goal = (n, 0 if wall == "front" else h - 1) if horizontal else (0 if wall == "left" else w - 1, n)
         seen = {cell for p in wing["layout"] for cell in cells(p)}
         queue = [(5, 5)]
         seen.add(queue[0])

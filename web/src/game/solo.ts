@@ -7,8 +7,8 @@ export type Local={surfaces?:FinishSet;done:string[];rank:number;size:number;lig
 type Wing={room:Local;layout:Piece[];pocket:Record<string,number>;theme:number};
 export type Port=[string,number];
 export const garden:Piece[]=["plant","plant","lamp","stool","books","case","desk"].map((kind,i)=>({kind,x:[1,8,3,6,2,9,6][i],z:[1,2,1,3,1,1,1][i],turn:0}));
-export function landing([wall,n]:Port,w:number){
-  return wall==="front"?{x:n,z:0}:{x:wall==="left"?0:w-1,z:n};
+export function landing([wall,n]:Port,w:number,h=w===11?8:w){
+  return wall==="front"?{x:n,z:0}:wall==="bottom"?{x:n,z:h-1}:{x:wall==="left"?0:w-1,z:n};
 }
 export function legacy(layout:Piece[]):Port{
   return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];

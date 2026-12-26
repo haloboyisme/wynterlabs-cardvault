@@ -33,10 +33,10 @@ export function Planner({solo:s,layout,task}:Props){
     const here=name===s.here,items=here?layout:s.other?.layout??garden;
     const bounds=sizes[(here?s.room.size:s.other?.room.size??1)-1];
     const port=ports[name], [wall,n]=port;
-    const valid=Array.from({length:bounds[wall==="front"?0:1]},(_,i)=>clearPath(items,[wall,i],bounds));
+    const valid=Array.from({length:bounds[wall==="front"||wall==="bottom"?0:1]},(_,i)=>clearPath(items,[wall,i],bounds));
     return {name,items,bounds,port,wall,n,valid};
   }),[s,layout,ports]);
-  if(!kind)return s.other?<button onClick={()=>set(s.link)}>Move connection</button>:<>
+  if(!kind)return s.other?<button onClick={()=>{if(s.ports)change(s.ports);set(s.link);}}>Move connection</button>:<>
     <p>New room · One free greenhouse permit</p>
     <button onClick={()=>set("door")}>Add doorway</button><button onClick={()=>set("stairs")}>Add stairs</button></>;
   return <section><h3>{kind==="door"?"Doorway":"Stairs"} · Free</h3>
@@ -45,7 +45,7 @@ export function Planner({solo:s,layout,task}:Props){
       <strong>{name==="shop"?"Card shop":"Greenhouse"}</strong>
       <MapView items={items} size={bounds} port={port}/>
       <label>{name} wall<select value={wall} onChange={e=>change({...ports,[name]:[e.target.value,0]})}>
-        {["front","left","right"].map(k=><option key={k}>{k}</option>)}</select></label>
+        {["front","left","right","bottom"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>{name} position<select value={n} onChange={e=>change({...ports,[name]:[wall,+e.target.value]})}>
         {valid.map((v,i)=><option key={i} value={i} disabled={!v}>{i+1}{v?"":" · blocked"}</option>)}</select></label>
     </div>)}

@@ -225,7 +225,7 @@
 .studio33 .lamp-glow{background:radial-gradient(color-mix(in srgb,var(--glow) 60%,transparent),transparent 69%)}
 .piece-tray canvas{width:56px;height:65px;justify-self:center}
 .pickup-tag{position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:#19112eee;color:#fff;border-radius:18px;font-weight:700;font-size:clamp(10px,1vw,14px);padding:5px 8px;z-index:5;white-space:nowrap}
-.pickup-tag b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-size:20px;background:radial-gradient(#181235 56%,transparent 58%),conic-gradient(#5effdf var(--progress),#665779 0);animation:pickup 5s linear forwards}
+.pickup-tag b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-size:20px;background:radial-gradient(#181235 56%,transparent 58%),conic-gradient(#5effdf var(--progress),#665779 0);animation:pickup 3s linear forwards}
 @property --progress{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes pickup{to{--progress:360deg}}
 .shadow-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.9rem 0;background:#241d41;border:1px solid #60efd4;color:white;border-radius:16px;padding:.6rem}
@@ -251,3 +251,8 @@
 .world-view .wall-card{position:absolute;pointer-events:none;overflow:hidden;display:grid;place-items:center;background:#55448b;color:white;border-radius:5%}
 .wall-card :is(img,div,.sample-art){display:grid;place-items:center;width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
 .wall-card .sample-art{background:linear-gradient(140deg,#32c7be,#592f98 65%,#e14b93);font-size:clamp(.8rem,2vw,2rem)}
+
+.wall-move{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.65rem;border:2px solid #65ebdb;border-radius:12px;background:#261941;color:white}
+.wall-move label{display:flex;gap:.4rem;align-items:center}
+.wall-move select{min-height:42px}
+.wall-move small{flex-basis:100%}

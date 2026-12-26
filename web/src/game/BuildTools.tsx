@@ -15,6 +15,7 @@ export function anchored(item:Piece,target:Point,turn:number,index:number){
   return {...raw,x:item.x+target.x-grab.x,z:item.z+target.z-grab.z};
 }
 
+export const pickupSeconds=3;
 export function usePickup(start:(id:number,index:number)=>void){
   const timer=useRef(0);
   const active=useRef(-1);
@@ -25,7 +26,7 @@ export function usePickup(start:(id:number,index:number)=>void){
     stop();active.current=id;
     timer.current=window.setTimeout(()=>{
       if(active.current===id){stop();current.current(id,index);}
-    },5000);
+    },pickupSeconds*1000);
   }
   return {active,begin,stop};
 }

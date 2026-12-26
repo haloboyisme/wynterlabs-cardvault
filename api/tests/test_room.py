@@ -138,6 +138,13 @@ class RoomTests(unittest.TestCase):
             with self.assertRaises(AppError):
                 self.edit("link", value=invalid)
         self.edit("link", value="door:right:5:left:4")
+        self.edit("relocate", value="door:bottom:10:left:4")
+        self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["bottom", 10])
+        with self.assertRaises(AppError):
+            self.edit("relocate", value="door:bottom:11:left:4")
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="lamp", x=10, z=7, turn=0)])
+        self.edit("relocate", value="door:right:5:left:4")
         for cells in ([(10,5)], [(9,5), (10,4), (10,6)]):
             with self.assertRaises(AppError):
                 self.edit("build", layout=[dict(kind="plant", x=x, z=z, turn=0) for x,z in cells])

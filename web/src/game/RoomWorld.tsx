@@ -1,4 +1,6 @@
-import {anchored,categories,Thumbnail,usePickup} from "./BuildTools";
+import {faces,movePane,wallContent,wallSource} from "./WallMove";
+import type {Port} from "./solo";
+import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
 import {useCamera} from "./camera";
 import {clearPath} from "./Planner";
 import {objective,readingSeat,seatPath} from "./quest";
@@ -16,9 +18,9 @@ const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arr
 const label=(s:string)=>s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
 export type Mode="Walk"|"Character"|"Build"|"Cards";
 export type Gate={current:((next:Mode|"Travel")=>void)|null};
-type Props={framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [run,sprint]=useState(false);
   const port=solo.ports?.[solo.here];
@@ -64,7 +66,9 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
   const [shadow,lift]=useState<number|null>(null);
   const [hover,highlight]=useState(-1);
   const [held,holding]=useState(-1);
-  const [seconds,count]=useState(5);
+  const [seconds,count]=useState(pickupSeconds);
+  const [fixture,selectFixture]=useState<{id:number;from:Port;to:Port}|null>(null);
+  const [ring,ringAt]=useState([0,0]);
   const skipRelease=useRef(false);
   const edge=useRef([0,0]);
   const touchHold=useRef(false);
@@ -129,8 +133,46 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
     },180);
     return ()=>clearInterval(tick);
   },[moving,follow,bounds,angle]);
+  function selectWallItem(id:number){
+    const from=wallSource(id,port);
+    if(!from)return;
+    if(dirty||previewing){inspect("Save or discard your current edits first.");return;}
+    cancelMove();choose("");inspect("");camera.set(0);
+    selectFixture({id,from,to:from});
+    lockView([1,1,4,2][faces.indexOf(from[0])]);
+  }
+  const doorway=fixture?.id===-3;
+  const finishes=local.surfaces??{};
+  function blocked(target:Port){
+    const [face,n]=target;
+    if(face==="front"&&n>=3&&n<=7)return "Reserved for cards";
+    if(port&&port[0]===face&&port[1]===n)return "Doorway";
+    if(wallContent(finishes,target))return "Occupied";
+    if(doorway&&!clearPath(layout,target,bounds))return "Blocked path";
+    return "";
+  }
+  const ready=fixture&&!blocked(fixture.to);
+  const previewRoom=useMemo(()=>{
+    if(!fixture||!ready)return solo;
+    if(doorway)return {...solo,ports:{...solo.ports,[solo.here]:fixture.to}};
+    return {...solo,room:{...local,surfaces:movePane(finishes,fixture.from,fixture.to)}};
+  },[fixture,ready,solo,doorway]);
+  async function placeFixture(){
+    if(!fixture||!ready||busy||dirty||previewing)return;
+    const ports=previewRoom.ports;
+    const saved=doorway?ports&&await task("relocate",[solo.link,...ports.shop,...ports.garden].join(":")):
+      await saveWindows(previewRoom.room.surfaces!);
+    if(saved){selectFixture(null);tell("Wall position saved.");}
+  }
+  useEffect(()=>{selectFixture(null);},[mode,previewing,layout,local.surfaces,solo.ports]);
   const pickup=usePickup((id,index)=>{
-    holding(-1);if(!build||!layout[id]||busy)return;
+    holding(-1);
+    if(!build||busy)return;
+    if(id>=100){
+      skipRelease.current=true;drag.current=-1;
+      selectWallItem(100-id);return;
+    }
+    if(!layout[id])return;
     pick(id);choose("");rotate(layout[id].turn);lift(index);
     point(cells(layout[id])[index]);skipRelease.current=true;drag.current=-1;
     tell("Shadow mode · R rotates · Esc cancels");
@@ -138,7 +180,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
   function stopPickup(){pickup.stop();holding(-1);}
   function beginPickup(id:number,p:Point){
     const index=cells(layout[id]).findIndex(t=>t.x===p.x&&t.z===p.z);
-    count(5);holding(id);pickup.begin(id,Math.max(0,index));
+    count(pickupSeconds);holding(id);pickup.begin(id,Math.max(0,index));
   }
   function cancelMove(){stopPickup();lift(null);pick(-1);rotate(0);highlight(-1);tell("");}
   useEffect(()=>{
@@ -162,7 +204,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
   const activeId=held>=0?held:hover>=0?hover:picked>=0?picked:cursorId;
   const highlightItem=layout[activeId];
   const highlightTile=highlightItem&&cells(highlightItem)[0];
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season,moving?picked:-1,angle),[angle,moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,previewRoom,view,quality,camera.season,moving?picked:-1,angle),[fixture,angle,moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
   function paint(x:number,z:number,yaw:number,phase:number){
@@ -235,7 +277,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
     if(layer){
       layer.clearRect(0,0,width,layerHeight);
       if(layerHeight===height||follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
-        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
+        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]<=-100)scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,layerHeight);
       }
     }
@@ -351,6 +393,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
     function key(e:KeyboardEvent){
       if(busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
+      if(fixture){if(k==="escape")selectFixture(null);return;}
       if(photo){if(k==="escape")posePhoto(false);return;}
       if((k==="["||k==="]")&&(build||mode==="Walk")){if(!e.repeat)swivel(k==="]"?1:-1);return;}
       if(["+","=","-","_","0"].includes(k)){
@@ -375,7 +418,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
   });
   const lastButtons=useRef<boolean[]>([]);
   useEffect(()=>{
-    if(!navigator.getGamepads||(!build&&mode!=="Walk")||menu||pending||busy||photo)return;
+    if(fixture||!navigator.getGamepads||(!build&&mode!=="Walk")||menu||pending||busy||photo)return;
     const timer=setInterval(()=>{
       if(document.hidden)return;
       const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==="standard");
@@ -601,6 +644,13 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
             if(p.x>=0&&p.z>=0&&p.x<bounds[0]&&p.z<bounds[1])point(p);
             return;
           }
+          if(fixture)return;
+          if(wallSource(id,port)){
+            const rect=e.currentTarget.getBoundingClientRect();
+            ringAt([(e.clientX-rect.left)*100/rect.width,(e.clientY-rect.top)*100/rect.height]);
+            const token=100-id;
+            drag.current=token;count(pickupSeconds);holding(token);pickup.begin(token,0);return;
+          }
           drag.current=id;
           if(layout[id]){highlight(id);beginPickup(id,p);}
         }}
@@ -614,7 +664,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
             if(x!==cursor.x||z!==cursor.z)point({x,z});
           }else{
             highlight(id);
-            if(held>=0&&id!==held&&Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopPickup();
+            if(held>=0&&(held>=100?100-id!==held:id!==held)&&Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopPickup();
           }
         }}
         onPointerLeave={()=>{edge.current=[0,0];highlight(-1);stopPickup();}}
@@ -630,6 +680,7 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
           edge.current=[0,0];stopPickup();
           if(skipRelease.current){skipRelease.current=false;return;}
           if(moving){if(e.pointerType!=="touch")drop();return;}
+          if(fixture||drag.current>=100){drag.current=-1;return;}
           if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
           const {p,id}=hit(e),old=drag.current;drag.current=-1;
           if(old>=0&&old!==id)return;
@@ -648,8 +699,9 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
         {!!lock&&angle.a>0&&framed.map((card,i)=><div key={i} className="wall-card" style={frameStyle(5+(i-(framed.length-1)/2)*.8,-.18,1,0,2,.71,1.38)}>{card}</div>)}
         {!lock&&<div style={{position:"absolute",inset:0,transform:"translate("+((480*(1-factor)-left*80*factor)/960*100)+"%,"+(-top*factor*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>}
         {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(screen(placed).x-left-5)*80*factor)/9.6+"%",top:(277+(screen(placed).z-top)*42.39)*factor/6.4+"%"}}/>}
-        {build&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
-          {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 5s"}
+        {build&&held>=100&&<span className="pickup-tag" style={{left:Math.max(12,Math.min(88,ring[0]))+"%",top:Math.max(14,ring[1]-4)+"%"}}><b>{seconds}</b></span>}
+        {build&&!fixture&&held<100&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
+          {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 3s"}
         </span>}
         {build&&!moving&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
         {solo.other&&<button className="travel-door" onClick={goDoor}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
@@ -665,6 +717,24 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
       </div>}
       <canvas className="scene-front" ref={foreground} width={width} height={layerHeight} aria-hidden="true"/>
     </div>
+    {build&&fixture&&<div className="wall-move">
+      <strong>Move {doorway?solo.link:"window"}</strong>
+      <label>Destination wall<select value={fixture.to[0]} onChange={e=>{
+        const side=e.target.value;
+        lockView([1,1,4,2][faces.indexOf(side)]);
+        const n=Array.from({length:side==="left"||side==="right"?bounds[1]:bounds[0]},(_,i)=>i).find(i=>!blocked([side,i]));
+        selectFixture({...fixture,to:[side,n??0]});
+      }}>{faces.map(f=><option key={f} value={f}>{f==="front"?"top":f}</option>)}</select></label>
+      <label>Wall position<select value={fixture.to[1]} onChange={e=>selectFixture({...fixture,to:[fixture.to[0],+e.target.value]})}>
+        {Array.from({length:["left","right"].includes(fixture.to[0])?bounds[1]:bounds[0]},(_,i)=>{
+          const reason=blocked([fixture.to[0],i]);
+          return <option key={i} value={i} disabled={!!reason}>{i+1}{reason?" · "+reason:""}</option>;
+        })}
+      </select></label>
+      <button disabled={!ready||busy||dirty||previewing} onClick={placeFixture}>Save position</button>
+      <button onClick={()=>selectFixture(null)}>Cancel move</button>
+      <small>{ready?"Preview · Save position to keep this move.":"Choose a free position on this wall or another wall."}</small>
+    </div>}
     {moving&&<div className="shadow-tools"><strong role="status">{label(candidate.kind)} · {valid?"✓ Fits":"× "+reason}</strong>
       <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={drop}>Place</button><button onClick={cancelMove}>Cancel move</button>
     </div>}
@@ -700,7 +770,8 @@ export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · E to use · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
     </div>
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy||moving}>
-      {build?<><p>Hold for five seconds to move, or select a piece and tap a tile. Gold arrows mark usable space.</p>
+      {build?<><p>Hold furniture, a window or a door for 3 seconds to move it. Gold arrows mark usable space.</p>
+        {port&&<button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-3)}>Move {solo.link}</button>}
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
         {(kind||selected)&&<strong role="status">{size(candidate).join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
         <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>

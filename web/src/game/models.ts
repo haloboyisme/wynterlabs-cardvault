@@ -316,7 +316,9 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     if(port?.[0]==="front"&&port[1]===x)continue;
     const item=surfaces?.["hang:top:"+x];
     if(item)hanging(x,item);
-    else if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x])windowAt(x,x>=11);
+    else if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x]){
+      m.id=-100-x;windowAt(x,x>=11);m.id=-1;
+    }
   }
   b(5,2.11,-.39,5.28,2.145,.22,local.finish==="jade"?teal:arcade?0xfe52bf:wood);b(5,2.12,-.252,5.07,1.94,.102,dark);
   b(5,1.13,-.157,5.45,.154,.55,oak);
@@ -359,7 +361,10 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       b(0,3.21,-.41,.93,.085,.15,color("glow",arcade?0xff70bc:oak));
       if(port?.[0]===side&&port[1]===i)continue;
       const key=surfaces?.["hang:"+side+":"+i];
-      if(key&&material("windows",key))windowAt(0,false,key);
+      if(key&&material("windows",key)){
+        m.id=-(side==="left"?200:side==="right"?300:400)-i;
+        windowAt(0,false,key);m.id=-1;
+      }
       else if(key)hanging(0,key);
     }
   }
@@ -386,7 +391,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   if(solo.link){
     const port=solo.ports?.[solo.here]??legacy(layout);
     const door=landing(port,cols);
-    m.at(door.x,door.z,port[0]==="front"?0:port[0]==="left"?.95:-.95);m.id=-3;
+    m.at(door.x,door.z,port[0]==="front"?0:port[0]==="bottom"?Math.PI:port[0]==="left"?Math.PI/2:-Math.PI/2);m.id=-3;
     b(0,2.48,-.16,1.33,.12,.27,gold);
     for(const j of [-1,1])b(.55*j,1.22,-.08,.08,2.44,.24,oak);
     b(0,1.22,-.16,1.12,2.44,.18,dark);
