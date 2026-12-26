@@ -304,3 +304,32 @@ it("paints a tile, saves a preset and reapplies it",()=>{
   click("Save design");click("Customize room");click("My presets · 1/12");
   click("Apply Loft");expect(tile()).toHaveAttribute("aria-pressed","true");
 });
+
+import {orbit} from "../game/mesh";
+it("maps every floor tile back to its world coordinate at each corner",()=>{
+  for(const bounds of [[11,8],[20,20],[40,40]])for(let lock=1;lock<=4;lock++){
+    const angle=orbit(lock,bounds);
+    for(let x=0;x<bounds[0];x++)for(let z=0;z<bounds[1];z++){
+      const p=angle.map(x,z);
+      expect(angle.tile(480+80*(p.x-5),277+80*Math.sin(32*Math.PI/180)*p.z)).toEqual({x,z});
+    }
+  }
+});
+it("moves a preset window to the side, hangs a light and restores both after saving",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByText(name));
+  const spot=(name:string)=>screen.getByLabelText(name);
+  click("Customize room");click("Windows & wall décor");
+  fireEvent.change(spot("Wall tool"),{target:{value:"move"}});
+  fireEvent.click(spot("top 2 Neon skyline window"));
+  click("left");fireEvent.click(spot("left 4 Empty"));
+  fireEvent.change(spot("Wall tool"),{target:{value:"light"}});
+  fireEvent.click(spot("left 5 Empty"));click("Save design");
+  click("Customize room");click("Windows & wall décor");
+  expect(spot("top 2 Empty")).toBeInTheDocument();
+  expect(spot("top 6 Card display")).toBeDisabled();
+  click("left");
+  expect(spot("left 4 Neon skyline window")).toBeInTheDocument();
+  expect(spot("left 5 Neon wall light")).toBeInTheDocument();
+});

@@ -1,6 +1,6 @@
 import {material} from "./Finishes";
 import {initial,sizes,landing,legacy} from "./solo";
-import {Scene} from "./mesh";
+import {Scene,orbit} from "./mesh";
 import type {Addons,Look,Piece} from "./world";
 
 const palette:Record<string,number>={
@@ -220,9 +220,10 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
   }
 }
 
-export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial(),camera?:{x:number;z:number;scale?:number},quality="Medium",season="",omit=-1){
+export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial(),camera?:{x:number;z:number;scale?:number},quality="Medium",season="",omit=-1,angle=orbit(0,sizes[solo.room.size-1])){
   const m=new Scene(),b=m.box.bind(m),o=m.ball.bind(m);
   const local=solo.room,[cols,rows]=sizes[local.size-1];
+  m.orbit=angle;
   m.factor=11/cols;m.center=(cols-1)/2;
   if(camera){m.factor=camera.scale??1;m.center=5+camera.x;m.front=camera.z;}
   const arcade=theme===4,house=theme===3,greenhouse=solo.here==="garden"&&!arcade&&!house;
@@ -231,33 +232,15 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   const paving=material("floor",surfaces?.floor);
   const color=(key:string,fallback:number)=>surfaces?.[key]?parseInt(surfaces[key].slice(1),16):fallback;
   const wall=paint?.[0]??(greenhouse?0x67bca2:arcade?0x3a2a67:house?0x81516a:[0x9072c1,0x429da5,0xe18474][theme]);
-  if(cols>11)b((cols-1)/2,1.69,-.8,cols,3.45,.14,wall);
-  b(5,1.69,-.65,11.16,3.45,.28,wall);
-  for(let j=0;j<11;j++)b(j,1.7,-.495,.033,3.29,.03,0x674877);
-  b(5,.19,-.446,11.13,.38,.133,wood);b(5,.397,-.413,11.14,.07,.18,oak);
-  b((cols-1)/2,3.447,-.51,cols+.26,.132,.53,color("ceiling",dark));
-  for(let i=0;i<cols;i++){
-    const panel=material("wall",surfaces?.["panel:"+i])?.colors;
-    if(panel)b(i,1.69,-.48,.985,3.35,.04,panel[0]);
-    if(surfaces?.roof==="beams")b(i,3.5,-.28,.18,.2,.82,color("ceiling",oak));
-    if(surfaces?.roof==="stars")for(const d of [-.3,0,.3])o(i+d,3.54,-.22,.056,.07,.05,color("glow",gold));
-    b(i,.57,-.43,.94,.69,.07,panel?.[1]??paint?.[1]??(arcade?0x433478:house?0x7b4053:0x5e4989));
-    // Paired studs on the modular wall panels.
-    for(const dx of [-.29,.29])m.spin(i+dx,3.51,-.51,[[.104,0],[.104,.083],[.085,.101],[0,.101]],color("ceiling",arcade?0x9861fc:oak),1,10);
-    b(i,.95,-.4,1,.07,.1,panel?.[2]??paint?.[2]??(arcade?teal:gold));
-    if(arcade||house){
-      b(i,3.18,-.41,.92,.09,.12,arcade?0xff70bc:oak);
-      if(i%2===0)o(i,2.98,-.34,.09,.14,.08,arcade?teal:gold);
-    }
-  }
-  function windowAt(x:number,extra=false){
-    const key=surfaces?.["pane:"+x];
+  function windowAt(x:number,extra=false,mount?:string){
+    const key=mount??surfaces?.["pane:"+x];
     const view=material("windows",key??surfaces?.windows);
     const frame=view?.colors[1]??white;
     const skyline=!view||view.pattern==="skyline";
-    if(!key&&(surfaces?.manual==="yes"||surfaces?.["pane:"+(x-1)]||surfaces?.["pane:"+(x+1)]))return;
+    if(!key&&surfaces?.manual==="yes")return;
+    const narrow=key||surfaces?.["pane:"+(x-1)]||surfaces?.["pane:"+(x+1)];
     if(view?.pattern==="none")return;
-    const y=extra?1.68:2,w=key?.78:extra?2.48:2.08;
+    const y=extra?1.68:2,w=narrow?.72:extra?2.48:2.08;
     const sky=view?.colors[0]??(greenhouse?0x8ae5ed:arcade?0x33259a:house?0x5c416b:0x393881);
     b(x,y,-.442,w+.2,2.326,.144,frame);
     b(x,y,-.345,w,2.137,.067,sky);
@@ -280,9 +263,61 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     if(view?.pattern!=="panorama"){
       b(x,y,-.204,.064,2.128,.116,frame);b(x,y+.06,-.204,w,.069,.12,frame);
     }
-    b(x,y-1.15,-.25,w+.3,.106,.53,oak);
+    b(x,y-1.15,-.25,w+(narrow?.22:.3),.106,.53,oak);
   }
-  for(let x=0;x<cols;x++)if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x])windowAt(x,x>=11);
+  const port=solo.link?(solo.ports?.[solo.here]??legacy(layout)):null;
+  function hanging(x:number,item:string){
+    const glow=color("glow",local.light?0xfff799:0x60efff);
+    if(item.startsWith("card")){
+      b(x,2,-.35,.94,1.48,.15,gold);
+      b(x,2,-.25,.85,1.38,.1,dark);
+    }else if(item==="light"){
+      b(x,2,-.36,.32,1.14,.18,dark);
+      for(const j of [-1,1])b(x,2+j*.48,-.205,.48,.12,.23,gold);
+      b(x,2,-.2,.26,.85,.21,glow);b(x-.06,2,-.08,.052,.72,.04,white);
+    }else if(item==="shelf"){
+      b(x,1.44,-.23,.93,.13,.54,oak);
+      b(x,1.99,-.39,.74,1,.09,dark);
+      o(x,2.05,-.17,.27,.27,.25,gold);
+      o(x,2.06,.04,.145,.145,.06,teal);
+      b(x,1.64,-.17,.37,.25,.3,wood);
+    }else if(item==="picture"){
+      b(x,2,-.37,.95,1.29,.14,gold);b(x,2,-.28,.83,1.16,.06,white);
+      b(x,2,-.232,.73,1.06,.04,0x6844af);
+      o(x+.13,2.21,-.18,.156,.156,.035,0xff9858);
+      for(const j of [-1,1])m.spin(x+j*.15,1.48,-.115,[[.2,0],[0,j===1?.52:.69]],j===1?teal:0x267188,.19,8);
+    }else if(item==="vine"){
+      b(x,2.32,-.28,.63,.42,.33,0xf77969);
+      for(const j of [-1,0,1])for(let n=0;n<4-Math.abs(j);n++)
+        o(x+j*.21+.055*Math.cos(n*3),2.51-n*.285,-.07,.121,.21,.075,n%2?teal:0xaada69);
+    }
+  }
+  if(angle.a>0){
+  if(cols>11)b((cols-1)/2,1.69,-.8,cols,3.45,.14,wall);
+  b(5,1.69,-.65,11.16,3.45,.28,wall);
+  for(let j=0;j<11;j++)b(j,1.7,-.495,.033,3.29,.03,0x674877);
+  b(5,.19,-.446,11.13,.38,.133,wood);b(5,.397,-.413,11.14,.07,.18,oak);
+  b((cols-1)/2,3.447,-.51,cols+.26,.132,.53,color("ceiling",dark));
+  for(let i=0;i<cols;i++){
+    const panel=material("wall",surfaces?.["panel:"+i])?.colors;
+    if(panel)b(i,1.69,-.48,.985,3.35,.04,panel[0]);
+    if(surfaces?.roof==="beams")b(i,3.5,-.28,.18,.2,.82,color("ceiling",oak));
+    if(surfaces?.roof==="stars")for(const d of [-.3,0,.3])o(i+d,3.54,-.22,.056,.07,.05,color("glow",gold));
+    b(i,.57,-.43,.94,.69,.07,panel?.[1]??paint?.[1]??(arcade?0x433478:house?0x7b4053:0x5e4989));
+    // Paired studs on the modular wall panels.
+    for(const dx of [-.29,.29])m.spin(i+dx,3.51,-.51,[[.104,0],[.104,.083],[.085,.101],[0,.101]],color("ceiling",arcade?0x9861fc:oak),1,10);
+    b(i,.95,-.4,1,.07,.1,panel?.[2]??paint?.[2]??(arcade?teal:gold));
+    if(arcade||house){
+      b(i,3.18,-.41,.92,.09,.12,arcade?0xff70bc:oak);
+      if(i%2===0)o(i,2.98,-.34,.09,.14,.08,arcade?teal:gold);
+    }
+  }
+  for(let x=0;x<cols;x++){
+    if(port?.[0]==="front"&&port[1]===x)continue;
+    const item=surfaces?.["hang:top:"+x];
+    if(item)hanging(x,item);
+    else if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x])windowAt(x,x>=11);
+  }
   b(5,2.11,-.39,5.28,2.145,.22,local.finish==="jade"?teal:arcade?0xfe52bf:wood);b(5,2.12,-.252,5.07,1.94,.102,dark);
   b(5,1.13,-.157,5.45,.154,.55,oak);
   // Marquee bulbs and illuminated skyline windows.
@@ -293,23 +328,42 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       b(x,3.03,-.16,.22,.125,.11,arcade?0xff55ae:oak);
     }
   }
+  }else b((cols-1)/2,.05,-.55,cols,.13,.11,wood);
   b((cols-1)/2,-.206,(rows-1)/2,cols+.14,.4,rows+.08,wood);
   const floor=paving?.colors??(greenhouse?[0x73b795,0x82c6a5,0x9ed9b1]:house?[0xb97854,0xc78660,0xde9f71]:arcade?[0x433578,0x4e408e,0x3b326c]:[0xeaae79,0xf5bf88,0xf0b881]);
-  const left=Math.max(0,Math.floor(m.center-6/m.factor-1)),top=Math.max(0,Math.floor(m.front-7));
-  const right=Math.min(cols,m.center+6/m.factor+1),end=Math.min(rows,m.front+16/m.factor);
+  const left=angle.lock?0:Math.max(0,Math.floor(m.center-6/m.factor-1)),top=angle.lock?0:Math.max(0,Math.floor(m.front-7));
+  const right=angle.lock?cols:Math.min(cols,m.center+6/m.factor+1),end=angle.lock?rows:Math.min(rows,m.front+16/m.factor);
   const trim=({Winter:0x9deaff,Spring:0xff96bc,Summer:gold,Autumn:0xff7534} as Record<string,number>)[season];
-  if(trim&&quality!=="Low"){
+  if(angle.a>0&&trim&&quality!=="Low"){
     for(let i=0;i<cols;i++){
       const y=3.39-.19*Math.abs(Math.sin(i*1.24));
       b(i,y,-.34,1,.045,.04,dark);
       o(i,y-.07,-.27,.09,.11,.08,i%2?trim:white);
     }
   }
-  for(const x of [-.54,cols-.46]){
-    const side=material("wall",surfaces?.[x<0?"left":"right"])?.colors;
-    b(x,.22,(rows-1)/2,.14,.46,rows,side?.[0]??wood);
-    b(x,.48,(rows-1)/2,.19,.08,rows,side?.[2]??oak);
+  for(const side of ["left","right","bottom"]){
+    const bottom=side==="bottom",n=bottom?cols:rows;
+    const raised=bottom?angle.a<0:side==="left"?angle.b>0:angle.b<0;
+    const palette=material("wall",surfaces?.[side])?.colors??paint;
+    for(let i=0;i<n;i++){
+      if(bottom)m.at(i,rows-1,Math.PI);
+      else m.at(side==="left"?0:cols-1,i,side==="left"?Math.PI/2:-Math.PI/2);
+      if(!raised){
+        b(0,.065,-.55,1,.14,.14,palette?.[2]??oak);
+        continue;
+      }
+      b(0,1.69,-.65,1.005,3.45,.28,palette?.[0]??wall);
+      b(0,.46,-.465,.966,.87,.11,palette?.[1]??wood);
+      b(0,.94,-.415,1,.083,.13,palette?.[2]??teal);
+      b(0,3.447,-.51,1,.132,.53,color("ceiling",dark));
+      b(0,3.21,-.41,.93,.085,.15,color("glow",arcade?0xff70bc:oak));
+      if(port?.[0]===side&&port[1]===i)continue;
+      const key=surfaces?.["hang:"+side+":"+i];
+      if(key&&material("windows",key))windowAt(0,false,key);
+      else if(key)hanging(0,key);
+    }
   }
+  m.at(0,0);
   for(let z=top;z<end;z++)for(let x=left;x<right;x++){
     const tile=material("floor",surfaces?.["tile:"+x+":"+z]);
     b(x,0,z,.99,.012,.99,(tile?.colors??floor)[(tile??paving)?.pattern==="check"?(x+z)%2:(3*z+x*7+z*x)%3]);

@@ -193,7 +193,7 @@ class RoomEdit(BaseModel):
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
-    surfaces: dict[str, str] | None = Field(default=None, max_length=1720)
+    surfaces: dict[str, str] | None = Field(default=None, max_length=1900)
     look: dict[str, str] | None = Field(default=None, max_length=9)
     layout: list[Piece] | None = Field(default=None, max_length=32)
     slot: int = Field(default=0, ge=0, le=5)
@@ -231,7 +231,18 @@ def validate_surfaces(values, before, size):
         if group == "rug" and key == "off":
             continue
         category = group
-        if group in ("left", "right"):
+        if match := re.fullmatch(r"hang:(top|left|right|bottom):(0|[1-9][0-9]?)", group):
+            side, index = match[1], int(match[2])
+            if index >= (height if side in ("left", "right") else width):
+                raise invalid
+            if side == "top" and (3 <= index <= 7 or values.get(f"pane:{index}") not in (None, "solid")):
+                raise invalid
+            if key in ("picture", "light", "shelf", "vine") or re.fullmatch(r"card[0-5]", key):
+                continue
+            if side == "top" or key == "solid":
+                raise invalid
+            category = "windows"
+        elif group in ("left", "right", "bottom"):
             category = "wall"
         elif match := re.fullmatch(r"tile:(0|[1-9][0-9]?):(0|[1-9][0-9]?)", group):
             if int(match[1]) >= width or int(match[2]) >= height:
@@ -274,6 +285,9 @@ def apply_room(data, owned, edit):
         local = room["solo"]["room"]
         before = local.get("surfaces", {})
         validate_surfaces(edit.surfaces, before, local["size"])
+        for location, item in edit.surfaces.items():
+            if location.startswith("hang:") and item.startswith("card") and int(item[-1]) >= len(slots):
+                raise AppError(422, "invalid", "Choose an unlocked card slot.")
         name = edit.value.strip()
         if name:
             presets = room["solo"].setdefault("presets", [])

@@ -139,6 +139,12 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 - **Protect edits.** If changes are pending, offer **Save and exit**, **Discard and exit** or **Keep building** before exiting or crossing a doorway. A failed save keeps the draft open. Close stale menus on area changes. Recheck ownership on the server for every edit.
 - **Acceptance checks.** Test both sides of a plot boundary, visits, touch controls, keyboard-only play, chat typing, unsaved edits and lost permissions. Neither the toolbar nor a shortcut can bypass area restrictions.
 
+### Four walls · 2.7.37
+
+In Walk or Build, rotate with the arrows below the scene or the bracket keys. Two walls rise at each corner. Use Reset view or Cards for the front-facing interactive shelf. The camera stays fixed until changed during play.
+
+Under Customize room → Windows & wall décor, choose Move existing, select a source, then select an empty spot on any wall. The central shelf and door take priority. Frames follow display slots as cards change. Use Save design to commit or Cancel preview to discard. Keep free-height arrangements and more hanging artwork on the wishlist.
+
 ### Build mode — hold to move
 
 **Phase 4 · 2.7.35.** Make it obvious which piece is selected, where it will land and how to rotate it.

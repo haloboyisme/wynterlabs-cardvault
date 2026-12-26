@@ -6,7 +6,7 @@ import {landing,sizes,type Solo,type TaskFn} from "./solo";
 import {Projects,prints} from "./Projects";
 import {createPortal} from "react-dom";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Scene,floorPoint,width,height} from "./mesh";
+import {Scene,orbit,corners,width,height} from "./mesh";
 import {actor,furniture,roomMesh} from "./models";
 import {size,offset,approaches,bedroom,cells,fits,pocketAfter,choices,items,free,route,starter,type Addons,type Design,type Look,type Piece,type Point} from "./world";
 
@@ -16,9 +16,9 @@ const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arr
 const label=(s:string)=>s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
 export type Mode="Walk"|"Character"|"Build"|"Cards";
 export type Gate={current:((next:Mode|"Travel")=>void)|null};
-type Props={gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [run,sprint]=useState(false);
   const port=solo.ports?.[solo.here];
@@ -79,10 +79,22 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
   const pocket=pocketAfter(design,layout);
   const build=mode==="Build";
-  const camera=useCamera(build?cursor:seat?.item??pos,bounds[0],mode==="Character"||mode==="Cards");
+  const angle=useMemo(()=>orbit(lock,bounds),[lock,bounds]);
+  const focus=build?cursor:seat?.item??pos;
+  const camera=useCamera(angle.map(focus.x,focus.z),angle.span,mode==="Character"||mode==="Cards",!!lock);
+  function swivel(delta:number){lockView(lock?(lock-1+delta+4)%4+1:delta>0?1:4);}
+
   const {view,follow,adjust,quality}=camera;
   const {x:left,z:top,scale:factor}=view;
-  const tile=(x:number,y:number)=>floorPoint((x-480)/factor+480+left*80,y/factor+top*80*Math.sin(32*Math.PI/180));
+  const tile=(x:number,y:number)=>angle.tile((x-480)/factor+480+left*80,y/factor+top*80*Math.sin(32*Math.PI/180));
+  // Project a card onto the wall plane, using the same yaw and pitch as the mesh.
+  function frameStyle(x:number,z:number,dx:number,dz:number,y:number,w:number,h:number):React.CSSProperties{
+    const center=angle.map(x,z),a=angle.a*dx-angle.b*dz,b=angle.b*dx+angle.a*dz;
+    return {left:(480+(center.x-left-5)*80*factor)/9.6+"%",top:(277+((center.z-top)*.53-y*.848)*80)*factor/6.4+"%",
+      width:w*80*factor/9.6+"%",height:h*67.84*factor/6.4+"%",transform:"translate(-50%,-50%) matrix("+a+","+(b*.53)+",0,1,0,0)"};
+  }
+  const frames=Object.entries(local.surfaces??{}).filter(([key,val])=>key.startsWith("hang:")&&val.startsWith("card"));
+  const layerHeight=lock||frames.length?height:200;
   const oldSize=useRef(local.size);
   useEffect(()=>{
     if(oldSize.current!==local.size){oldSize.current=local.size;camera.set(1);}
@@ -112,11 +124,11 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     edge.current=[0,0];
     if(!moving||!follow)return;
     const tick=window.setInterval(()=>{
-      const [dx,dz]=edge.current;
+      const [dx,dz]=angle.step(...edge.current as [number,number]);
       if(dx||dz)point(p=>({x:Math.max(0,Math.min(bounds[0]-1,p.x+dx)),z:Math.max(0,Math.min(bounds[1]-1,p.z+dz))}));
     },180);
     return ()=>clearInterval(tick);
-  },[moving,follow,bounds]);
+  },[moving,follow,bounds,angle]);
   const pickup=usePickup((id,index)=>{
     holding(-1);if(!build||!layout[id]||busy)return;
     pick(id);choose("");rotate(layout[id].turn);lift(index);
@@ -150,7 +162,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   const activeId=held>=0?held:hover>=0?hover:picked>=0?picked:cursorId;
   const highlightItem=layout[activeId];
   const highlightTile=highlightItem&&cells(highlightItem)[0];
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season,moving?picked:-1),[moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season,moving?picked:-1,angle),[angle,moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
   function paint(x:number,z:number,yaw:number,phase:number){
@@ -221,10 +233,10 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     // Only foreground pixels occlude the interactive wall cards.
     const layer=foreground.current?.getContext("2d");
     if(layer){
-      layer.clearRect(0,0,width,200);
-      if(follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
-        for(let j=0;j<width*200;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
-        layer.putImageData(scene.image,0,0,0,0,width,200);
+      layer.clearRect(0,0,width,layerHeight);
+      if(layerHeight===height||follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
+        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
+        layer.putImageData(scene.image,0,0,0,0,width,layerHeight);
       }
     }
   }
@@ -283,8 +295,9 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   function startBuilding(kind=""){
     pick(-1);choose(kind);find("");tab("Build");
   }
-  const markerX=marker?480+(marker.x-(left+5))*80*factor:0;
-  const markerY=marker?(277+((marker.z-top)*.53-(target==="lamp"||target==="books"?1.92:1.32)*.848)*80)*factor:0;
+  const screen=(p:Point)=>angle.map(p.x,p.z);
+  const markerX=marker?480+(screen(marker).x-(left+5))*80*factor:0;
+  const markerY=marker?(277+((screen(marker).z-top)*.53-(target==="lamp"||target==="books"?1.92:1.32)*.848)*80)*factor:0;
   function goDoor(){
     if(mode!=="Walk"||seat||!port){tab("Travel");return;}
     const steps=route(layout,position.current,arrival,bounds);
@@ -330,7 +343,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   }
   function step(dir:string){
     if(build)highlight(-1);
-    const [dx,dz]=dirs[dir],p=build?cursor:position.current,x=p.x+dx,z=p.z+dz;
+    const [dx,dz]=angle.step(dirs[dir][0],dirs[dir][1]),p=build?cursor:position.current,x=p.x+dx,z=p.z+dz;
     if(build){if(x>=0&&x<bounds[0]&&z>=0&&z<bounds[1])point({x,z});}
     else if(!path.current.length&&mode!=="Character"&&open(layout,x,z))walk([{x,z}]);
   }
@@ -339,6 +352,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       if(busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(photo){if(k==="escape")posePhoto(false);return;}
+      if((k==="["||k==="]")&&(build||mode==="Walk")){if(!e.repeat)swivel(k==="]"?1:-1);return;}
       if(["+","=","-","_","0"].includes(k)){
         e.preventDefault();if(k==="0")camera.set(0);else adjust("-_".includes(k)?-.2:.2);return;
       }
@@ -624,24 +638,32 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
           point(p);put(p,old>=0?old:picked);
         }}/>
       {!photo&&mode!=="Character"&&<>
-        <div style={{position:"absolute",inset:0,transform:"translate("+((480*(1-factor)-left*80*factor)/960*100)+"%,"+(-top*factor*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>
-        {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(placed.x-left-5)*80*factor)/9.6+"%",top:(277+(placed.z-top)*42.39)*factor/6.4+"%"}}/>}
-        {build&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(highlightTile.x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((highlightTile.z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
+        {frames.map(([key,val])=>{
+          const [,side,n]=key.split(":"),i=+n;
+          if(port?.[0]===(side==="top"?"front":side)&&port[1]===i)return null;
+          const plane=side==="top"?[i,-.19,1,0,angle.a]:side==="bottom"?[i,bounds[1]-.81,-1,0,-angle.a]:
+            side==="left"?[-.19,i,0,-1,angle.b]:[bounds[0]-.81,i,0,1,-angle.b];
+          return plane[4]>0?<div key={key} className="wall-card" style={frameStyle(plane[0],plane[1],plane[2],plane[3],2,.78,1.28)}>{framed[+val.slice(4)]}</div>:null;
+        })}
+        {!!lock&&angle.a>0&&framed.map((card,i)=><div key={i} className="wall-card" style={frameStyle(5+(i-(framed.length-1)/2)*.8,-.18,1,0,2,.71,1.38)}>{card}</div>)}
+        {!lock&&<div style={{position:"absolute",inset:0,transform:"translate("+((480*(1-factor)-left*80*factor)/960*100)+"%,"+(-top*factor*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>}
+        {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(screen(placed).x-left-5)*80*factor)/9.6+"%",top:(277+(screen(placed).z-top)*42.39)*factor/6.4+"%"}}/>}
+        {build&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
           {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 5s"}
         </span>}
         {build&&!moving&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
         {solo.other&&<button className="travel-door" onClick={goDoor}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
-        {local.sample&&<span className="window-print">{prints[local.sample]}</span>}
-        {local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
+        {!lock&&local.sample&&<span className="window-print">{prints[local.sample]}</span>}
+        {!lock&&local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
       </>}
       {!photo&&mode==="Walk"&&marker&&markerX>0&&markerX<960&&markerY>0&&markerY<640&&
         <span className="quest-pin" aria-hidden="true" style={{left:markerX/9.6+"%",top:markerY/6.4+"%"}}>✦</span>}
       {!photo&&quality!=="Low"&&mode!=="Character"&&local.light&&layout.map((item,i)=>item.kind==="lamp"&&
-        <i className="lamp-glow" key={i} aria-hidden="true" style={{left:(480+(item.x-left-5)*80*factor)/9.6+"%",top:(277+((item.z-top)*.53-1.28)*80)*factor/6.4+"%",width:factor*17+"%"}}/>)}
+        <i className="lamp-glow" key={i} aria-hidden="true" style={{left:(480+(screen(item).x-left-5)*80*factor)/9.6+"%",top:(277+((screen(item).z-top)*.53-1.28)*80)*factor/6.4+"%",width:factor*17+"%"}}/>)}
       {!photo&&quality!=="Low"&&camera.effect!=="Clear"&&<div className="atmosphere" aria-hidden="true">
         {Array.from({length:quality==="High"?38:14},(_,i)=><i key={i} style={{left:(i*37%101)+"%",animationDelay:-(i*.43)+"s",animationDuration:camera.effect==="Rain"?"1.2s":4+i%4+"s"}}>{camera.effect==="Rain"?"╱":camera.effect==="Snow"?"❄":camera.effect==="Leaves"?"❧":"✧"}</i>)}
       </div>}
-      <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
+      <canvas className="scene-front" ref={foreground} width={width} height={layerHeight} aria-hidden="true"/>
     </div>
     {moving&&<div className="shadow-tools"><strong role="status">{label(candidate.kind)} · {valid?"✓ Fits":"× "+reason}</strong>
       <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={drop}>Place</button><button onClick={cancelMove}>Cancel move</button>
@@ -654,6 +676,9 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
         <small>Right-click or hold · B to build</small>
         {(mode==="Walk"||build)&&<>
+          <button aria-label="Rotate view left" title="[" onClick={()=>swivel(-1)}>↶</button>
+          <button title="Return to front view" onClick={()=>lockView(0)}>{corners[lock]} · Reset view</button>
+          <button aria-label="Rotate view right" title="]" onClick={()=>swivel(1)}>↷</button>
           <button aria-label="Zoom out" onClick={()=>adjust(-.2)}>−</button>
           <button onClick={()=>camera.set(follow?0:1.35)}>{follow?"Whole floor":"Close view"}</button>
           <button aria-label="Zoom in" onClick={()=>adjust(.2)}>+</button>

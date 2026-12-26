@@ -224,6 +224,16 @@ class RoomTests(unittest.TestCase):
         self.edit("surfaces", surfaces={})
         self.assertEqual(self.data["room"]["events"][0]["before"], combo)
 
+    def test_wall_decor(self):
+        walls = {"hang:left:7": "city", "hang:bottom:10": "light", "hang:top:0": "picture",
+                 "hang:right:3": "shelf", "hang:left:1": "card0", "pane:1": "solid"}
+        self.edit("surfaces", surfaces=walls)
+        self.assertEqual(self.data["room"]["solo"]["room"]["surfaces"], walls)
+        for bad in ({"hang:left:8": "city"}, {"hang:bottom:11": "light"}, {"hang:top:5": "vine"},
+                    {"hang:right:0": "card5"}, {"hang:right:0": "invalid"}, {"hang:top:1": "light", "pane:1": "city"}):
+            with self.assertRaises(AppError):
+                self.edit("surfaces", surfaces=bad)
+
     def test_phase_four_designs(self):
         values = {"tile:10:7": "oak", "panel:2": "plum", "pane:1": "city", "left": "sea",
                   "ceiling": "#abc123", "roof": "stars", "doorStyle": "round", "brightness": "105"}

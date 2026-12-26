@@ -7,7 +7,7 @@ export function preference(key:string,fallback:string){
 export function rememberSetting(key:string,value:string){
   try{localStorage.setItem("starlight."+key,value);}catch{/* Private browsing */}
 }
-export function useCamera(focus:Point,width:number,portrait:boolean){
+export function useCamera(focus:Point,width:number,portrait:boolean,corner=false){
   const [level,set]=useState(()=>Number(preference("zoom","0"))||0);
   const [quality,graphics]=useState(()=>preference("detail","Medium"));
   const [weather,sky]=useState(()=>preference("weather","Seasonal"));
@@ -20,10 +20,10 @@ export function useCamera(focus:Point,width:number,portrait:boolean){
   const night=time.getHours()<7||time.getHours()>=19;
   const effect=weather==="Seasonal"?({Winter:"Snow",Spring:"Rain",Summer:"Sparks",Autumn:"Leaves"}[season]):weather;
   const follow=level>0&&!portrait;
-  const minimum=11/width;
+  const minimum=corner?Math.min(11/width,590/(width*42.4+260)):11/width;
   const scale=follow?Math.min(2,Math.max(minimum,level)):minimum;
-  const x=follow?focus.x-5:(width-11)/2;
-  const z=follow?focus.z-(400/scale-277)/(80*Math.sin(32*Math.PI/180)):0;
+  const x=follow?focus.x-5:corner?0:(width-11)/2;
+  const z=follow?focus.z-(400/scale-277)/(80*Math.sin(32*Math.PI/180)):corner?-(320/scale+120-277)/42.394:0;
   const [view,show]=useState({x,z,scale});
   const current=useRef(view);
   useEffect(()=>{

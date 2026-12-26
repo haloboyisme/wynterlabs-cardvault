@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.37 — Four walls
+
+- Use the camera arrows or [ and ] in Walk or Build to lock onto any corner. Reset view restores the original front angle. Near walls cut away automatically.
+- Open Customize room → Windows & wall décor to move windows between numbered positions on all four walls. Add a sunset picture, neon light, trophy display, hanging plant or a frame that mirrors a card slot.
+- Wall changes use existing room saves, undo, presets and event history. Camera rotation keeps the floor grid and stored furniture positions unchanged.
+
 ## 2.7.36 — Orbit Pop
 
 Starlight now uses bold plum contours and three-tone cel shading in rooms and furniture previews. Avatars have blocky outfits, oversized eyes and bright catchlights. Studded trim and tiny flying saucers bring a toy space city to Neon Arcade.

@@ -5,7 +5,27 @@ const angle=32*Math.PI/180, s=Math.sin(angle),c=Math.cos(angle);
 export const floorPoint=(u:number,v:number)=>({x:Math.round((u-480)/scale+5),z:Math.round((v-277)/(scale*s))});
 type V=[number,number,number];
 const ink=0xff291524;
+export const corners=["Front","Top left","Bottom left","Bottom right","Top right"];
+export function orbit(lock:number,[w,h]:number[]){
+  const angle=lock?(2*lock-1)*Math.PI/4:0;
+  const a=Math.cos(angle),b=Math.sin(angle),cx=(w-1)/2,cz=(h-1)/2;
+  return {lock,a,b,cx,cz,
+    span:lock?(w+h)*Math.SQRT1_2:w,
+    map(x:number,z:number){
+      return lock?{x:5+(x-cx)*a-(z-cz)*b,z:(x-cx)*b+(z-cz)*a}:{x,z};
+    },
+    tile(u:number,v:number){
+      const x=(u-480)/scale,z=(v-277)/(scale*s);
+      return lock?{x:Math.round(cx+x*a+z*b)||0,z:Math.round(cz-x*b+z*a)||0}:floorPoint(u,v);
+    },
+    step(x:number,z:number){
+      const n=lock%4;
+      return [[x,z],[z,-x],[-x,-z],[-z,x]][n];
+    }
+  };
+}
 export class Scene{
+  orbit=orbit(0,[11,8]);
   image=new ImageData(width,height);
   rgb=new Uint32Array(this.image.data.buffer);
   depth=new Float32Array(width*height).fill(-100);
@@ -24,7 +44,11 @@ export class Scene{
       const scale=this.mattress===2?.8:1;
       [x,y,z]=[x*scale,.68+.44*scale+z*scale,this.mattress===2?1.46-y*scale:1.96-y];
     }
-    const X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
+    let X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
+    if(this.orbit.lock){
+      const {cx,cz,a,b}=this.orbit,dx=X-cx,dz=Z-cz;
+      X=5+dx*a-dz*b;Z=dx*b+dz*a;
+    }
     return [480+(X-this.center)*scale*this.factor,(277+((Z-this.front)*s-y*c)*scale)*this.factor,Z*c+y*s];
   }
   triangle(a:V,b:V,d:V,color:number){
@@ -84,7 +108,7 @@ export class Scene{
     for(let i=-4;i<=4;i++)rings.push([r*Math.cos(i*Math.PI/8),h*Math.sin(i*Math.PI/8)]);
     this.spin(x,y,z,rings,color,l/r);
   }
-  copy(other:Scene){this.center=other.center;this.front=other.front;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
+  copy(other:Scene){this.orbit=other.orbit;this.center=other.center;this.front=other.front;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
   outline(){
     const d=this.depth, rgb=this.rgb;
     // Thicken major depth breaks on the far side, preserving faces and hit IDs.

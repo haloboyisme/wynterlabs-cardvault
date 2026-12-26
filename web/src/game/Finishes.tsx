@@ -9,9 +9,43 @@ export function material(group:keyof typeof catalog,id?:string){
   return {colors:row.slice(1,group==="floor"?5:4).map(c=>parseInt(c,16)),pattern:row[group==="floor"?5:4]};
 }
 
-export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
+export function Finishes({slots,port,lockView,value,change,cancel,save,busy,bounds,presets}:{slots:string[];port?:[string,number];lockView:(n:number)=>void;bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
   const [name,rename]=useState(""),[tool,select]=useState("tile"),[brush,color]=useState("oak");
   const [w,h]=bounds;
+  const [side,wall]=useState("top"),[decoration,choose]=useState("city"),[source,move]=useState("");
+  const choices:Record<string,string>={picture:"Sunset picture",light:"Neon wall light",shelf:"Trophy display",vine:"Hanging plant"};
+  for(const [id,[label]] of Object.entries(catalog.windows))if(id!=="solid")choices[id]=label+" window";
+  slots.forEach((name,i)=>choices["card"+i]="Frame · "+name);
+  const length=side==="left"||side==="right"?h:w;
+  function mounted(face:string,i:number){
+    const key=value["hang:"+face+":"+i];
+    if(key||face!=="top")return key;
+    const pane=value["pane:"+i];
+    if(pane)return pane==="solid"?"":pane;
+    if(value.manual==="yes"||value.windows==="solid")return "";
+    return i===1||i===9||i>=12&&i%4===0?value.windows||"city":"";
+  }
+  function place(i:number){
+    const next={...value};
+    function write(face:string,n:number,item:string){
+      const key="hang:"+face+":"+n;
+      delete next[key];
+      if(face==="top"){
+        next["pane:"+n]=material("windows",item)?item:"solid";
+        if(next["pane:"+n]!=="solid")return;
+      }
+      if(item)next[key]=item;
+    }
+    if(decoration==="move"){
+      if(!source){move(side+":"+i);return;}
+      const [from,index]=source.split(":");
+      const item=mounted(from,+index);
+      move("");
+      if(!item||from===side&&+index===i)return;
+      write(from,+index,"");write(side,i,item);
+    }else write(side,i,decoration);
+    pick(next);
+  }
   const group=tool==="tile"?"floor":tool==="panel"?"wall":"windows";
   function set(key:string,v:string){
     const next={...value};
@@ -22,12 +56,17 @@ export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:
     const next={...data};
     for(const key of Object.keys(next)){
       const [k,x,z]=key.split(":");
-      if(+x>=w||k==="tile"&&+z>=h)delete next[key];
+      if(k==="hang"?+z>=(x==="left"||x==="right"?h:w):+x>=w||k==="tile"&&+z>=h)delete next[key];
+    }
+    if(port){
+      const face=port[0]==="front"?"top":port[0];
+      delete next["hang:"+face+":"+port[1]];
+      if(face==="top")delete next["pane:"+port[1]];
     }
     pick(next);
   }
   const [past,undo]=useState<FinishSet[]>([]),[future,redo]=useState<FinishSet[]>([]);
-  function pick(next:FinishSet){undo([...past.slice(-29),value]);redo([]);change(next);}
+  function pick(next:FinishSet){move("");undo([...past.slice(-29),value]);redo([]);change(next);}
   return <fieldset className="finish-bar" disabled={busy}>
     <legend>Preview · This room only</legend>
     {groups.map(group=>{
@@ -46,16 +85,33 @@ export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:
         </select>
       </label>;
     })}
+    <details className="finish-tools" onToggle={e=>{if(e.currentTarget.open)lockView(({top:1,left:1,bottom:2,right:4} as Record<string,number>)[side]);}}>
+      <summary>Windows &amp; wall décor</summary>
+      <div className="wall-tabs">{["top","left","right","bottom"].map((face,i)=>
+        <button key={face} aria-pressed={side===face} onClick={()=>{wall(face);lockView([1,1,4,2][i]);}}>{face}</button>)}</div>
+      <label>Wall tool<select value={decoration} onChange={e=>{choose(e.target.value);move("");}}>
+        <option value="move">Move existing</option><option value="">Remove</option>
+        {Object.entries(choices).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>
+      <small role="status">{source?"Choose an empty spot on any wall.":decoration==="move"?"Choose a window or decoration to move.":"Choose a numbered spot to place or replace an item."} Top and bottom count from the left. Side walls count from the top.</small>
+      {source&&<button onClick={()=>move("")}>Cancel wall move</button>}
+      <div className="wall-spots">{Array.from({length},(_,i)=>{
+        const item=mounted(side,i),taken=side==="top"&&i>=3&&i<=7?"Card display":port?.[0]===(side==="top"?"front":side)&&port[1]===i?"Door":"";
+        return <button key={i} aria-label={side+" "+(i+1)+" "+(taken||choices[item]||"Empty")}
+          aria-pressed={source===side+":"+i} disabled={!!taken||decoration==="move"&&(source?!!item:!item)||!decoration&&!item}
+          onClick={()=>place(i)}><b>{i+1}</b>{taken||choices[item]||"＋"}</button>;
+      })}</div>
+    </details>
     <details className="finish-tools"><summary>Paint tiles, walls &amp; windows</summary>
       <label>Surface<select value={tool} onChange={e=>{select(e.target.value);color("");}}>
-        <option value="tile">Floor tiles</option><option value="panel">Front wall panels</option><option value="pane">Window positions</option>
+        <option value="tile">Floor tiles</option><option value="panel">Front wall panels</option>
       </select></label>
       <label>Brush<select value={brush} onChange={e=>color(e.target.value)}>
         <option value="">Erase override</option>
         {Object.entries(catalog[group]).map(([id,row])=><option key={id} value={id}>{row[0]}</option>)}
       </select></label>
-      {tool==="pane"&&<label><input type="checkbox" checked={value.manual==="yes"} onChange={e=>set("manual",e.target.checked?"":"yes")}/>Hide preset windows</label>}
-      <small>Tap a square to paint. The card display covers the center of the front wall. Erase a window and paint it in another position to move it.</small>
+      <label><input type="checkbox" checked={value.manual==="yes"} onChange={e=>set("manual",e.target.checked?"":"yes")}/>Hide preset windows</label>
+      <small>Tap a square to paint. The card display covers the center of the front wall. Use Windows &amp; wall décor to move windows.</small>
       <div className="paint-map" style={{gridTemplateColumns:"repeat("+w+", minmax(32px,1fr))"}}>
         {Array.from({length:w*(tool==="tile"?h:1)},(_,i)=>{
           const x=i%w,z=Math.floor(i/w),key=tool+":"+x+(tool==="tile"?":"+z:"");
@@ -66,7 +122,7 @@ export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:
         })}
       </div>
       <label><input type="checkbox" checked={value.rug==="off"} onChange={e=>set("rug",e.target.checked?"off":"")}/>Hide rug</label>
-      {["left","right"].map(k=><label key={k}>{k} wall<select value={value[k]??""} onChange={e=>set(k,e.target.value)}>
+      {["left","right","bottom"].map(k=><label key={k}>{k} wall<select value={value[k]??""} onChange={e=>set(k,e.target.value)}>
         <option value="">Default</option>{Object.entries(catalog.wall).map(([id,row])=><option key={id} value={id}>{row[0]}</option>)}
       </select></label>)}
     </details>
@@ -83,8 +139,8 @@ export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:
       {presets.map(p=><button key={p.name} onClick={()=>{rename("");load(p.surfaces);}}>Apply {p.name}</button>)}
     </details>
     <div>
-      <button disabled={!past.length} onClick={()=>{redo([...future,value]);change(past.at(-1)!);undo(past.slice(0,-1));}}>Undo finish</button>
-      <button disabled={!future.length} onClick={()=>{undo([...past,value]);change(future.at(-1)!);redo(future.slice(0,-1));}}>Redo</button>
+      <button disabled={!past.length} onClick={()=>{move("");redo([...future,value]);change(past.at(-1)!);undo(past.slice(0,-1));}}>Undo finish</button>
+      <button disabled={!future.length} onClick={()=>{move("");undo([...past,value]);change(future.at(-1)!);redo(future.slice(0,-1));}}>Redo</button>
       <button onClick={cancel}>Cancel preview</button>
       <button className="apply" disabled={!!name.trim()&&presets.length>=12&&!presets.some(p=>p.name===name.trim())} onClick={()=>save(name.trim())}>Save design</button>
     </div>
