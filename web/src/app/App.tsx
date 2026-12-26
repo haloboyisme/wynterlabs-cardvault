@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Overlay } from "../presentation/Overlay";
 import { Studio } from "../presentation/Studio";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -31,6 +32,8 @@ import { AuthProvider } from "./auth";
 import { BrandProvider } from "./branding";
 import { MEMBER_TRADING_ENABLED } from "./features";
 
+const RoomPage = lazy(() => import("../pages/RoomPage").then(module => ({default:module.RoomPage})));
+
 export function App() {
   if (window.location.pathname === "/overlay") return <Overlay />;
   return (
@@ -39,6 +42,8 @@ export function App() {
         <BrandProvider>
         <AppShell>
           <Routes>
+            <Route path="/play" element={<ProtectedRoute><Suspense fallback={<p>Opening shop…</p>}><RoomPage/></Suspense></ProtectedRoute>} />
+            <Route path="/play/demo" element={<Suspense fallback={<p>Opening preview…</p>}><RoomPage demo/></Suspense>} />
             <Route path="/" element={<HomePage />} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/login" element={<LoginPage />} />

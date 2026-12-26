@@ -113,5 +113,5 @@ async def maintenance(auth: CurrentAuth = Depends(require_role_manager), databas
         status = json.loads(Path("/run/cardvault/status.json").read_text())
     except (OSError, ValueError):
         status = {}
-    return {"schema": schema, "version": "2.7.18",
+    return {"schema": schema, "version": "2.7.19",
             **{k: status.get(k) for k in ("verified", "checked", "available", "free_gb", "services", "backup")}}

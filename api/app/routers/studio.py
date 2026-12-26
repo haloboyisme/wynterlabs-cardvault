@@ -179,3 +179,82 @@ async def watch(settings, factory):
         except Exception as exc:
             log.warning("Price scheduler unavailable (%s)", type(exc).__name__)
         await asyncio.sleep(3600)
+
+
+# The private prototype shares Studio's row lock and revision counter.
+# Display references never grant inventory, verification or trade rights.
+class RoomEdit(BaseModel):
+    revision: int = Field(ge=0)
+    action: Literal["place", "clear", "upgrade", "avatar", "theme"]
+    slot: int = Field(default=0, ge=0, le=5)
+    card: UUID | None = None
+    style: int = Field(default=0, ge=0, le=2)
+
+
+def room_view(data, owned):
+    saved = data.get("room", {})
+    slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
+    return dict(revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
+                theme=saved.get("theme", 0), events=saved.get("events", []))
+
+
+def apply_room(data, owned, edit):
+    if edit.revision != data["revision"]:
+        raise AppError(409, "stale", "Your room changed. Reload to see it.")
+    room = room_view(data, owned)
+    slots = room["slots"]
+    event = {"at": datetime.now(UTC).isoformat(), "action": edit.action,
+             "revision": edit.revision + 1}
+    if edit.action == "upgrade":
+        if len(slots) >= 6 or not all(slots):
+            raise AppError(409, "locked", "Fill every spot before expanding. Six is the limit.")
+        slots.extend([None, None])
+        event["size"] = len(slots)
+    elif edit.action in ("avatar", "theme"):
+        event["before"] = room[edit.action]
+        room[edit.action] = event["after"] = edit.style
+    else:
+        if edit.slot >= len(slots):
+            raise AppError(409, "locked", "That shelf is locked.")
+        key = str(edit.card) if edit.action == "place" else None
+        if key is not None and (key not in owned or key in slots):
+            raise AppError(409, "unavailable", "Choose another card from your collection.")
+        event.update(slot=edit.slot, before=slots[edit.slot], after=key)
+        slots[edit.slot] = key
+    room["events"] = [event, *room["events"][:49]]
+    room.pop("revision")
+    return {**data, "room": room, "revision": edit.revision + 1}
+
+
+@router.get("/room")
+async def get_room(auth: CurrentAuth = Depends(require_ready_auth), db: AsyncSession = Depends(get_db)):
+    query = (select(CollectionItem.id, OracleCard.name, CardSet.code_normalized,
+                    CardPrinting.collector_number, CollectionItem.finish, CollectionItem.condition)
+             .join(CardPrinting, CardPrinting.id == CollectionItem.printing_id)
+             .join(OracleCard, OracleCard.id == CardPrinting.oracle_card_id)
+             .join(CardSet, CardSet.id == CardPrinting.card_set_id)
+             .where(CollectionItem.user_id == auth.user.id, CollectionItem.quantity > 0)
+             .order_by(OracleCard.name, CollectionItem.id))
+    cards = {str(key): f"{name} · {code.upper()} #{number} · {finish} · {condition}"
+             for key, name, code, number, finish, condition in await db.execute(query)}
+    return {**room_view(state(auth.user), cards), "cards": cards}
+
+
+@router.put("/room")
+async def update_room(edit: RoomEdit, auth: CurrentAuth = Depends(require_ready_auth),
+                      db: AsyncSession = Depends(get_db)):
+    uid = auth.user.id
+    user = await db.scalar(select(User).where(User.id == uid).with_for_update()
+                           .execution_options(populate_existing=True))
+    data = state(user)
+    ids = [UUID(key) for key in data.get("room", {}).get("slots", []) if key]
+    if edit.card:
+        ids.append(edit.card)
+    owned = {str(key) for key in await db.scalars(select(CollectionItem.id).where(
+        CollectionItem.user_id == uid, CollectionItem.quantity > 0,
+        CollectionItem.id.in_(ids)).with_for_update())}
+    user.studio = apply_room(data, owned, edit)
+    result = room_view(user.studio, owned)
+    await db.commit()
+    log.info("room_change actor=%s action=%s revision=%s", uid, edit.action, result["revision"])
+    return result

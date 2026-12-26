@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.19
+Private Starlight Card Shop and guest preview. Display up to six collection
+entries across three levels. Choose a shopkeeper color and room palette.
+The last 50 room edits are stored with Studio preferences. No inventory
+transfer, multiplayer, payments or database schema changes.
+
 ## 2.7.18
 Home now puts scanning and collection shortcuts first. Advanced tools, release
 notes, roadmap and binder cover editing expand on demand. Collection keeps the

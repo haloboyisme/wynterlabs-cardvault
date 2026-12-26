@@ -19,6 +19,7 @@ export function InventoryTools({full=false}:{full?:boolean}) {
   const {user}=useAuth();
   return <section className="cv-tools" key={user?.id}>
     <div className="cv-line"><strong>{user?.display_name} · Private collection</strong>
+      <Link className="button ghost" to="/play">My card shop</Link>
       <Link className="button ghost" to="/collection/studio">Binders, sets & price history</Link>
       {full ? <Link to="/collection">Back to collection</Link> : <Link className="button primary" to="/scan">Scan a card</Link>}</div>
     <details className="vault-more"><summary>Advanced tools</summary>

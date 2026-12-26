@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.19", "Starlight Card Shop", "Display your cards, choose a fox shopkeeper and unlock two more shelves. Your room is private. Guests can try sample cards."],
   ["V2.7.18", "Simpler navigation", "Scan from Home or open your binders directly. Expand Advanced tools for imports, price alerts and duplicate management."],
   ["V2.7.17", "Faster binder browsing", "Binders load nine cards at a time. Price alerts include every matching card."],
   ["V2.7.16", "Your binder shelf", "Open Collection to flip through binders, check missing printings, save a wishlist and review price history. Scan can return to the camera after each confirmed save."],
@@ -32,6 +33,11 @@ const updates = [
 ];
 
 const roadmap = [
+  ["Next", "Collector and Play modes", "Bring a consistent cartoon look to each page with a lightweight layout, touch controls and keyboard navigation."],
+  ["Next", "Room builder", "Display sets and sealed packs. Add furniture, avatar outfits, goals and a catalogue of reviewed items."],
+  ["Planned", "Friends and town square", "Start with private invites, visits, blocking, reporting and moderation. Add a meeting map and casual games after safety testing."],
+  ["Planned", "Trading and competition", "Separate physical exchanges from verified digital items. Keep ranked games and scheduled tournaments on the official server."],
+  ["Later", "Community worlds", "Add opt-in, isolated servers and reviewed add-ons. Keep core collecting free."],
   ["Next", "Mobile and scanner checks", "Test one-handed use, long sessions and tricky foil cards. Verify email delivery and price trends."],
   ["Follow-up", "Real-card scanner acceptance", "Split-card matching, ambiguity handling and search recovery are improved. Check your difficult Room, foil and promo cards and long phone/tablet sessions; further tuning follows observed failures."],
   ["V2.8", "Real feeder testing", "Physical testing pending: connect and validate a real feeder. This public release includes simulation; private Hardware Lab and firmware experiments are not included."],
@@ -66,6 +72,7 @@ export function HomePage() {
           <h1>{signedIn ? (auth.user?.display_name ? `Welcome back, ${auth.user.display_name}` : "Your collection") : branding.tagline}</h1>
           {!signedIn && <p>{design.home_description}</p>}
           <div className="hero-actions">
+            <Link className="button ghost" to={signedIn?"/play":"/play/demo"}>{signedIn?"My card shop":"Try the card shop"}</Link>
             {signedIn ? <>
               <Link className="button primary" to="/scan">Scan a card</Link>
               <Link className="button ghost" to="/dashboard">Open dashboard</Link>
@@ -116,7 +123,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.18</summary>
+        <summary>What’s new · V2.7.19</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>
