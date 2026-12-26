@@ -71,13 +71,16 @@ export function HomePage() {
               <Link className="button ghost" to="/dashboard">Open dashboard</Link>
             </> : <>
               <Link className="button primary" to="/login">Sign in</Link>
-              <a className="button ghost" href="#whats-new">What’s new</a>
+              <a className="button ghost" href="#whats-new" onClick={()=>document.getElementById("whats-new")?.setAttribute("open","")}>See what is new</a>
             </>}
           </div>
         </div>
         <div className="vault-fan" aria-hidden="true"><i/><i/><i>{branding.product_name.slice(0,1)}</i></div>
       </section>
       <div className="overview-content">
+        {!signedIn && <nav className="vault-public" aria-label={`Explore ${branding.site_name} ${branding.product_name}`}>
+          <Link to="/cards">Browse cards</Link><Link to="/scan">Scan cards</Link>
+        </nav>}
         {signedIn && <>
           <nav className="vault-launch" aria-label="Quick access">
             {shortcuts.map(([title,to,hint,path])=><Link key={to} to={to}>

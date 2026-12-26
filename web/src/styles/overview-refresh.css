@@ -89,3 +89,4 @@
   .vault-fan { display:none; }
   .vault-welcome .hero-actions a { flex:1 1 140px; min-height:46px; }
 }
+.vault-public { display:flex; gap:1.4rem; flex-wrap:wrap; } .vault-public a { padding:.75rem .25rem; color:var(--ink); }
