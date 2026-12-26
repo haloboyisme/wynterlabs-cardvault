@@ -410,12 +410,12 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(["chair","stool","bed","longbed","sofa"].includes(model)){
       approachSeat(item,model.endsWith("bed")?"Rest":"Sit");return;
     }
+    if(model==="case"){tab("Cards");return;}
     if(model==="books"){read();return;}
     const steps=seatPath(layout,position.current,item,bounds);
     function use(){
       if(item.kind==="drawer")openDrawer(layout.indexOf(item));
       else if(item.kind==="lamp")void task("light");
-      else if(model==="case")tab("Cards");
       else if(model==="wardrobe")tab("Character");
       else if(model==="desk")read();
       else if(item.kind==="computer"||item.kind==="laptop")inspect("Right-click or press and hold the "+item.kind+", then choose Use "+item.kind+".");
@@ -452,6 +452,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
+      if(mode==="Cards"&&e.key==="Escape"&&!deviceOpen&&!busy&&!pending&&!menu&&!e.defaultPrevented){
+        e.preventDefault();tab("Walk");return;
+      }
       if(deviceOpen||busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(fixture){if(k==="escape")cancelFixture();return;}
@@ -660,7 +663,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     },true];
     if(card){
       title=card.getAttribute("aria-label")||"Display";
-      options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
+      if(mode!=="Cards"||card.getAttribute("aria-pressed")!=="true")options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
+    }else if(id===-5||mode==="Cards"){
+      title="Card display";
     }else if(id===-2||mode==="Character"){
       title="Your character";
       const self:Option[]=[["Open phone",()=>openApps("Phone")],["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
@@ -707,7 +712,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       options.unshift(["Move "+fixtureName(id),()=>selectWallItem(id)]);
     if(!build&&!card&&id!==-3&&(id!==-1||open(layout,p.x,p.z)))options.unshift(["Enter Build Mode",()=>tab("Build")]);
     if(!card&&id!==-2&&mode!=="Character")options.push(["Change outfit",()=>tab("Character")]);
-    options.push(["View displays",()=>tab("Cards")]);
+    if(mode==="Cards")options.unshift(["Close display",()=>tab("Walk")]);
+    else if(id===-5&&!card)options.unshift(["Open display",()=>tab("Cards")]);
+    else options.push(["View displays",()=>tab("Cards")]);
     show({x,y,title,options});
   }
 
@@ -835,10 +842,12 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         onPointerCancel={()=>{stopPickup();drag.current=-1;}}
         onPointerUp={e=>{
           if(photo||menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
+          if(mode==="Cards"){tab("Walk");return;}
           if(!build){
             if(mode!=="Walk")return;
             stopPickup();drag.current=-1;
             const target=hit(e);
+            if(target.id===-5){tab("Cards");return;}
             if(target.id===-3){goDoor();return;}
             if(mode==="Walk"&&layout[target.id]){interact(layout[target.id]);return;}
             walk(route(layout,position.current,target.p,bounds));return;
@@ -873,6 +882,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
             side==="left"?[-.19,i,0,-1,angle.b]:[bounds[0]-.81,i,0,1,-angle.b];
           return plane[4]>0?<div key={key} className="wall-card" style={frameStyle(plane[0],plane[1],plane[2],plane[3],2,.78,1.28)}>{framed[+val.slice(4)]}</div>:null;
         })}
+        {mode==="Cards"&&<button type="button" className="display-close" disabled={busy} onClick={()=>tab("Walk")}>× Close display</button>}
         {(plane[4]>0||mode==="Cards")&&<div className={"case-plane"+(build?" building":"")} style={mode==="Cards"?{left:"50%",top:"26%",width:"62%",height:"39%",transform:"translate(-50%,-50%)",zIndex:4,background:"#19152f"}:
           frameStyle(plane[0],plane[1],plane[2],plane[3],1.94,4.75,2.3)}>{children}</div>}
         {fixture?.shadow&&<span className="wall-shadow" role="status">{fixtureName(fixture.id)} · {fixture.to[0]==="front"?"top":fixture.to[0]} {fixture.to[1]+1} · {ready?"Tap to set position":blocked(fixture.to)}</span>}
@@ -931,7 +941,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     {detail&&<div className="item-info" role="status">{detail} <button onClick={()=>inspect("")}>Close</button></div>}
     <div className="room-quick">
       {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
-        <small>{build?"Hold 3s to move · B to exit":mode==="Cards"?"Select a shelf spot, then choose a card.":mode==="Character"?"Choose an outfit and save.":"Right-click or hold · B to build"}</small>
+        <small>{build?"Hold 3s to move · B to exit":mode==="Cards"?"Choose a spot to edit. Tap it again or press Esc to close.":mode==="Character"?"Choose an outfit and save.":"Right-click or hold · B to build"}</small>
         {(mode==="Walk"||build)&&<>
           <button aria-label="Rotate view left" title="[" onClick={()=>swivel(-1)}>↶</button>
           <button title="Return to front view" onClick={()=>lockView(0)}>{corners[lock]} · Reset view</button>

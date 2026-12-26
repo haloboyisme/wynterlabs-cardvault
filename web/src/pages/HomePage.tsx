@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.46", "Card displays", "Tap a display to open it. Tap the selected spot again or use Close display to return to Walk."],
   ["V2.7.45", "Cleaner floors", "Floor tiles follow the placement grid in Walk and Build, even when you zoom or rotate."],
   ["V2.7.44", "Furniture tray", "Each picture, name and size now share a distinct click and drag target."],
   ["V2.7.43", "Drag to decorate", "Drag furniture from the tray or Pocket to preview it on your floor. You can also tap an item, then a tile."],
@@ -141,7 +142,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.45</summary>
+        <summary>What’s new · V2.7.46</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

@@ -315,3 +315,7 @@
  .tray-ghost{transition:opacity .1s}
  @keyframes tray-lift{from{transform:translateY(18px) scale(.6)}to{transform:rotate(-5deg) scale(1)}}
 }
+
+.studio33 .world-view .display-close{position:absolute;right:2%;top:2%;z-index:5;min-height:44px;padding:.45rem .7rem;background:#fff1bc;color:#301c30;border:2px solid #392955;box-shadow:0 3px 0 #201537;font-size:.88rem;font-weight:750}
+.world-view .case-plane.building button[data-spot]:disabled{opacity:1}
+@media(max-width:700px){.studio33 .world-view .display-close{top:auto;bottom:4%}}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.46 — Card display controls
+
+Open the wall display or a floor case in Walk. Close with the selected spot, room background, Cards tab, Close display button or Escape. Other spots switch selection. Build keeps its movement controls.
+
 ## 2.7.45 — Floor grid
 
 Removed horizontal streaks and irregular shading. Floor seams follow the placement grid in every camera view. Custom tiles, rugs and saved layouts are preserved.

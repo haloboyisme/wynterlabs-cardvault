@@ -193,14 +193,17 @@ function Shop({demo}:{demo:boolean}){
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
-          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name)}>{name}</button>)}</div>
+          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name==="Cards"&&mode==="Cards"?"Walk":name)}>{name}</button>)}</div>
         <World openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
 
           <div className={"shop-shelves"+(size>6?" double":"")}>
-            {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy} aria-pressed={slot===n}
-              aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{select(n);filter("");say("");gate.current?.("Cards");}}>
+            {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy||mode==="Build"} aria-pressed={slot===n} aria-expanded={mode==="Cards"&&slot===n}
+              aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{
+                if(mode==="Cards"&&slot===n){switchMode("Walk");return;}
+                select(n);filter("");say("");gate.current?.("Cards");
+              }}>
               {id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
                 art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>+</span>}
               <small>{id?cards[id].split(" · ")[0]:"Spot "+(n+1)}</small>

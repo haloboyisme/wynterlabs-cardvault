@@ -582,3 +582,42 @@ it("keeps floor seams on tile boundaries at every camera lock and zoom",()=>{
     }
   }finally{vi.unstubAllGlobals();}
 });
+
+it("toggles the selected display and switches other spots without removing cards",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Spot 1: Moon hare");
+  expect(screen.getByText("Remove from display")).toBeVisible();
+  click("Spot 2: empty");
+  expect(screen.getByLabelText("Find a card")).toBeVisible();
+  click("Spot 2: empty");
+  expect(screen.queryByLabelText("Find a card")).toBeNull();
+  click("Spot 1: Moon hare");click("× Close display");
+  click("Cards");fireEvent.keyDown(screen.getByLabelText("Find a card"),{key:"Escape"});
+  expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"Spot 1: Moon hare"})).toBeVisible();
+});
+
+it("opens both the wall frame and freestanding case and closes on the room",()=>{
+  cleanup();localStorage.clear();
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  vi.stubGlobal("PointerEvent",MouseEvent);
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.setPointerCapture=()=>{};
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const tap=(clientX:number,clientY:number)=>{
+      fireEvent.pointerDown(canvas,{clientX,clientY,button:0});
+      fireEvent.pointerUp(canvas,{clientX,clientY,button:0});
+    };
+    for(const [x,y] of [[340,125],[800,280]]){
+      tap(x,y);
+      expect(screen.getByLabelText("Find a card")).toBeVisible();
+      tap(500,490);
+      expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
+    }
+  }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
+});
