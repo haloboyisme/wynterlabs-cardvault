@@ -1,6 +1,6 @@
 # CardVault roadmap — remaining work
 
-Updated for V2.7.17. Versions below are planning targets. The changelog tracks
+Updated for V2.7.18. Home, Collection and binder controls now use expandable sections. Versions below are planning targets. The changelog tracks
 shipped releases. V2.7.9 through V2.7.16 delivered collection organization,
 visual binders, set checklists, wishlists, price history, opt-in email alerts,
 maintenance tools and continuous review scanning. V2.7.17 improves binder
@@ -10,6 +10,7 @@ before expanding these features.
 
 | Target | Status | Remaining outcome |
 |---|---|---|
+| Next | Validation | Mobile navigation, email delivery and longer price history checks |
 | Follow-up | Real-card acceptance pending | Validate difficult cards and long sessions after the matching/recovery improvements |
 | Follow-up | Device checks pending | Real 100+ card camera/video session, phone/tablet switching/rotation/sleep; live account OBS overlay routing. Controlled four-cue OBS recording passed. |
 | V2.8 | Physical testing pending | Connect and validate the real feeder using the existing Hardware Lab |

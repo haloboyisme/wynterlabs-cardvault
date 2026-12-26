@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.18
+Home now puts scanning and collection shortcuts first. Advanced tools, release
+notes, roadmap and binder cover editing expand on demand. Collection keeps the
+active account visible and places the email address inside Advanced tools.
+
 ## 2.7.17
 Price alert emails include every matching entry, including matches beyond 50.
 Previously omitted alerts already marked sent are not replayed. Studio fetches

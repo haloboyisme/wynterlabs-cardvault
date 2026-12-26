@@ -8,34 +8,15 @@ import { useBranding } from "../app/branding";
 import { CardImage } from "../components/CardImage";
 import { getCommunityActivity, type CommunityActivity } from "../lib/community";
 
-const quickActions = [
-  {
-    code: "01",
-    title: "Browse cards",
-    copy: "Search exact printings, sets, languages, and collector numbers.",
-    to: "/cards",
-  },
-  {
-    code: "02",
-    title: "Scan cards",
-    copy: "Use careful single-card mode or move quickly through a multi-card session.",
-    to: "/scan",
-  },
-  {
-    code: "03",
-    title: "Open collection",
-    copy: "See quantities, set coverage, filters, prices, and total collection value.",
-    to: "/collection",
-  },
-  {
-    code: "04",
-    title: "Build a deck",
-    copy: "Select owned cards and turn them into a deck without re-entering details.",
-    to: "/decks",
-  },
+const shortcuts = [
+  ["My collection", "/collection", "Quantities and value", "M4 5h16v15H4zM8 5V3h8v2M9 10h6"],
+  ["Browse cards", "/cards", "Find a printing", "M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0m-2 5 6 6"],
+  ["Binders", "/collection/studio", "Sets and wishlist", "M5 3h15v18H5zM9 3v18M3 8h4M3 16h4"],
+  ["Decks", "/decks", "Build and edit", "M8 3h12v15H8zM4 7v14h12"],
 ];
 
 const updates = [
+  ["V2.7.18", "Simpler navigation", "Scan from Home or open your binders directly. Expand Advanced tools for imports, price alerts and duplicate management."],
   ["V2.7.17", "Faster binder browsing", "Binders load nine cards at a time. Price alerts include every matching card."],
   ["V2.7.16", "Your binder shelf", "Open Collection to flip through binders, check missing printings, save a wishlist and review price history. Scan can return to the camera after each confirmed save."],
   ["V2.7.12", "Organize your collection", "Open Collection to group cards in binders, find duplicates and track costs and price alerts. Owners can check backups in Admin."],
@@ -51,6 +32,7 @@ const updates = [
 ];
 
 const roadmap = [
+  ["Next", "Mobile and scanner checks", "Test one-handed use, long sessions and tricky foil cards. Verify email delivery and price trends."],
   ["Follow-up", "Real-card scanner acceptance", "Split-card matching, ambiguity handling and search recovery are improved. Check your difficult Room, foil and promo cards and long phone/tablet sessions; further tuning follows observed failures."],
   ["V2.8", "Real feeder testing", "Physical testing pending: connect and validate a real feeder. This public release includes simulation; private Hardware Lab and firmware experiments are not included."],
   ["V3", "Solo tabletop and saved decks", "Planned: Magic and Pokémon camera layouts, saved-deck selection, play zones, counters and turn notes. Start with private solo practice."],
@@ -78,85 +60,41 @@ export function HomePage() {
   const design = brandDesign(branding.design);
   return (
     <div className="home-page overview-page">
-      <section className="hero home-hero">
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="status-dot" /> {branding.site_name} {branding.product_name} · {design.home_eyebrow}</p>
-          <h1>{branding.tagline}</h1>
-          <p className="hero-lede">{design.home_description}</p>
+      <section className="vault-welcome">
+        <div>
+          <p className="eyebrow">{branding.site_name} · {branding.product_name}{!signedIn && design.home_eyebrow ? " · " + design.home_eyebrow : ""}</p>
+          <h1>{signedIn ? (auth.user?.display_name ? `Welcome back, ${auth.user.display_name}` : "Your collection") : branding.tagline}</h1>
+          {!signedIn && <p>{design.home_description}</p>}
           <div className="hero-actions">
-            {signedIn ? (
-              <>
-                <Link className="button primary" to="/dashboard">Open dashboard</Link>
-                <Link className="button ghost" to="/scan">Scan a card</Link>
-              </>
-            ) : (
-              <>
-                <Link className="button primary" to="/login">Sign in</Link>
-                <a className="button ghost" href="#whats-new">See what is new</a>
-              </>
-            )}
+            {signedIn ? <>
+              <Link className="button primary" to="/scan">Scan a card</Link>
+              <Link className="button ghost" to="/dashboard">Open dashboard</Link>
+            </> : <>
+              <Link className="button primary" to="/login">Sign in</Link>
+              <a className="button ghost" href="#whats-new">What’s new</a>
+            </>}
           </div>
-          <dl className="hero-stats">
-            <div><dt>Access</dt><dd>Private LAN</dd></div>
-            <div><dt>Photos</dt><dd>Stay on device</dd></div>
-            <div><dt>Workspace</dt><dd>Your theme</dd></div>
-          </dl>
         </div>
-        <div className="hero-visual" aria-label="Abstract trading card collection">
-          <div className="orb orb-one" />
-          <div className="orb orb-two" />
-          <article className="display-card card-back">
-            <span className="mini-mark">{branding.site_name.slice(0, 1)}</span>
-            <div className="card-grid" />
-          </article>
-          <article className="display-card card-front">
-            <div className="card-art"><span>{branding.product_name.slice(0, 1)}</span></div>
-            <div className="card-meta"><strong>{branding.product_name}</strong><small>{branding.site_name} · Collector edition</small></div>
-          </article>
-          <div className="scan-line" />
-        </div>
+        <div className="vault-fan" aria-hidden="true"><i/><i/><i>{branding.product_name.slice(0,1)}</i></div>
       </section>
-
-      <div className="overview-layout">
-        <nav className="overview-nav" aria-label="Home sections"><span>ON THIS PAGE</span><a href="#home-explore">Explore CardVault</a><a href="#whats-new">Latest updates</a>{signedIn && <a href="#home-community">Community</a>}<a href="#roadmap">What's next</a></nav>
-        <div className="overview-content">
-      <section className="home-quick-section" id="home-explore">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Start anywhere</p>
-            <h2>Less hunting. More collecting.</h2>
-          </div>
-          <p>Every major tool is one clear step away, with feedback that keeps you oriented.</p>
-        </div>
-        <nav className="home-quick-grid" aria-label={`Explore ${branding.site_name} ${branding.product_name}`}>
-          {quickActions.map((item) => (
-            <Link className="home-quick-card" to={item.to} key={item.title}>
-              <span className="home-quick-code">{item.code}</span>
-              <h3>{item.title}</h3>
-              <p>{item.copy}</p>
-              <span className="home-card-link">Open <span aria-hidden="true">→</span></span>
-            </Link>
-          ))}
-        </nav>
-      </section>
-
-      <section className="home-update-section" id="whats-new">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Release notes</p>
-          <h2>V2.7.17 is on this server.</h2>
-          </div>
-          <p>Recent improvements are kept short and useful so members can see what changed at a glance.</p>
-        </div>
-        <div className="home-update-grid">
-          {updates.map(([label, title, copy]) => (
-            <article className="home-update-card" key={title}>
-              <span>{label}</span><h3>{title}</h3><p>{copy}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
+      <div className="overview-content">
+        {signedIn && <>
+          <nav className="vault-launch" aria-label="Quick access">
+            {shortcuts.map(([title,to,hint,path])=><Link key={to} to={to}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
+              <strong>{title}</strong><small>{hint}</small>
+            </Link>)}
+          </nav>
+          <details className="vault-more"><summary>Advanced tools</summary>
+            <nav aria-label="Advanced tools">
+              <Link to="/collection/organize">Duplicates and price alerts</Link>
+              <Link to="/collection/pricing">Missing prices</Link>
+              <Link to="/collection/import">Import or export CSV</Link>
+              <Link to="/custom-card-import">Add custom cards</Link>
+              <Link to="/account">Account and appearance</Link>
+            </nav>
+          </details>
+        </>}
       {signedIn && <section className="home-activity-section" id="home-community" aria-labelledby="community-activity-heading">
         <div className="section-heading"><div><p className="eyebrow">Private community</p><h2 id="community-activity-heading">What collectors are doing.</h2></div><p>Only members who opt in appear here. Collection values and private details stay hidden.</p></div>
         {activityState === "loading" && <p role="status">Loading community activity&hellip;</p>}
@@ -174,12 +112,17 @@ export function HomePage() {
         </div>
       </section>}
 
-      <section className="home-roadmap-section" id="roadmap">
-        <div className="home-roadmap-heading">
-          <p className="eyebrow">Roadmap</p>
-          <h2>What’s next for CardVault.</h2>
-          <p>Remaining work only · updated September 25, 2026. Version targets are plans, not release dates. See the GitHub release notes for completed features and device-testing limits.</p>
+      <details className="vault-more" id="whats-new">
+        <summary>What’s new · V2.7.18</summary>
+        <div className="home-update-grid">
+          {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
+            <span>{label}</span><h3>{title}</h3><p>{copy}</p>
+          </article>)}
         </div>
+      </details>
+      <details className="vault-more" id="roadmap">
+        <summary>Roadmap</summary>
+        <p>Planned work. Timing depends on testing.</p>
         <ol className="home-roadmap-list">
           {roadmap.map(([status, title, copy]) => (
             <li key={`${status}-${title}`}>
@@ -188,8 +131,7 @@ export function HomePage() {
             </li>
           ))}
         </ol>
-      </section>
-        </div>
+      </details>
       </div>
     </div>
   );

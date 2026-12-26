@@ -109,11 +109,11 @@ function Binders({rows,pref,save}:{rows:Pocket[];pref:Pref;save:Save}){
     <div className="book-layout">
       <aside><div className="leather" style={{backgroundColor:color}}><small>CARDVAULT</small><h2>{title}</h2>
         <span>{list.length} pockets · {list.reduce((s,r)=>s+r.qty,0)} cards</span></div>
-        <form key={binder} onSubmit={e=>{
+        <details key={binder} className="vault-more"><summary>Edit cover</summary><form key={binder} onSubmit={e=>{
           e.preventDefault();const f=new FormData(e.currentTarget);
           persist(list.map(r=>r.id),String(f.get("title")).trim(),String(f.get("color")));
         }}><label>Cover title<input name="title" defaultValue={title} maxLength={80} required/></label>
-          <label>Cover color<input type="color" name="color" defaultValue={color}/></label><button>Save cover</button></form>
+          <label>Cover color<input type="color" name="color" defaultValue={color}/></label><button>Save cover</button></form></details>
         <p>{moving?"Choose another card to swap, even on another page. Tap the selected card to cancel.":"Drag cards to swap pockets, or tap two cards."}</p>
       </aside>
       <div><div className="cv-line"><button disabled={!page} onClick={()=>flip(page-1)}>← Previous</button>

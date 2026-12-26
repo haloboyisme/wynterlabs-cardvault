@@ -43,3 +43,17 @@ it("does not request private activity for a signed-out visitor", async () => {
   await waitFor(() => expect(fetch).not.toHaveBeenCalled());
   expect(screen.queryByRole("heading", { name: "What collectors are doing." })).not.toBeInTheDocument();
 });
+
+it("keeps binder access visible and advanced actions collapsed until requested", async () => {
+  render(<MemoryRouter><HomePage /></MemoryRouter>);
+  await screen.findByRole("heading", { name: "Sol Ring" });
+  expect(screen.getByRole("link", {name:/Binders/})).toHaveAttribute("href","/collection/studio");
+  const tools = screen.getByText("Advanced tools", {selector:"summary"});
+  const csv = screen.getByText("Import or export CSV");
+  expect(csv).not.toBeVisible();
+  tools.click();
+  expect(csv).toBeVisible();
+  expect(csv).toHaveAttribute("href","/collection/import");
+  tools.click();
+  expect(csv).not.toBeVisible();
+});

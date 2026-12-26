@@ -57,3 +57,35 @@
 }
 .home-page .home-hero { overflow:hidden; }
 @media(min-width:601px) { .home-page .hero-visual { min-height:420px; } }
+
+.home-page .overview-content { gap:1rem; }
+.home-page .vault-more { margin:0; }
+.vault-welcome {
+  display:grid; grid-template-columns:minmax(0,1fr) 28%; align-items:center;
+  padding:clamp(1.4rem,4vw,3rem); margin-bottom:1.1rem; overflow:hidden;
+  background:radial-gradient(ellipse at 90% 15%,#9264ef44,transparent 58%),var(--panel);
+  border:1px solid var(--line); border-radius:24px;
+}
+.vault-welcome h1 { font-size:clamp(1.9rem,4vw,3.35rem); line-height:1.08; letter-spacing:-.045em; margin:.6rem 0; max-width:21ch; overflow-wrap:anywhere; }
+.vault-welcome p { max-width:56ch; line-height:1.6; }
+.vault-welcome .hero-actions { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1.4rem; }
+.vault-fan { display:grid; place-items:center; padding-block:1rem; }
+.vault-fan i {
+  grid-area:1/1; display:grid; place-items:center; width:clamp(76px,10vw,129px);
+  aspect-ratio:5/7; border-radius:10%; border:2px solid #ffffff85;
+  box-shadow:0 14px 24px #10083542,inset 0 0 0 6px #ffffff20;
+  transform:translate(-40%,4%) rotate(-19deg); background:linear-gradient(145deg,#60d8da,#254887);
+}
+.vault-fan i:nth-child(2) { transform:translate(39%,5%) rotate(19deg); background:linear-gradient(145deg,#ffc999,#b05486); }
+.vault-fan i:last-child { transform:rotate(-4deg); color:white; font:italic 700 clamp(2rem,5vw,5rem) Georgia,serif; background:repeating-radial-gradient(ellipse at 0 100%,transparent 0 8px,#fff2 9px 10px),linear-gradient(145deg,#a18af7,#392480 65%,#181237); }
+.vault-launch { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.85rem; }
+.vault-launch a { display:grid; align-content:start; gap:.35rem; padding:clamp(.85rem,2vw,1.45rem); border-radius:16px; border:1px solid var(--line); text-decoration:none; background:var(--panel); color:var(--ink); }
+.vault-launch svg { width:26px; height:26px; margin-bottom:.65rem; color:var(--cyan); }
+.vault-launch small { color:var(--muted); }
+.vault-launch a:hover,.vault-launch a:focus-visible { border-color:var(--cyan); background:color-mix(in srgb,var(--cyan) 8%,var(--panel)); }
+@media(max-width:760px){
+  .vault-launch { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+  .vault-welcome { grid-template-columns:minmax(0,1fr); }
+  .vault-fan { display:none; }
+  .vault-welcome .hero-actions a { flex:1 1 140px; min-height:46px; }
+}

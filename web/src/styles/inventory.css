@@ -9,3 +9,15 @@
 .cv-tools option{color:CanvasText;background:Canvas}
 .cv-tools input[type=checkbox]{width:20px;height:20px;accent-color:#875de9}
 .cv-tools p,.cv-tools small,.cv-tools .cv-row>div{line-height:1.55}
+
+/* Shared disclosure controls for Home, Collection and Studio. */
+.vault-more { min-width:0; border-block-start:1px solid var(--line); margin-top:1rem; }
+.vault-more summary { cursor:pointer; padding:1rem .25rem; font-weight:650; line-height:1.5; }
+.vault-more summary::marker { color:var(--cyan); }
+.vault-more nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:.6rem; padding-bottom:.8rem; }
+.vault-more nav a { padding:.9rem; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere; color:var(--ink); }
+.vault-more nav a:hover { border-color:var(--cyan); }
+.studio nav[aria-label="Collector tools"] { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem; }
+.studio nav[aria-label="Collector tools"] button { min-height:46px; padding:.5rem; }
+.studio nav[aria-label="Collector tools"] a { grid-column:1/-1; padding:.7rem 0; }
+@media(max-width:620px){.studio nav[aria-label="Collector tools"]{grid-template-columns:repeat(2,minmax(0,1fr))}}

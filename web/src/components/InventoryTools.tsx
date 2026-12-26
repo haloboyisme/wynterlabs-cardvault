@@ -18,11 +18,17 @@ export const gain = (r:Pick<Holding,"cost"|"price"|"qty">) =>
 export function InventoryTools({full=false}:{full?:boolean}) {
   const {user}=useAuth();
   return <section className="cv-tools" key={user?.id}>
-    <div className="cv-line"><div><strong>{user?.display_name}</strong> · {user?.email}
-      <div>Collections are private to each login. Missing cards? Check your account.</div></div>
-      <Link className="button primary" to="/collection/studio">Visual binders, sets & price history</Link>
-      <Link className="button primary" to={full?"/collection":"/collection/organize"}>
-        {full?"Back to collection":"Binders, duplicates & price alerts"}</Link></div>
+    <div className="cv-line"><strong>{user?.display_name} · Private collection</strong>
+      <Link className="button ghost" to="/collection/studio">Binders, sets & price history</Link>
+      {full ? <Link to="/collection">Back to collection</Link> : <Link className="button primary" to="/scan">Scan a card</Link>}</div>
+    <details className="vault-more"><summary>Advanced tools</summary>
+      <nav aria-label="Collection tools">
+        {!full && <Link to="/collection/organize">Organize cards, duplicates & alerts</Link>}
+        <Link to="/collection/pricing">Missing prices</Link>
+        <Link to="/custom-card-import">Add custom cards</Link>
+        <Link to="/account">Account · {user?.email}</Link>
+      </nav>
+    </details>
     {full && <Organizer/>}
   </section>;
 }
