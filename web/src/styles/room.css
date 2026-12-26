@@ -95,3 +95,4 @@
 .leave-game{background:#241b3a;color:white;padding:1.4rem;border:1px solid #9789b8;max-width:94vw;border-radius:16px}
 .leave-game button{margin:.25rem}.leave-game::backdrop{background:#160a29a1}
 @media(max-width:560px){.night-house .mode-tabs button{font-size:.76rem;padding:.2rem}.night-house .house-bar{padding:.6rem}.night-house .shop-top{padding:.85rem}.night-house .world-view .travel-door{font-size:.7rem;padding:.25rem}.night-house .shop-grid>div{min-width:0}}
+.night-house .shop-shelves button{pointer-events:auto}

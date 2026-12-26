@@ -138,10 +138,11 @@ function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,seed:str
   }
 }
 
-export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial()){
+export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial(),camera?:{x:number;z:number}){
   const m=new Scene(),b=m.box.bind(m),o=m.ball.bind(m);
   const local=solo.room,[cols,rows]=sizes[local.size-1];
   m.factor=11/cols;m.center=(cols-1)/2;
+  if(camera){m.factor=1;m.center=5+camera.x;m.front=camera.z;}
   const greenhouse=solo.here==="garden",arcade=theme===4,house=theme===3;
   const wall=greenhouse?0x67bca2:arcade?0x3a2a67:house?0x81516a:[0x9072c1,0x429da5,0xe18474][theme];
   if(cols>11)b(m.center,1.69,-.8,cols,3.45,.14,wall);
@@ -172,7 +173,9 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   }
   b(m.center,-.206,(rows-1)/2,cols+.14,.4,rows+.08,wood);
   const floor=greenhouse?[0x73b795,0x82c6a5,0x9ed9b1]:house?[0xb97854,0xc78660,0xde9f71]:arcade?[0x433578,0x4e408e,0x3b326c]:[0xeaae79,0xf5bf88,0xf0b881];
-  for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+  const left=camera?Math.max(0,camera.x-1):0,top=camera?Math.max(0,camera.z-7):0;
+  const right=camera?Math.min(cols,camera.x+12):cols,end=camera?Math.min(rows,camera.z+10):rows;
+  for(let z=top;z<end;z++)for(let x=left;x<right;x++){
     b(x,0,z,.99,.012,.99,floor[(3*z+x*7+z*x)%3]);
     if(build)b(x,.013,z,.934,.01,.935,x===5&&z===5?gold:0xcbb8e7);
   }
@@ -185,8 +188,19 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     }
     for(let j=0;j<20;j++)o(5+2.39*Math.cos(j*Math.PI/10),.02,4.45+2.03*Math.sin(j*Math.PI/10),.066,.003,.066,white);
   }
+  if(cols>11){
+    for(let x=12;x<cols;x+=4){
+      b(x,1.68,-.58,2.69,2.45,.19,white);
+      b(x,1.68,-.46,2.49,2.25,.13,greenhouse?0x96efe8:0x383366);
+      o(x+.5,2.27,-.34,.21,.21,.06,greenhouse?gold:white);
+      b(x,1.68,-.32,.08,2.32,.11,oak);
+      b(x,1.57,-.32,2.56,.08,.11,oak);
+      b(x,.47,-.32,2.89,.13,.39,wood);
+    }
+  }
   if(solo.link){
-    m.at(10,0);m.id=-3;
+    const door=[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8;
+    m.at(door,0);m.id=-3;
     b(0,1.22,-.16,1.12,2.44,.18,dark);
     b(0,1.17,-.05,.97,2.27,.07,teal);
     b(0,1.68,.015,.66,.79,.05,0xbffafa);

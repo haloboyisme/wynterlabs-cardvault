@@ -106,7 +106,12 @@ it("earns a room through the sample gallery and returns home",()=>{
   click(/Start a project/);click(/Mini gallery/);click(/Turn on the lamp/);
   click(/^☾ Moon hare$/);
   click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
-  click(/Amber lamp/);click(/Add stairs/);click(/Visit greenhouse/);
+  click(/Amber lamp/);
+  fireEvent.click(screen.getByText("Preview larger floor"));
+  click(/Expand floor/);
+  click(/Close view/);
+  expect(screen.getByText("Whole floor")).toBeVisible();
+  click(/Add stairs/);click(/Visit greenhouse/);
   expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
   click(/Plant iris/);click(/Return home/);
   expect(screen.getByText(/Gallery curator/)).toBeVisible();

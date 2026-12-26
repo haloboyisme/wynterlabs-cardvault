@@ -14,6 +14,7 @@ export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Sol
     <h2>A light in the window</h2>
     <p>{r.done.length}/2 projects complete · {r.rank===3?"Established":r.rank===2?"Furnished":"Starter"}</p>
     <div className="project-row">{["nook","gallery"].map(k=><button key={k} aria-pressed={r.project===k} onClick={()=>choose(k)}>{r.done.includes(k)?"✓ ":""}{k==="nook"?"Reading nook":"Mini gallery"}</button>)}</div>
+    {r.sample&&<button onClick={()=>task("sample","")}>Put away window print</button>}
     {!r.project&&<p>Follow a clue in the books or curate a tiny exhibition. Your existing furniture counts.</p>}
     {r.project&&!done&&<>
       <p>{nook?"Find the mark hidden in a book by lamplight.":"Arrange three prints at your desk, then choose the centerpiece for your case."}</p>

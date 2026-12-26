@@ -15,8 +15,8 @@ export type Gate={current:((next:Mode|"Travel")=>void)|null};
 type Props={gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
 export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
-  const local=solo.room,bounds=sizes[local.size-1],factor=11/bounds[0];
-  const tile=(x:number,y:number)=>floorPoint((x-480)/factor+480+((bounds[0]-1)/2-5)*80,y/factor);
+  const local=solo.room,bounds=sizes[local.size-1];
+  const [closeView,zoom]=useState(false);
   const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
   const [pending,ask]=useState<Mode|"Travel"|null>(null);
   const [emote,gesture]=useState("");
@@ -58,6 +58,15 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
   const pocket=pocketAfter(design,layout);
   const build=mode==="Build";
+  const follow=closeView&&local.size>1&&mode!=="Character";
+  const focus=build?cursor:seat?.item??pos;
+  const left=follow?Math.max(0,Math.min(focus.x-5,bounds[0]-11)):0;
+  const top=follow?Math.max(0,Math.min(focus.z-4,bounds[1]-8)):0;
+  const factor=follow?1:11/bounds[0];
+  const tile=(x:number,y:number)=>{
+    const p=floorPoint((x-480)/factor+480+(follow?0:(bounds[0]-11)*40),y/factor);
+    return {x:p.x+left,z:p.z+top};
+  };
   const dirty=build?layout.length!==design.layout.length||layout.some((p,i)=>{
     const q=design.layout[i];return p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
   }):mode==="Character"&&Object.keys(choices).some(k=>look[k as keyof Look]!==design.look[k as keyof Look]);
@@ -67,12 +76,12 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
     window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);
   },[dirty]);
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo),[layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,follow?{x:left,z:top}:undefined),[follow,left,top,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(spawn);
   function paint(x:number,z:number,yaw:number,phase:number){
     if(!ground||!scene||!canvas.current)return;
-    scene.copy(ground);
+    scene.copy(cameraGround.current??ground);
     if(build){
       scene.at(cursor.x,cursor.z);scene.id=-1;
       const color=open(layout,cursor.x,cursor.z)&&!(cursor.x===5&&cursor.z===5)?0x5df1ba:0xff7479;
@@ -95,7 +104,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     const layer=foreground.current?.getContext("2d");
     if(layer){
       layer.clearRect(0,0,width,200);
-      if(factor<1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
+      if(follow||factor<1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
         for(let j=0;j<width*200;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,200);
       }
@@ -106,14 +115,23 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     if(build||mode==="Character"||!open(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
     paint(position.current.x,position.current.z,0,0);
     return ()=>cancelAnimationFrame(frame.current);
-  },[ground,look,mode,cursor,seat,emote]);
+  },[layout,theme,addons,local.light,local.size,local.finish,local.seed,solo.link,follow,look,mode,cursor,seat,emote]);
+  const cameraGround=useRef(ground);
+  cameraGround.current=ground;
+  useEffect(()=>{
+    if(!path.current.length)paint(position.current.x,position.current.z,direction.current,0);
+  },[left,top]);
   useEffect(()=>{
     if(!emote)return;
     const timer=window.setTimeout(()=>gesture(""),1800);return()=>clearTimeout(timer);
   },[emote]);
-  useEffect(()=>{if(local.done.length)gesture("Cheer");},[local.done.length]);
+  const previousDone=useRef(local.done.length);
   useEffect(()=>{
-    if(!build||!dirty)arrange(design.layout);
+    if(local.done.length>previousDone.current){sit(null);gesture("Cheer");}
+    previousDone.current=local.done.length;
+  },[local.done.length]);
+  useEffect(()=>{
+    if((!build||!dirty)&&JSON.stringify(design.layout)!==JSON.stringify(layout))arrange(design.layout);
   },[design.layout]);
   function approachSeat(item:Piece,pose:string){
     if(dirty){inspect("Save or discard your changes before sitting.");return;}
@@ -221,7 +239,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     };
   },[menu]);
   function actions(x:number,y:number,target:Element){
-    if(busy)return;
+    if(busy||photo)return;
     const card=target.closest<HTMLButtonElement>("[data-spot]");
     const rect=canvas.current!.getBoundingClientRect();
     const u=Math.floor((x-rect.left)*width/rect.width),v=Math.floor((y-rect.top)*height/rect.height);
@@ -262,12 +280,12 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         const start=position.current;
         tab("Walk");
         if(mode==="Walk")walk(route(layout,start,p,bounds));
-        else destination.current=p;
+        else if(!dirty)destination.current=p;
       }]);
       if(p.x!==5||p.z!==5)options.push(["Build here",()=>{tab("Build");point(p);pick(-1);choose("");}]);
     }
     if(id===-3)options.unshift(["Travel",()=>tab("Travel")]);
-    if(!build&&!card&&(id!==-1||open(layout,p.x,p.z)))options.unshift(["Enter Build Mode",()=>tab("Build")]);
+    if(!build&&!card&&id!==-3&&(id!==-1||open(layout,p.x,p.z)))options.unshift(["Enter Build Mode",()=>tab("Build")]);
     if(!card&&id!==-2&&mode!=="Character")options.push(["Change outfit",()=>tab("Character")]);
     options.push(["View displays",()=>tab("Cards")]);
     show({x,y,title,options});
@@ -297,7 +315,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         else ask(null);
       }}>Save and exit</button>
       <button disabled={busy} onClick={()=>{reset();proceed(pending);}}>Discard and exit</button>
-      <button onClick={()=>ask(null)}>Keep building</button>
+      <button disabled={busy} onClick={()=>ask(null)}>Keep building</button>
     </dialog>}
     <div className={"world-view"+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor} as React.CSSProperties}
       onContextMenu={e=>{
@@ -341,7 +359,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
           point(p);put(p,old>=0?old:picked);
         }}/>
       {!photo&&mode!=="Character"&&<>
-        {children}
+        <div style={{position:"absolute",inset:0,transform:"translate("+(-left*80/960*100)+"%,"+(-top*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>
         {build&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
         {solo.other&&<button className="travel-door" onClick={()=>tab("Travel")}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
         {local.sample&&<span className="window-print">{prints[local.sample]}</span>}
@@ -354,6 +372,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     <div className="room-quick">
       {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
         <small>Right-click or hold · B to build</small>
+        {local.size>1&&mode!=="Character"&&<button onClick={()=>zoom(!closeView)}>{follow?"Whole floor":"Close view"}</button>}
         {!build&&<button onClick={()=>posePhoto(true)}>Photo mode</button>}
         {!build&&mode!=="Character"&&<button onClick={()=>{sit(null);gesture("Wave");}}>Wave</button>}
       </>}

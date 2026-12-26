@@ -12,7 +12,7 @@ export class Scene{
   ids=new Int16Array(width*height).fill(-1);
   id=-1;
   origin:V=[0,0,0];
-  factor=1;center=5;
+  factor=1;center=5;front=0;
   co=1;si=0;zoom=1;
   at(x:number,z:number,yaw=0){
     this.origin=[x,0,z];this.co=Math.cos(yaw);this.si=Math.sin(yaw);
@@ -20,7 +20,7 @@ export class Scene{
   project(x:number,y:number,z:number):V{
     x*=this.zoom;y*=this.zoom;z*=this.zoom;
     const X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
-    return [480+(X-this.center)*scale*this.factor,(277+(Z*s-y*c)*scale)*this.factor,Z*c+y*s];
+    return [480+(X-this.center)*scale*this.factor,(277+((Z-this.front)*s-y*c)*scale)*this.factor,Z*c+y*s];
   }
   triangle(a:V,b:V,d:V,color:number){
     const ax=b[0]-a[0],ay=b[1]-a[1],bx=d[0]-a[0],by=d[1]-a[1];
@@ -73,7 +73,7 @@ export class Scene{
     for(let i=-4;i<=4;i++)rings.push([r*Math.cos(i*Math.PI/8),h*Math.sin(i*Math.PI/8)]);
     this.spin(x,y,z,rings,color,l/r);
   }
-  copy(other:Scene){this.center=other.center;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
+  copy(other:Scene){this.center=other.center;this.front=other.front;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
   outline(){
     const d=this.depth;
     for(let j=width;j<d.length-width;j++){
