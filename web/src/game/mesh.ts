@@ -81,6 +81,22 @@ export class Scene{
     }
   }
   quad(a:V,b:V,d:V,e:V,color:number){this.triangle(a,b,d,color);this.triangle(a,d,e,color);}
+  // One world unit per placement tile. Compensate only the grout width
+  // for the camera pitch so both sets of grid lines have equal weight.
+  floorGrid(cols:number,rows:number,build:boolean,paint:(x:number,z:number)=>number){
+    const {a,b}=this.orbit;
+    const halfGap=(build?1.25:1)/(scale*this.factor*s);
+    const dx=.5-halfGap*Math.hypot(b,a*s);
+    const dz=.5-halfGap*Math.hypot(a,b*s);
+    const plane=(x:number,z:number,w:number,d:number,y:number,color:number)=>{
+      this.quad(this.project(x-w,y,z-d),this.project(x+w,y,z-d),
+        this.project(x+w,y,z+d),this.project(x-w,y,z+d),color);
+    };
+    plane((cols-1)/2,(rows-1)/2,cols/2,rows/2,0,build?0x48375e:0x26203f);
+    for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+      plane(x,z,dx,dz,.003,paint(x,z));
+    }
+  }
   box(x:number,y:number,z:number,w:number,h:number,l:number,color:number){
     const v:V[]=[];
     for(const j of [-1,1])for(const k of [-1,1])for(const i of [-1,1])

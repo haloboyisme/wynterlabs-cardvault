@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.45 — Floor grid
+
+Removed horizontal streaks and irregular shading. Floor seams follow the placement grid in every camera view. Custom tiles, rugs and saved layouts are preserved.
+
 ## 2.7.44 — Furniture tray
 
 Size tray rows to fit each thumbnail and label. Adjacent items no longer overlap or intercept a click or drag.

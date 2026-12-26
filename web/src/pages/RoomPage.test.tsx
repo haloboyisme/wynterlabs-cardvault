@@ -560,3 +560,25 @@ it("keeps a pocket piece on blocked drop, then places it on a scaled canvas",()=
     expect(screen.getByText("Plant × 1")).toBeVisible();
   }finally{cleanup();vi.unstubAllGlobals();}
 });
+
+import {Scene} from "../game/mesh";
+it("keeps floor seams on tile boundaries at every camera lock and zoom",()=>{
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  try{
+    for(const lock of [0,1,2,3,4])for(const zoom of [.4,1,1.4]){
+      const scene=new Scene();
+      scene.orbit=orbit(lock,[11,8]);scene.factor=zoom;
+      scene.floorGrid(11,8,false,()=>0x9287ee);
+      const sample=(x:number,z:number)=>{
+        const [u,v]=scene.project(x,0,z);
+        return scene.rgb[Math.round(v)*960+Math.round(u)];
+      };
+      const face=sample(5,2),line=sample(5.5,2);
+      expect(face).not.toBe(0);
+      expect(line).not.toBe(face);
+      expect(sample(5,2.5)).toBe(line);
+      expect(sample(5.3,2.3)).toBe(face);
+      expect(sample(6,3)).toBe(face);
+    }
+  }finally{vi.unstubAllGlobals();}
+});

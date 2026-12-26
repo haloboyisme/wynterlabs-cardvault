@@ -349,8 +349,6 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   }else b((cols-1)/2,.05,-.55,cols,.13,.11,wood);
   b((cols-1)/2,-.206,(rows-1)/2,cols+.14,.4,rows+.08,wood);
   const floor=paving?.colors??(greenhouse?[0x73b795,0x82c6a5,0x9ed9b1]:house?[0xb97854,0xc78660,0xde9f71]:arcade?[0x433578,0x4e408e,0x3b326c]:[0xeaae79,0xf5bf88,0xf0b881]);
-  const left=angle.lock?0:Math.max(0,Math.floor(m.center-6/m.factor-1)),top=angle.lock?0:Math.max(0,Math.floor(m.front-7));
-  const right=angle.lock?cols:Math.min(cols,m.center+6/m.factor+1),end=angle.lock?rows:Math.min(rows,m.front+16/m.factor);
   const trim=({Winter:0x9deaff,Spring:0xff96bc,Summer:gold,Autumn:0xff7534} as Record<string,number>)[season];
   if(angle.a>0&&trim&&quality!=="Low"){
     for(let i=0;i<cols;i++){
@@ -385,15 +383,11 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     }
   }
   m.at(0,0);
-  for(let z=top;z<end;z++)for(let x=left;x<right;x++){
-    const tile=material("floor",surfaces?.["tile:"+x+":"+z]);
-    b(x,0,z,.99,.012,.99,(tile?.colors??floor)[(tile??paving)?.pattern==="check"?(x+z)%2:(3*z+x*7+z*x)%3]);
-    if(!build&&quality!=="Low"&&paving?.pattern!=="check"&&(paving||house||arcade||quality==="High")){
-      b(x,.008,z,.98,.003,.022,tile?.colors[3]??paving?.colors[3]??(arcade?teal:wood));
-      b(x+.21,.009,z+.34,.28,.003,.024,white);
-    }
-    if(build)b(x,.013,z,.934,.01,.935,x===5&&z===5?gold:0xcbb8e7);
-  }
+  m.floorGrid(cols,rows,build,(x,z)=>{
+    if(build)return x===5&&z===5?gold:0xcbb8e7;
+    const tile=material("floor",surfaces?.["tile:"+x+":"+z])??paving;
+    return (tile?.colors??floor)[(x+z)%2];
+  });
   if(!build&&surfaces?.rug!=="off"){
     for(const [r,y,color] of [[2.77,.01,0x674066],[2.66,.013,0xffdda2],[2.56,.016,0x9b5286],[2.21,.018,greenhouse?0x25766a:arcade?0x313076:house?0x682d53:0x824887]])
       m.spin(5,y,4.45,[[r,0],[0,0]],color,.85,48);
