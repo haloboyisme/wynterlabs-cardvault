@@ -27,7 +27,7 @@ Place multiple store fixtures within the 32-piece room budget. Shelves hold six 
 
 **Phase 5.3 · Furniture, 2.7.49.** Sit and recline, open wardrobes and doors, switch lights, inspect cards and approach greenhouse planters before planting.
 
-**Phase 5.4 · Devices, 2.7.49.** Inventory on both devices, computer typing and a Games-only arcade cabinet. Try Build → Arcade lounge layout → Save layout → Exit Build → Play at arcade cabinet.
+**Phase 5.4 · Devices, 2.7.49.** Inventory on both devices, computer typing and a Games-only arcade cabinet. In 2.7.49, Arcade lounge layout replaces the current furniture preview. Saving applies it to your room. Use a guest preview to try it safely.
 
 **Phase 5.5 · Atmosphere, 2.7.49.** Local daylight shading and optional contact sounds. Open Phone → Settings to adjust volume or reduce motion. Sound starts muted.
 
@@ -150,6 +150,17 @@ Keep a small project board with **Continue**, **Try something new** and **Just d
 - **World and characters.** Keep day and night cycles, seasonal weather, animated props, low/medium/high graphics presets, facial features, hair, accessories, equipment slots, running and sleeping animations. Let players explore parks, shops and arcades with computer-controlled characters before opening shared neighborhoods, trading plazas and arenas.
 - **After solo playtesting.** Retain online status, private and local chat, parties, guilds, marketplaces, pricing history, community events, nonlethal faction campaigns, ranked matchmaking, leaderboards, cosmetics and optional memberships. Carry forward the full administration plan including owner, super administrator, administrator, game master, moderator, developer, support, player and guest permissions. Include two-factor authentication, account recovery, bot detection, emergency maintenance and player-level rollback.
 - **Collector and companion tools.** Keep automatic cropping, batch scanning, feeder support, historical portfolio analytics, graded certificates, sealed inventory, saved searches, smart folders, advanced duplicates, public profiles, wireless ownership and the mobile companion. Preserve existing desktop, touch, lightweight and console browser targets.
+
+### Arcade Lounge
+
+**Phase 6 · Solo travel first (planned).** Open Phone → Travel → Arcade Lounge to visit a dedicated venue. Return Home restores the same room and furnishings. Retire the lounge preset from Build while keeping Neon Arcade decor and individual cabinets available for home use. Preserve previously saved layouts. Prompt to save or cancel pending edits before travel.
+
+- Fill the venue with rows of playable cabinets, connected computer stations, tech exhibits, card tables and relaxed seating. Walk up to use each station. Let a solo visitor play Cosmic Pairs, try new games as they arrive or practice at a table.
+- Keep venue furniture separate from player inventory. Test a round trip, reload and interrupted connection from a furnished home. Verify positions, displays, pocket counts and room rank remain unchanged.
+
+**Town and play · Social lounge (planned).** After the [multiplayer checks](#when-to-start-multiplayer) and moderation safeguards, let players opt into a shared lounge, meet friends, chat, relax, invite others to a cabinet or play together. Keep solo visits available. Show open seats and busy stations.
+
+**Casual card tables (planned).** Add joinable tables for Magic: The Gathering and Pokémon TCG, then more games through per-game rules and deck formats. Show the game and format before joining. Support inviting an opponent, ready checks, leaving and reconnecting. Keep hands private and log seat changes, match events and disconnects for recovery. Reserve ranked play for Official leagues.
 
 ### When to start multiplayer
 
@@ -315,8 +326,9 @@ The private preview is implemented through 2.7.33. Each later step needs a revie
 | Next • whole site | Shared silhouettes, illustrated icons, ink outlines, two-tone shadows and purple, gray and mint accents. Collector stays quiet. Play gets illustrated locations. | Review Home, login, dashboard, search, details, scanner, import, collection, decks, settings, staff pages and errors. Keep existing themes, prices-hidden choices, keyboard focus and reduced motion. |
 | Room builder | Grow up to 250 ranked rooms of up to 500 × 500 tiles each, edit a shop sign and outfit, preview and undo. Display a set binder, packs, graded cards and custom collectibles. | Validate dimensions, placement limits and item references. Save across devices. Missing assets get placeholders. |
 | Progression | Earn decor for a themed shelf, a completed checklist or a creative challenge. Add a seasonal display challenge with several free paths. | Cap size and reward frequency. No rewards for repeat scanning, account farming or raw card value. No penalties for missing days. |
+| Solo travel | [Arcade Lounge](#arcade-lounge) from Phone → Travel. | Visit, play and return without moving home furniture. |
 | Safety before visitors | Private by default. Invite a friend to a curated copy of the room. Preset greetings first. | Block, mute, report, appeal, rate limits, privacy review, age safeguards, trained moderation and a tested emergency shutdown. No open messaging at launch. |
-| Town and play | Small instanced plaza, opt-in presence, shop visits, solo practice, quick cooperative games and casual tables. | Server checks movement, seat assignment, game actions and timeouts. Rejoin after disconnection. Hide blocked users and enforce capacity. |
+| Town and play | Shared [Arcade Lounge](#arcade-lounge) with multiplayer cabinets and card tables, small instanced plaza, opt-in presence, shop visits, solo practice, quick cooperative games and casual tables. | Server checks movement, seat assignment, game actions and timeouts. Rejoin after disconnection. Hide blocked users and enforce capacity. |
 | Exchanges | Separate physical offers and digital trades. Use a clear final review with card identity, quantity, condition and both parties. | Verification, fraud review, cancellation, receipts, dispute handling and concurrency tests pass before transfer. |
 | Official leagues | Free practice, seasons, scheduled ranked matches and tournaments with brackets, accessible schedules, no-show policies and appeals. | Official server validates decks, match actions, results, replays and rating changes. Review collusion, duplicate rewards and disconnects. |
 | Community worlds | Publish a documented host kit, discovery manifest, compatibility tests and opt-in friend invites. | Independent identities, add-on isolation, revocation drills and outside review before linking any hosts. |

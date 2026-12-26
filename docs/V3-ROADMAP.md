@@ -2,6 +2,8 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
+**Phase 6 · Planned [Arcade Lounge](STARLIGHT.md#arcade-lounge).** Visit a dedicated gaming venue from Phone → Travel. Start with solo arcade games, computers and practice tables. Add shared hangouts, multiplayer games and card tables during Town and play after safety checks.
+
 **Solo progression · 2.7.48** — [Skills and shop displays](STARLIGHT.md#player-skills-and-shop-displays--2748) connect player levels to room-specific expansion goals.
 
 **Phase 5 underway · 2.7.47** — [Walk to each object and animate its use](STARLIGHT.md#walk-to-use-an-object), starting with drawers and closets. [Keep quests on the phone and achievements on both devices](STARLIGHT.md#planned-app-access).
