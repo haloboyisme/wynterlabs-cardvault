@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.21
+Right-click or hold in the 3D shop for actions specific to the floor, furniture, character and display slots.
+
 ## 2.7.20
 Starlight now uses 3D meshes and a locked front-facing orthographic camera
 pitched down 32 degrees. Tap to walk or use WASD and arrow keys. Character

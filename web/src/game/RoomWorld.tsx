@@ -9,9 +9,9 @@ const dirs:Record<string,number[]>={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0
 const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arrowright"};
 const label=(s:string)=>s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
 export type Mode="Walk"|"Character"|"Build"|"Cards";
-type Props={panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({panel,design,addons,theme,busy,mode,save,children}:Props){
+export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Props){
   const [look,dress]=useState(design.look),[layout,arrange]=useState(design.layout);
   const [picked,pick]=useState(-1),[kind,choose]=useState(""),[hint,tell]=useState("");
   const [history,remember]=useState<Piece[][]>([]);
@@ -86,7 +86,7 @@ export function World({panel,design,addons,theme,busy,mode,save,children}:Props)
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
+      if(menu||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(Object.hasOwn(dirs,dir)&&mode!=="Character"){e.preventDefault();step(dir);}
     }
@@ -106,28 +106,132 @@ export function World({panel,design,addons,theme,busy,mode,save,children}:Props)
     return {p:floorPoint(u,v),id:ground?.ids[v*width+u]??-1};
   }
   const selected=layout[picked];
+  const destination=useRef<Point|null>(null);
+  useEffect(()=>{
+    if(mode==="Walk"&&destination.current){
+      walk(route(layout,position.current,destination.current));
+      destination.current=null;
+    }
+  },[mode]);
+  type Option=[string,()=>void];
+  const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
+  const popup=useRef<HTMLDivElement>(null);
+  const hold=useRef(0),origin=useRef([0,0]),consumed=useRef(false);
+  function stopHold(){window.clearTimeout(hold.current);}
+  useEffect(()=>{show(null);return stopHold;},[mode,busy,design]);
+  useEffect(()=>{
+    if(!menu)return;
+    const box=popup.current!;
+    box.style.left=Math.max(6,Math.min(menu.x,innerWidth-box.offsetWidth-6))+"px";
+    box.style.top=Math.max(6,Math.min(menu.y,innerHeight-box.offsetHeight-6))+"px";
+    box.querySelector("button")?.focus({preventScroll:true});
+    function close(){show(null);}
+    function outside(e:Event){if(!box.contains(e.target as Node))close();}
+    window.addEventListener("pointerdown",outside,true);
+    window.addEventListener("focusin",outside);
+    window.addEventListener("resize",close);
+    window.addEventListener("scroll",outside,true);
+    return ()=>{
+      window.removeEventListener("pointerdown",outside,true);
+      window.removeEventListener("focusin",outside);
+      window.removeEventListener("resize",close);
+      window.removeEventListener("scroll",outside,true);
+    };
+  },[menu]);
+  function actions(x:number,y:number,target:Element){
+    if(busy)return;
+    const card=target.closest<HTMLButtonElement>("[data-spot]");
+    const rect=canvas.current!.getBoundingClientRect();
+    const u=Math.floor((x-rect.left)*width/rect.width),v=Math.floor((y-rect.top)*height/rect.height);
+    const p=floorPoint(u,v),id=scene?.ids[v*width+u]??-1;
+    const options:Option[]=[];
+    let title="Shop";
+    if(card){
+      title=card.getAttribute("aria-label")||"Display";
+      options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
+    }else if(id===-2||mode==="Character"){
+      title="Your character";
+      options.push(["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]);
+    }else if(layout[id]){
+      const item=layout[id];
+      title=label(item.kind);
+      const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
+      options.push(["Move",selectItem],["Rotate",()=>{
+        selectItem();remember([...history.slice(-29),layout]);
+        arrange(layout.map((a,j)=>j===id?{...a,turn:(a.turn+1)%4}:a));
+      }],["Remove",()=>{tab("Build");update(layout.filter((_,j)=>j!==id));}]);
+    }else if(free(layout,p.x,p.z)){
+      title="Floor · "+(p.x+1)+", "+(p.z+1);
+      if(build&&(selected||kind))options.push(["Place here",()=>{point(p);put(p);}]);
+      options.push(["Walk here",()=>{
+        const start=position.current;
+        tab("Walk");
+        if(mode==="Walk")walk(route(layout,start,p));
+        else destination.current=p;
+      }]);
+      if(p.x!==5||p.z!==5)options.push(["Build here",()=>{tab("Build");point(p);pick(-1);choose("");}]);
+    }
+    if(!card&&id!==-2&&mode!=="Character")options.push(["Change outfit",()=>tab("Character")]);
+    options.push(["View displays",()=>tab("Cards")]);
+    show({x,y,title,options});
+  }
+
   return <>
-    <div className="world-view">
+    {menu&&createPortal(<div className="room-actions" ref={popup} role="menu" aria-label={menu.title}
+      onContextMenu={e=>e.preventDefault()}
+      onKeyDown={e=>{
+        const buttons=Array.from(e.currentTarget.querySelectorAll("button"));
+        const i=buttons.indexOf(document.activeElement as HTMLButtonElement);
+        if(e.key==="Escape"){show(null);canvas.current?.focus();}
+        if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+          e.preventDefault();buttons[(i+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();
+        }
+      }}>
+      <strong>Choose action</strong><span>{menu.title}</span>
+      {menu.options.map(([name,act])=><button role="menuitem" key={name} onClick={()=>{show(null);act();}}>{name}</button>)}
+      <button role="menuitem" onClick={()=>show(null)}>Cancel</button>
+    </div>,document.body)}
+    <div className="world-view"
+      onContextMenu={e=>{
+        e.preventDefault();stopHold();drag.current=-1;
+        if(!consumed.current||!menu)actions(e.clientX,e.clientY,e.target as Element);
+        consumed.current=true;
+      }}
+      onPointerDownCapture={e=>{
+        stopHold();consumed.current=!!menu&&e.button===0;
+        if(e.pointerType!=="touch"||!e.isPrimary)return;
+        const {clientX:x,clientY:y,target}=e;
+        origin.current=[x,y];
+        hold.current=window.setTimeout(()=>{
+          consumed.current=true;drag.current=-1;actions(x,y,target as Element);
+        },500);
+      }}
+      onPointerMoveCapture={e=>{if(Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopHold();}}
+      onPointerUpCapture={stopHold} onPointerCancelCapture={stopHold}
+      onClickCapture={e=>{if(consumed.current&&e.detail){e.preventDefault();e.stopPropagation();consumed.current=false;}}}>
       <canvas width={width} height={height} ref={canvas} tabIndex={0} aria-label="3D room. Tap the floor or use arrow keys to walk."
         style={{touchAction:build?"none":"pan-y"}}
         onPointerDown={e=>{
-          if(busy||mode==="Character")return;
-          const {p,id}=hit(e);
-          if(!build){walk(route(layout,position.current,p));return;}
+          if(menu||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
+          const {id}=hit(e);
+          if(!build)return;
           drag.current=id;e.currentTarget.setPointerCapture(e.pointerId);
-          if(id>=0){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});tell("Tap a free tile to move this item.");}
+          if(e.pointerType!=="touch"&&id>=0){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});tell("Tap a free tile to move this item.");}
         }}
         onPointerCancel={()=>{drag.current=-1;}}
         onPointerUp={e=>{
-          if(!build||busy||!e.currentTarget.hasPointerCapture(e.pointerId))return;
+          if(menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
+          if(!build){walk(route(layout,position.current,hit(e).p));return;}
+          if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
           const {p,id}=hit(e),old=drag.current;drag.current=-1;
-          if(old>=0&&old===id)return;
+          if(old>=0&&old===id){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});return;}
           if(p.x<0||p.z<0||p.x>10||p.z>7)return;
           point(p);put(p,old>=0?old:picked);
         }}/>
       {children}
       <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
     </div>
+    <small>Right-click or hold to choose an action.</small>
     <div className="world-controls">
       {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · Arrows · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>

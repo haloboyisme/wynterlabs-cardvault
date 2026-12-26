@@ -1,6 +1,6 @@
 # CardVault roadmap — remaining work
 
-Updated for V2.7.20. Starlight now includes a walkable 3D room, avatar editor and furniture placement. See the [Starlight game roadmap](STARLIGHT.md) for the two web experiences, room progression, item records, moderation, hosting and rollout order. Home, Collection and binder controls now use expandable sections. Versions below are planning targets. The changelog tracks
+Updated for V2.7.21. Starlight now includes a walkable 3D room, avatar editor and furniture placement. See the [Starlight game roadmap](STARLIGHT.md) for the two web experiences, room progression, item records, moderation, hosting and rollout order. Home, Collection and binder controls now use expandable sections. Versions below are planning targets. The changelog tracks
 shipped releases. V2.7.9 through V2.7.16 delivered collection organization,
 visual binders, set checklists, wishlists, price history, opt-in email alerts,
 maintenance tools and continuous review scanning. V2.7.17 improves binder

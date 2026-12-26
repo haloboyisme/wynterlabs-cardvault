@@ -43,3 +43,29 @@ it("mixes outfits and edits furniture in a guest room",()=>{
   expect(screen.getByLabelText("Hat")).toHaveValue("crown");
   expect(screen.getByLabelText("Top")).toHaveValue("varsity");
 });
+
+it("offers actions for the clicked shelf spot and closes without editing",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const spot=screen.getByRole("button",{name:/Spot 1:/});
+  expect(fireEvent.contextMenu(spot)).toBe(false);
+  expect(screen.getByRole("menuitem",{name:"Manage card"})).toHaveFocus();
+  fireEvent.keyDown(document.activeElement!,{key:"Escape"});
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(spot).toHaveAttribute("aria-pressed","false");
+  fireEvent.contextMenu(spot);
+  fireEvent.click(screen.getByRole("menuitem",{name:"Manage card"}));
+  expect(spot).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByText("Remove from display")).toBeVisible();
+});
+it("targets a floor tile without walking or placing on right click",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const canvas=screen.getByLabelText(/3D room/);
+  vi.spyOn(canvas,"getBoundingClientRect").mockReturnValue({left:0,top:0,width:960,height:640} as DOMRect);
+  fireEvent.contextMenu(canvas,{clientX:480,clientY:277});
+  expect(screen.getByText("Walk here")).toBeVisible();
+  fireEvent.click(screen.getByRole("menuitem",{name:"Build here"}));
+  expect(screen.getByText("Tile 6, 1")).toBeVisible();
+  expect(screen.getByText("Save layout")).toBeDisabled();
+});

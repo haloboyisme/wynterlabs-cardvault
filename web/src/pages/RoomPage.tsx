@@ -89,11 +89,11 @@ function Shop({demo}:{demo:boolean}){
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>tab(name)}>{name}</button>)}</div>
-        <World panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
+        <World tab={tab} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
           <div className="shop-rank">★ Level {size/2} / 3</div>
           <div className="shop-shelves">
-            {room.slots.map((id,n)=><button key={n} disabled={busy} aria-pressed={slot===n}
+            {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy} aria-pressed={slot===n}
               aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{select(n);filter("");say("");tab("Cards");}}>
               {id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
                 art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>+</span>}
