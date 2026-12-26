@@ -15,14 +15,15 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
   m.at(x,z,yaw);m.id=-2;
   if(!pose)o(0,.022,0,.48,.016,.36,0x8a5266);
-  const h=pose?.23:.05*Math.abs(phase),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
+  const h=pose ? .23 : .05*Math.abs(phase),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
   for(const j of [-1,1]){
+    const step=j*phase;
     if(pose){
       b(j*.16,.81,.26,.27,.27,.59,pants);
       o(j*.16,.62,.51,.135,.25,.13,pants);
       o(j*.16,.39,.59,.16,.14,.22,shoe);
     }else{
-    const step=j*phase, lift=Math.max(0,step)*.13;
+    const lift=Math.max(0,step)*.13;
     o(j*.153,.37+lift,step*.135,.14,.3,.14,look.legs==="shorts"?skin:pants);
     if(look.legs==="shorts")b(j*.153,.53,step*.1,.28,.24,.3,pants);
     if(look.legs==="cargo")b(j*.28,.42,step*.1,.09,.17,.24,0x758465);
