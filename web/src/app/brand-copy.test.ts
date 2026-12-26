@@ -7,8 +7,10 @@ import { BrandProvider, useBranding } from "./branding";
 import { AppShell } from "../components/AppShell";
 import { HomePage } from "../pages/HomePage";
 
+const session = vi.hoisted(() => ({ guest: false }));
+
 vi.mock("./auth", () => ({
-  useAuth: () => ({
+  useAuth: () => session.guest ? { status: "unauthenticated", user: null } : ({
     status: "authenticated",
     user: { display_name: "Owner", role: "owner", must_change_password: false },
     logout: vi.fn(),
@@ -38,6 +40,7 @@ function RefreshBrandingButton() {
 
 describe("shared branding", () => {
   beforeEach(() => {
+    session.guest = false;
     document.title = "";
   });
 
@@ -71,8 +74,19 @@ describe("shared branding", () => {
     expect(screen.getByText("Winter Lab", { selector: "strong" })).toBeVisible();
     expect(screen.getByText("CARD ARCHIVE")).toBeVisible();
     expect(screen.getByText("Designed for collectors. Built by WynterLabs.")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Keep every card close." })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Welcome back, Owner" })).toBeVisible();
+    expect(screen.getByText("Keep every card close.", { selector: "footer span" })).toBeVisible();
     await waitFor(() => expect(document.title).toBe("Winter Lab Card Archive"));
+  });
+
+  it("shows the custom tagline as the guest home heading", async () => {
+    session.guest = true;
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      site_name: "Winter Lab", product_name: "Card Archive", tagline: "Keep every card close.",
+      has_custom_logo: false, logo_revision: null,
+    })));
+    renderBrandedHome();
+    expect(await screen.findByRole("heading", { name: "Keep every card close." })).toBeVisible();
   });
 
   it("keeps a newer refresh when the initial branding response resolves last", async () => {

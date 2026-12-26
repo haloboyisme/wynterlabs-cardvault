@@ -98,7 +98,10 @@ function Shop({demo}:{demo:boolean}){
       <nav>{demo?<Link to="/play">Sign in to play</Link>:<><Link to="/scan">Scan a card</Link><Link to="/collection">Collection</Link></>}</nav></div>
     <div className="house-bar">
       <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
-      <button disabled={busy} onClick={()=>gate.current?.("Walk")}>{local.project?"Continue project":"Start a project"} →</button>
+      <button disabled={busy} onClick={()=>{
+        gate.current?.("Walk");
+        requestAnimationFrame(()=>panel?.querySelector(".project")?.scrollIntoView?.({block:"nearest"}));
+      }}>{local.done.includes(local.project)?"View rewards":local.project?"Continue project":"Start a project"} →</button>
       <details><summary>Floor plan</summary><p>★ Card shop {solo.other?" — "+solo.link+" — Greenhouse":" · Earn a permit to connect a greenhouse"}</p>
         {solo.other&&<button disabled={busy} onClick={()=>gate.current?.("Travel")}>{solo.here==="shop"?"Enter greenhouse":"Go home"}</button>}
       </details>
@@ -121,7 +124,7 @@ function Shop({demo}:{demo:boolean}){
         </World>
         <div className="shop-goal"><strong>{filled}/{size} displayed</strong>
           <progress value={filled} max={size}/>
-          {size===6?"Largest shelf unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to expand"}</div>
+          {size===6?"Largest shelf unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to add card slots"}</div>
       </div>
       <fieldset disabled={busy} className="shop-panel">
         {mode!=="Walk"&&<h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Build"?"Room builder":"Your character"}</h2>}

@@ -96,3 +96,23 @@
 .leave-game button{margin:.25rem}.leave-game::backdrop{background:#160a29a1}
 @media(max-width:560px){.night-house .mode-tabs button{font-size:.76rem;padding:.2rem}.night-house .house-bar{padding:.6rem}.night-house .shop-top{padding:.85rem}.night-house .world-view .travel-door{font-size:.7rem;padding:.25rem}.night-house .shop-grid>div{min-width:0}}
 .night-house .shop-shelves button{pointer-events:auto}
+
+/* Starlight project guide */
+.project .quest-choice{display:flex;align-items:center;gap:.85rem;width:100%;text-align:left;padding:.85rem;margin:.45rem 0;background:linear-gradient(120deg,#473764,#392958);border:1px solid #81709f}
+.quest-choice>span:first-child{display:grid;place-items:center;flex:0 0 42px;height:48px;background:#221d42;border:1px solid #9386ba;border-radius:50% 50% 9px 9px;color:#ffdf89;font-size:1.65rem}
+.quest-choice+.quest-choice>span:first-child{background:#1c4c58;color:#9cf2dd}
+.project .quest-choice small{display:block;font-size:.84rem;letter-spacing:0;color:#ddd5ee;font-weight:400}
+.quest-caption{display:flex;justify-content:space-between;gap:.5rem;margin-top:1rem;color:#f5eefe}
+.project progress{width:100%;height:.7rem;accent-color:#99f1d1}
+.quest-step h3{color:#ffdf89;font-size:1.1rem;margin:.85rem 0 .45rem}
+.project .quest-primary,.project .quest-feature{width:100%;border:1px solid #ffdb87;background:#ffe097;color:#321d3c;font-weight:750}
+.project .quest-feature{text-align:left;background:#48345e;color:#ffebc0}
+.project .quest-link{font-size:.9rem;background:transparent;border-color:transparent;text-decoration:underline;color:#c5f9ee}
+.project blockquote{margin:.8rem 0;padding:1rem;background:#ffeece;color:#402846;border-radius:4px 12px 12px 4px;border-left:5px solid #ff9a76;font:italic 1.05rem/1.45 Georgia,serif}
+.project blockquote span{display:block;text-align:center;margin-bottom:.5rem;font:700 1.4rem system-ui}
+.project .quest-prize,.quest-won{background:#221c39;color:#ffde96;padding:.75rem;border-radius:10px;font-size:.9rem}
+.quest-won{border:1px solid #dec07b;margin:.75rem 0}.quest-won p{color:#e7e0fd}
+.quest-pin{pointer-events:none;position:absolute;z-index:2;transform:translate(-50%,-105%) rotate(-8deg);display:grid;place-items:center;width:26px;height:26px;border:2px solid #fff1bc;background:#ffcc53;color:#36244f;border-radius:50% 50% 50% 6px;box-shadow:0 2px 0 #553261,0 0 12px #ffda65;font:bold 18px/1 system-ui}
+@media(prefers-reduced-motion:no-preference){.quest-pin{animation:quest-float 1.6s ease-in-out infinite alternate}.quest-won{animation:quest-reveal .32s ease-out}}
+@keyframes quest-float{to{transform:translate(-50%,-125%) rotate(4deg)}}
+@keyframes quest-reveal{from{opacity:.4;transform:translateY(6px)}}

@@ -2,6 +2,10 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Phase 2 start · 2.7.28
+
+Quest guidance now uses one objective, a reward preview, optional help and in-room markers. Continue with adjustable player zoom and navigation, then wall placement, expansion previews, art and skippable reveals. The remaining polish plan below stays on the roadmap.
+
 ## Phase 1 release · 2.7.27
 
 The five solo targets below are combined into one private release. The two rooms have separate furniture, inventories, snapshots and ranks. They share the card shelf and wardrobe. The greenhouse can use either connection. Rank 3 unlocks the 40 × 40 floor. The current furniture cap is 32 per room. New ranks, more floor plans, professions and playtesting remain ahead.

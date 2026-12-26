@@ -1,3 +1,4 @@
+import {objective,readingSeat,seatPath} from "./quest";
 import {sizes,type Solo,type TaskFn} from "./solo";
 import {Projects,prints} from "./Projects";
 import {createPortal} from "react-dom";
@@ -141,22 +142,28 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     if(!approach||mode!=="Walk")return;
     const {item,pose}=approach;
     const start=position.current;
-    const paths=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dz])=>({x:item.x+dx,z:item.z+dz}))
-      .filter(p=>open(layout,p.x,p.z)).map(p=>({p,steps:route(layout,start,p,bounds)}))
-      .filter(({p,steps})=>steps.length||p.x===start.x&&p.z===start.z)
-      .sort((a,b)=>a.steps.length-b.steps.length);
+    const steps=seatPath(layout,start,item,bounds);
     aim(null);
-    if(!paths.length){inspect("Clear a path to the seat in Build mode.");return;}
+    if(!steps){inspect("Clear a path to the seat in Build mode.");return;}
     const finish=()=>{
       sit({item,pose});
       if(pose!=="Rest"&&!local.seated&&["chair","stool"].includes(item.kind))void task("seat");
     };
-    if(paths[0].steps.length)walk(paths[0].steps,finish);else finish();
+    if(steps.length)walk(steps,finish);else finish();
   },[approach,mode]);
+  const target=objective(local,layout,filled).target;
+  const marker=useMemo(()=>target==="chair"?readingSeat(layout,pos,bounds):layout.find(item=>item.kind===target),
+    [layout,pos,target,bounds]);
   function read(){
-    const chair=layout.find(p=>p.kind==="chair"||p.kind==="stool");
-    if(chair)approachSeat(chair,"Read");
+    const chair=readingSeat(layout,position.current,bounds);
+    if(chair){inspect("");approachSeat(chair,"Read");}
+    else inspect("No seat is reachable. Move a chair or stool beside a clear path in Build.");
   }
+  function startBuilding(kind=""){
+    pick(-1);choose(kind);find("");tab("Build");
+  }
+  const markerX=marker?480+(marker.x-(follow?left+5:(bounds[0]-1)/2))*80*factor:0;
+  const markerY=marker?(277+((marker.z-top)*.53-(target==="lamp"||target==="books"?1.92:1.32)*.848)*80)*factor:0;
   function walk(steps:Point[],arrive?:()=>void){
     if(seat){sit(null);return;}
     if(!steps.length)return;
@@ -365,6 +372,8 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         {local.sample&&<span className="window-print">{prints[local.sample]}</span>}
         {local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
       </>}
+      {!photo&&mode==="Walk"&&marker&&markerX>0&&markerX<960&&markerY>0&&markerY<640&&
+        <span className="quest-pin" aria-hidden="true" style={{left:markerX/9.6+"%",top:markerY/6.4+"%"}}>✦</span>}
       <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
     </div>
     {seat&&<button onClick={()=>sit(null)}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
@@ -377,7 +386,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         {!build&&mode!=="Character"&&<button onClick={()=>{sit(null);gesture("Wave");}}>Wave</button>}
       </>}
     </div>
-    {panel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} task={task} layout={layout} filled={filled} read={read} travel={()=>tab("Travel")} build={()=>tab("Build")}/>,panel)}
+    {panel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} task={task} layout={layout} filled={filled} read={read} travel={()=>tab("Travel")} build={startBuilding}/>,panel)}
     <div className="world-controls">
       {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · Arrows · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>

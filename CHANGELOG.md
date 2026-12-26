@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.28 — Follow the gold star
+
+The project guide shows the next action, progress and rewards. Switch projects without clearing your work. Gold markers point to furniture. Build preselects missing pieces, reading finds an accessible chair or stool, and a clue hint is optional. The gallery separates print selection from choosing a centerpiece. No save migration.
+
 ## 2.7.27 — A light in the window
 
 The 2.7.23–27 solo milestones ship together. Open Play and choose Start a project.

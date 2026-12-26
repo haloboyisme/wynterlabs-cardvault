@@ -114,5 +114,51 @@ it("earns a room through the sample gallery and returns home",()=>{
   click(/Add stairs/);click(/Visit greenhouse/);
   expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
   click(/Plant iris/);click(/Return home/);
-  expect(screen.getByText(/Gallery curator/)).toBeVisible();
+  expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
+});
+
+import {objective,readingSeat} from "../game/quest";
+import {initial} from "../game/solo";
+
+it("credits the existing room and offers one action at a time",()=>{
+  const room={...initial().room,project:"nook"};
+  expect(objective(room,[],0).next.key).toBe("window");
+  expect(objective(room,[],1).next.key).toBe("build");
+  expect(objective(room,starter().layout,1).count).toBe(2);
+  expect(objective(room,starter().layout,1).target).toBe("lamp");
+});
+
+it("uses an accessible stool when the chair is boxed in",()=>{
+  const layout=[{kind:"chair",x:0,z:0,turn:0},{kind:"desk",x:0,z:1,turn:0},
+    {kind:"desk",x:1,z:0,turn:0},{kind:"stool",x:6,z:5,turn:0}];
+  expect(readingSeat(layout,{x:5,z:5},[11,8])).toBe(layout[3]);
+  expect(readingSeat(layout.slice(0,3),{x:5,z:5},[11,8])).toBeUndefined();
+});
+
+it("walks to read, offers an optional hint and lets the player retry",async()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
+  click(/Start a project/);click(/Reading nook/);
+  expect(screen.getByRole("progressbar",{name:"Project progress"})).toHaveAttribute("value","2");
+  click(/Turn on the lamp/);click(/Walk to a seat/);
+  const hint=await screen.findByText("Show a hint",{}, {timeout:4000});
+  fireEvent.click(hint);
+  expect(screen.getByText(/Look at the crescent/)).toBeVisible();
+  click(/^♣ Fern spirit$/);
+  expect(screen.getByText(/Try another print/)).toBeVisible();
+  click(/^☾ Moon hare$/);
+  expect(screen.getByText(/Moon reader unlocked/)).toBeVisible();
+  expect(screen.getByText("Add doorway")).toBeVisible();
+});
+
+it("retains partial gallery selections across a project switch",async()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
+  click(/Start a project/);click(/Mini gallery/);click(/Turn on the lamp/);click(/^☀ Solar flare$/);
+  click(/Switch project/);click(/Reading nook/);
+  await screen.findByText("Take a seat");
+  click(/Switch project/);click(/Mini gallery/);
+  expect(await screen.findByText(/1 of 3 selected/)).toBeVisible();
 });
