@@ -1,0 +1,56 @@
+import {useMemo,useRef,useState} from "react";
+import {garden,landing,legacy,sizes,type Solo,type TaskFn,type Port} from "./solo";
+import {route,type Piece} from "./world";
+
+type Props={solo:Solo;layout:Piece[];task:TaskFn};
+export function clearPath(items:Piece[],port:Port,bounds:number[]){
+  return route(items,{x:5,z:5},landing(port,bounds[0]),bounds).length>0;
+}
+function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];port?:Port;expanded?:number[]}){
+  const [w,h]=expanded,exit=port&&landing(port,w);
+  return <svg className="floor-map" viewBox={[-.3,-.3,w+.6,h+.6].join(" ")} aria-label="Floor plan with furniture and entrance">
+    <rect width={w} height={h} fill="#216463" stroke="#76ffdb" strokeWidth=".15" strokeDasharray=".45 .2"/>
+    <rect width={size[0]} height={size[1]} fill="#463b70" stroke="#bfafff" strokeWidth=".1"/>
+    {items.map((p,i)=><rect key={i} x={p.x} y={p.z} width="1" height="1" rx=".17" fill="#dfd4ff"/>)}
+    <circle cx="5.5" cy="5.5" r=".5" fill="#ffc65b"/>
+    {exit&&<circle cx={exit.x+.5} cy={exit.z+.5} r=".59" fill="#ff759f"/>}
+  </svg>;
+}
+export function Expansion({solo:s,layout,task}:Props){
+  const ref=useRef<HTMLDetailsElement>(null),r=s.room,a=sizes[r.size-1],b=sizes[r.rank-1];
+  const port=s.ports?.[s.here];
+  return <details ref={ref}><summary>Preview larger floor</summary>
+    <MapView items={layout} size={a} expanded={b} port={port}/>
+    <p>{a.join(" × ")} → {b.join(" × ")} tiles · Free. Mint marks new space. Furniture stays in place.</p>
+    <button onClick={()=>task("expand")}>Expand floor</button>
+    <button onClick={()=>{ref.current!.open=false;}}>Cancel</button>
+  </details>;
+}
+export function Planner({solo:s,layout,task}:Props){
+  const [kind,set]=useState("");
+  const [ports,change]=useState<Record<string,Port>>(()=>s.ports??{shop:legacy(layout),garden:legacy(garden)});
+  const wings=useMemo(()=>["shop","garden"].map(name=>{
+    const here=name===s.here,items=here?layout:s.other?.layout??garden;
+    const bounds=sizes[(here?s.room.size:s.other?.room.size??1)-1];
+    const port=ports[name], [wall,n]=port;
+    const valid=Array.from({length:bounds[wall==="front"?0:1]},(_,i)=>clearPath(items,[wall,i],bounds));
+    return {name,items,bounds,port,wall,n,valid};
+  }),[s,layout,ports]);
+  if(!kind)return s.other?<button onClick={()=>set(s.link)}>Move connection</button>:<>
+    <p>New room · One free greenhouse permit</p>
+    <button onClick={()=>set("door")}>Add doorway</button><button onClick={()=>set("stairs")}>Add stairs</button></>;
+  return <section><h3>{kind==="door"?"Doorway":"Stairs"} · Free</h3>
+    <small>Keep a path between gold and pink. Blocked positions are disabled.</small>
+    {wings.map(({name,items,bounds,port,wall,n,valid})=><div key={name}>
+      <strong>{name==="shop"?"Card shop":"Greenhouse"}</strong>
+      <MapView items={items} size={bounds} port={port}/>
+      <label>{name} wall<select value={wall} onChange={e=>change({...ports,[name]:[e.target.value,0]})}>
+        {["front","left","right"].map(k=><option key={k}>{k}</option>)}</select></label>
+      <label>{name} position<select value={n} onChange={e=>change({...ports,[name]:[wall,+e.target.value]})}>
+        {valid.map((v,i)=><option key={i} value={i} disabled={!v}>{i+1}{v?"":" · blocked"}</option>)}</select></label>
+    </div>)}
+    <button disabled={wings.some(w=>!w.valid[w.n])} onClick={async()=>{
+      if(await task(s.other?"relocate":"link",[kind,...ports.shop,...ports.garden].join(":")))set("");
+    }}>Confirm connection</button><button onClick={()=>set("")}>Cancel</button>
+  </section>;
+}

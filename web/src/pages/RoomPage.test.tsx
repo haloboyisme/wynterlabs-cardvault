@@ -109,9 +109,9 @@ it("earns a room through the sample gallery and returns home",()=>{
   click(/Amber lamp/);
   fireEvent.click(screen.getByText("Preview larger floor"));
   click(/Expand floor/);
-  click(/Close view/);
+  click(/Whole floor/);click(/Close view/);
   expect(screen.getByText("Whole floor")).toBeVisible();
-  click(/Add stairs/);click(/Visit greenhouse/);
+  click(/Add stairs/);click(/Confirm connection/);click(/Visit greenhouse/);
   expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
   click(/Plant iris/);click(/Return home/);
   expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
@@ -161,4 +161,33 @@ it("retains partial gallery selections across a project switch",async()=>{
   await screen.findByText("Take a seat");
   click(/Switch project/);click(/Mini gallery/);
   expect(await screen.findByText(/1 of 3 selected/)).toBeVisible();
+});
+
+import {clearPath} from "../game/Planner";
+import {landing} from "../game/solo";
+it("reserves connected wall exits as a floor grows",()=>{
+  expect(landing(["right",4],40)).toEqual({x:39,z:4});
+  expect(clearPath(starter().layout,["front",1],[11,8])).toBe(false);
+  expect(clearPath(starter().layout,["front",8],[11,8])).toBe(true);
+  const wall=[3,4,5].map(z=>({kind:"plant",x:z===4?1:0,z,turn:0}));
+  expect(clearPath(wall,["left",4],[11,8])).toBe(false);
+});
+
+it("remembers zoom and replays an earned scene without expanding again",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  fireEvent.click(screen.getByText("Solar flare"));
+  fireEvent.click(screen.getByText("Expand for free"));
+  fireEvent.click(screen.getByText("Skip"));
+  fireEvent.click(screen.getByText("Scene journal"));
+  fireEvent.click(screen.getByText(/Replay · A growing collection/));
+  expect(screen.getByText("2/4 displayed")).toBeVisible();
+  fireEvent.click(screen.getByText("Skip"));
+  fireEvent.click(screen.getByText("Walk"));
+  fireEvent.click(screen.getByText("Find me"));
+  expect(localStorage.getItem("starlight.zoom")).toBe("1.2");
+  fireEvent.keyDown(window,{key:"0"});
+  expect(screen.getByText("Close view")).toBeVisible();
+  fireEvent.click(screen.getByText("Hide objective"));
+  expect(screen.queryByText("Mini gallery")).toBeNull();
 });

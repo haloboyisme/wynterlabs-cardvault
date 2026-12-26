@@ -116,3 +116,45 @@
 @media(prefers-reduced-motion:no-preference){.quest-pin{animation:quest-float 1.6s ease-in-out infinite alternate}.quest-won{animation:quest-reveal .32s ease-out}}
 @keyframes quest-float{to{transform:translate(-50%,-125%) rotate(4deg)}}
 @keyframes quest-reveal{from{opacity:.4;transform:translateY(6px)}}
+
+.night-house .floor-map{display:block;max-height:155px;width:100%;margin:10px auto}
+.night-house .world-view{background:radial-gradient(ellipse at 50% 80%,#cc7494,#49387d 68%,#21193d);box-shadow:0 0 0 2px #ffdc96,0 6px 0 #221639,0 15px 32px #150d3244}
+.night-house .world-view.day:not(.illuminated) canvas{filter:saturate(1.08)}
+.night-house .world-view.night{background:radial-gradient(ellipse,#57458a,#191535)}
+.night-house .world-view.night:not(.illuminated) canvas{filter:brightness(.83) hue-rotate(9deg)}
+.night-house .world-view.Low canvas{filter:none}
+.night-house .room-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.night-house .room-quick button{min-height:40px}
+.night-house .moment{position:fixed;bottom:4%;left:50%;transform:translateX(-50%);padding:14px;border-radius:22px;background:#241944;color:white;border:3px solid #ffe3a1;text-align:center;box-shadow:0 14px 45px #170b3680;width:min(355px,91vw);z-index:100;pointer-events:none}
+.night-house .moment button{pointer-events:auto;position:absolute;right:4px;top:3px;background:#211841;color:white}
+.moment svg{width:100%;max-height:27vh}
+.moment strong,.moment small{display:block}
+.moment strong{color:#ffda82;font-size:1.3rem}
+.moment .shutter{transform:scaleX(0);transform-origin:118px 80px}
+.atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(black,transparent 46%);color:#fff8c6}
+.atmosphere i{position:absolute;top:6%;font-style:normal}
+@media(prefers-reduced-motion:no-preference){
+  .atmosphere i{animation:drift 5s linear infinite}
+  .moment .unfold{transform-origin:50% 96px;animation:unroll .85s ease-out}
+  .moment .shutter{animation:portal 1.65s ease-out}
+  .moment .prize,.moment .reaction{animation:hop .65s .85s ease-in-out 2}
+  .night-house .star-print{animation:hop .6s ease-out 2}
+}
+@keyframes unroll{from{transform:scaleY(.04)}}
+@keyframes portal{0%,45%{transform:scaleX(1)}80%{filter:brightness(2)}}
+@keyframes hop{50%{transform:translateY(-10px)}}
+@keyframes drift{from{transform:translate(-12px,-70px)}to{transform:translate(18px,280px)}}
+
+.lamp-glow{position:absolute;pointer-events:none;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(#ffe18573,transparent 69%);mix-blend-mode:screen}
+.night-house .shop-top{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 95% 0%,#327478,transparent 52%),linear-gradient(115deg,#211939,#563689);border-bottom:3px solid #e5bc75}
+.night-house .shop-top:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff3 1px,transparent 1.7px) 0 0/9px 9px;mask-image:linear-gradient(100deg,transparent 36%,#0008)}
+.night-house .house-bar{border-radius:0 0 16px 16px}
+.night-house .shop-panel summary{cursor:pointer;padding-block:.4rem}
+.night-house .shop-panel select{max-width:100%}
+.night-house .mode-tabs button[aria-pressed=true]{background:#ffdb86;color:#2d1c43;box-shadow:inset 0 -4px #ec9865}
+@media(prefers-reduced-motion:no-preference){
+  .lamp-glow{animation:pulse-light 3s ease-in-out infinite alternate}
+  .scene-rank .prize,.scene-gallery .prize{animation:encore 1s ease-out}
+}
+@keyframes pulse-light{to{opacity:.48}}
+@keyframes encore{from{transform:translateY(-32px);opacity:0}65%{transform:translateY(5px)}}

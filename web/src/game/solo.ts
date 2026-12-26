@@ -1,10 +1,18 @@
 import type {Design,Look,Piece} from "./world";
-export type Task="project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
 export type Local={done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
 type Wing={room:Local;layout:Piece[];pocket:Record<string,number>;theme:number};
-export type Solo={here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
+export type Port=[string,number];
+export const garden:Piece[]=["plant","plant","lamp","stool","books","case","desk"].map((kind,i)=>({kind,x:[1,8,3,6,2,9,7][i],z:[1,2,1,3,1,1,1][i],turn:0}));
+export function landing([wall,n]:Port,w:number){
+  return wall==="front"?{x:n,z:0}:{x:wall==="left"?0:w-1,z:n};
+}
+export function legacy(layout:Piece[]):Port{
+  return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];
+}
+export type Solo={ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
 export function initial():Solo{
   return {here:"shop",other:null,link:"",favorites:[],outfits:[],journal:[],room:{done:[],rank:1,size:1,light:false,project:"",finish:"",seed:"",snapshot:null,cards:[],seated:false,sample:""}};
 }
@@ -26,10 +34,14 @@ export function preview(next:Design & {solo:Solo;theme:number},action:string,val
     case "finish":r.finish=value;break;
     case "expand":r.size=r.rank;break;
     case "seed":r.seed=value;break;
-    case "link":
-      s.link=value;
-      s.other={room:initial().room,pocket:{},theme:1,layout:["plant","books","lamp","case","stool","desk","plant"].map((kind,x)=>({kind,x:x+2,z:1,turn:0}))};
+    case "relocate":
+    case "link":{
+      const [kind,a,b,c,d]=value.split(":");
+      s.link=kind;
+      if(d)s.ports={shop:[a,+b],garden:[c,+d]};
+      s.other??={room:initial().room,pocket:{},theme:1,layout:garden};
       break;
+    }
     case "travel":{
       const other=s.other!;
       s.other={room:r,pocket:next.pocket??{},layout:next.layout,theme:next.theme};

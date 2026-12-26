@@ -126,3 +126,26 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.data["room"]["solo"]["room"]["snapshot"], [saved])
         with self.assertRaises(AppError):
             apply_room(self.data, [], RoomEdit(action="snapshot", revision=0))
+
+    def test_connected_landings(self):
+        self.edit("sample", value="sun")
+        self.edit("project", value="nook")
+        self.edit("seat")
+        self.edit("light")
+        self.edit("complete", value="moon")
+        for invalid in ("door:left:99:right:2", "door:front:1:front:6",
+                        "door:back:3:left:4", "door:left:2:right:-1"):
+            with self.assertRaises(AppError):
+                self.edit("link", value=invalid)
+        self.edit("link", value="door:right:5:left:4")
+        for cells in ([(10,5)], [(9,5), (10,4), (10,6)]):
+            with self.assertRaises(AppError):
+                self.edit("build", layout=[dict(kind="plant", x=x, z=z, turn=0) for x,z in cells])
+        self.edit("expand")
+        self.edit("travel")
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="plant", x=0, z=4, turn=0)])
+        self.edit("relocate", value="stairs:right:12:front:5")
+        self.edit("travel")
+        self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["right", 12])
+        self.assertEqual(self.data["room"]["solo"]["link"], "stairs")

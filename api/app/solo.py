@@ -92,7 +92,17 @@ def command(room, edit, event):
     elif key == "expand":
         require(r["rank"] > r["size"])
         r["size"] = r["rank"]
-    elif key == "link":
+    elif key in ("link", "relocate"):
+        parts = value.split(":")
+        require(len(parts) in (1, 5) and parts[0] in ("door", "stairs"))
+        if len(parts) == 5:
+            require(all(i.isascii() and i.isdigit() and len(i) <= 2 for i in parts[2::2]))
+            s["ports"] = {"shop": [parts[1], int(parts[2])], "garden": [parts[3], int(parts[4])]}
+        if key == "relocate":
+            require(s["other"] and len(parts) == 5)
+            s["link"] = parts[0]
+            return
+        value = parts[0]
         require(not s["other"] and r["rank"] >= 2 and value in ("door", "stairs"))
         garden = progress({})["room"]
         s["other"] = dict(room=garden, layout=[
@@ -101,6 +111,9 @@ def command(room, edit, event):
                             ("stool", 6, 3), ("books", 2, 1), ("case", 9, 1), ("desk", 7, 1)]],
             stock={}, pocket={}, theme=1)
         s["link"] = value
+        if len(parts) == 1:
+            anchor_links(room)
+            require(s.get("ports"), "Choose a reachable landing on each wall.")
     elif key == "travel":
         require(s["other"])
         other = s["other"]
@@ -131,3 +144,46 @@ def command(room, edit, event):
         raise AppError(422, "invalid", "Unknown house action.")
     if s["other"] and len(r["done"]) == 2:
         r["rank"] = 3
+
+
+def check_passage(room):
+    """Both ends must stay reachable from the protected entrance."""
+    s = room["solo"]
+    if not s.get("ports"):
+        return
+    for name, port in s["ports"].items():
+        wing = room if name == s["here"] else s["other"]
+        size = s["room"]["size"] if wing is room else wing["room"]["size"]
+        w, h = [(11, 8), (20, 20), (40, 40)][size - 1]
+        wall, n = port
+        require(wall in ("left", "front", "right") and 0 <= n < (w if wall == "front" else h))
+        goal = (n, 0) if wall == "front" else (0 if wall == "left" else w - 1, n)
+        seen = {(p["x"], p["z"]) for p in wing["layout"]}
+        queue = [(5, 5)]
+        seen.add(queue[0])
+        for x, z in queue:
+            if (x, z) == goal:
+                break
+            for a, b in ((x+1,z), (x-1,z), (x,z+1), (x,z-1)):
+                if 0 <= a < w and 0 <= b < h and (a, b) not in seen:
+                    queue.append((a, b))
+                    seen.add((a, b))
+        else:
+            require(False, "Keep a clear path from the gold entrance to each doorway.")
+
+
+def anchor_links(room):
+    s = room["solo"]
+    if not s["other"] or s.get("ports"):
+        return
+    ports = {}
+    for name in ("shop", "garden"):
+        layout = (room if name == s["here"] else s["other"])["layout"]
+        occupied = {p["x"] for p in layout if p["z"] == 0}
+        ports[name] = ["front", next((x for x in (8,9,3,6,10,1,0) if x not in occupied), 8)]
+    s["ports"] = ports
+    try:
+        check_passage(room)
+    except AppError:
+        # Old layouts could seal off every wall. Keep floor-plan travel available.
+        del s["ports"]

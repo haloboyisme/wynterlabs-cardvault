@@ -1,3 +1,4 @@
+import {useMoments} from "../game/Moments";
 import {initial,preview,sizes,type Solo,type Task} from "../game/solo";
 import {World,type Gate,type Mode} from "../game/RoomWorld";
 import {pocketAfter,starter,type Addons,type Design} from "../game/world";
@@ -54,6 +55,7 @@ function Shop({demo}:{demo:boolean}){
       .catch(()=>{if(!controller.signal.aborted)say("Artwork unavailable. Your cards are still on display.");});
     return ()=>controller.abort();
   },[demo,query]);
+  const moments=useMoments(!!room,demo);
   if(!room)return <p role="status">{notice||"Opening your shop…"}</p>;
   const {solo}=room,local=solo.room;
   const task=(action:Task,value?:string)=>edit({action,value});
@@ -82,6 +84,7 @@ function Shop({demo}:{demo:boolean}){
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,revision:current.revision})});
       latest.current=next;
       setRoom(next);
+      moments.saved(change.action,current.solo,next.solo);
       if(change.action==="travel")tab("Walk");
       if(change.action==="place"||change.action==="upgrade"){
         const free=next.slots.indexOf(null);
@@ -93,6 +96,7 @@ function Shop({demo}:{demo:boolean}){
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
   return <section className={"fox-shop night-house sky-"+room.theme+" fur-"+room.avatar}>
+    {moments.scene}
     <div className="shop-top"><div><strong>{demo?"Guest preview · Changes reset on exit":"Private room · Only you can see it"}</strong>
       <h1>{solo.here==="shop"?"Starlight Card Shop":"Starlight Greenhouse"}</h1></div>
       <nav>{demo?<Link to="/play">Sign in to play</Link>:<><Link to="/scan">Scan a card</Link><Link to="/collection">Collection</Link></>}</nav></div>
@@ -138,6 +142,7 @@ function Shop({demo}:{demo:boolean}){
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
         </div>
         <div role="status">{busy?"Saving…":notice}</div>
+        {moments.journal(solo,size)}
         <details><summary>Studio lighting &amp; style</summary>
           <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
           {(["theme"] as const).map(action=><label key={action}>Room style

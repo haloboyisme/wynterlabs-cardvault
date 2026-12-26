@@ -1,12 +1,14 @@
+import {Planner,Expansion} from "./Planner";
 import {objective,projectNames,titles} from "./quest";
 import {useState} from "react";
-import {sizes,type Solo,type TaskFn} from "./solo";
+import {type Solo,type TaskFn} from "./solo";
 import type {Piece} from "./world";
 
 export const prints:Record<string,string>={moon:"☾ Moon hare",sun:"☀ Solar flare",leaf:"♣ Fern spirit",ice:"◆ Frost gem",rain:"☁ Cloud skater"};
 export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Solo;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
   const r=s.room,nook=r.project==="nook";
   const {steps,next,count,missing,done}=objective(r,layout,filled);
+  const [hidden,hide]=useState(false);
   const [hint,setHint]=useState("");
   const [change,switching]=useState(false);
   const choose=async(k:string)=>{
@@ -20,7 +22,8 @@ export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Sol
   return <section className="project" aria-label="Project guide">
     <small>CHAPTER 01　/　{s.here==="shop"?"THE SHOP":"GLASSHOUSE"}</small>
     <h2>A light in the window</h2>
-    {(!r.project||change)?<>
+    <button className="quest-link" onClick={()=>hide(!hidden)}>{hidden?"Show objective":"Hide objective"}</button>
+    {!hidden&&<>{(!r.project||change)?<>
       <p>Pick a project. Anything you’ve already set up counts.</p>
       {Object.entries(projectNames).map(([k,name])=><button className="quest-choice" key={k} aria-label={name} onClick={()=>choose(k)}>
         <span aria-hidden="true">{k==="nook"?"☾":"✧"}</span>
@@ -71,11 +74,12 @@ export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Sol
       </div>}
       <button className="quest-link" onClick={()=>switching(true)}>Switch project</button>
     </>}
+    </>}
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}
-      {r.rank>r.size&&<details><summary>Preview larger floor</summary><p>{sizes[r.size-1].join(" × ")} → {sizes[r.rank-1].join(" × ")} tiles · Free. Furniture stays in place.</p><button onClick={()=>task("expand")}>Expand floor</button></details>}
-      {!s.other&&<><p>One room permit earned. Connect a greenhouse now or keep your permit.</p><button onClick={()=>task("link","door")}>Add doorway</button><button onClick={()=>task("link","stairs")}>Add stairs</button></>}
+      {r.rank>r.size&&<Expansion solo={s} task={task} layout={layout}/>}
     </>}
+    {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}
     {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>task("seed",k)}>Plant {k}</button>)}</div>}
     <details><summary>Discovery journal · {s.journal.length}</summary>{s.journal.map(j=>{

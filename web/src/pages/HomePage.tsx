@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.32", "Beyond the window", "Zoom in, preview your expansion, choose both doorways and replay discoveries."],
   ["V2.7.28", "Follow the gold star", "See your next quest step, preview rewards and jump straight to missing furniture."],
   ["V2.7.27", "A light in the window", "Build a reading nook or gallery, unlock a greenhouse and grow your home. Press B to decorate."],
   ["V2.7.22", "Starlight after dark", "Open Play and right-click furniture to sit, rest or pocket it. Save your layout to keep changes."],
@@ -127,7 +128,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.28</summary>
+        <summary>What’s new · V2.7.32</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

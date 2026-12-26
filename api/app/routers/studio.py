@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.solo import command, identities, progress
+from app.solo import anchor_links, check_passage, command, identities, progress
 from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
 from app.collection_value import collection_price
@@ -188,7 +188,7 @@ async def watch(settings, factory):
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
     action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "project", "sample",
-                    "light", "seat", "exhibit", "complete", "finish", "expand", "link",
+                    "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate",
                     "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
     look: dict[str, str] | None = Field(default=None, max_length=9)
@@ -209,6 +209,7 @@ def apply_room(data, owned, edit):
     if edit.revision != data["revision"]:
         raise AppError(409, "stale", "Your room changed. Reload to see it.")
     room = room_view(data, owned)
+    anchor_links(room)
     slots = room["slots"]
     event = {"at": datetime.now(UTC).isoformat(), "action": edit.action,
              "revision": edit.revision + 1}
@@ -244,6 +245,8 @@ def apply_room(data, owned, edit):
         slots[edit.slot] = key
     else:
         command(room, edit, event)
+    if edit.action in ("link", "relocate", "expand", "build", "travel"):
+        check_passage(room)
     room["events"] = [event, *room["events"][:49]]
     room.pop("revision")
     return {**data, "room": room, "revision": edit.revision + 1}

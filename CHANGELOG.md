@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.32 — Beyond the window
+
+Phase 2 combines the 2.7.29–32 milestones in one release.
+
+- Follow your player or build cursor with wheel, pinch, +/−, Find me and Whole floor (0). Run, tap an object to approach it or use a standard gamepad in Walk mode.
+- Preview a larger floor for free. Pick each end of a doorway or stairs on a floor plan. Furniture cannot seal off a planned connection. Existing links keep their location when reachable. Sealed legacy rooms keep floor-plan travel and can use Move connection.
+- Preview furniture at the cursor, try a mirrored studio, hide the objective or follow the bookmark. Select detail and weather under Graphics. Lighting follows the local clock.
+- Skip or replay short scenes from the Scene journal. Reduced motion displays stills. Replays never submit edits. No database migration.
+
 ## 2.7.28 — Follow the gold star
 
 The project guide shows the next action, progress and rewards. Switch projects without clearing your work. Gold markers point to furniture. Build preselects missing pieces, reading finds an accessible chair or stool, and a clue hint is optional. The gallery separates print selection from choosing a centerpiece. No save migration.

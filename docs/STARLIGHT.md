@@ -2,9 +2,9 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
-## Phase 2 start · 2.7.28
+## Phase 2 · 2.7.28–32
 
-Quest guidance now uses one objective, a reward preview, optional help and in-room markers. Continue with adjustable player zoom and navigation, then wall placement, expansion previews, art and skippable reveals. The remaining polish plan below stays on the roadmap.
+Quest guidance now uses one objective, a reward preview, optional help and in-room markers. Beyond the window adds zoom, navigation, paired wall planning, expansion previews, seasonal art and skippable reveals. The checklist below remains the playtest guide. Verify touch on physical devices, controller mapping, low-end frame rates and uncoached play before multiplayer.
 
 ## Phase 1 release · 2.7.27
 
@@ -12,7 +12,7 @@ The five solo targets below are combined into one private release. The two rooms
 
 ## Polish the solo experience
 
-**Planned after 2.7.27.** Refine the existing two rooms before adding more. A new player should be able to see what looks interesting, try it and understand what changed without opening a guide.
+**Phase 2 playtest criteria.** Refine the existing two rooms before adding more. A new player should be able to see what looks interesting, try it and understand what changed without opening a guide.
 
 ### First pass — quests, expansion and presentation
 
