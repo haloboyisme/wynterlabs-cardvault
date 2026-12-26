@@ -156,7 +156,7 @@ async def record(db, user, config, settings):
         await db.execute(update(CollectionItem), changes)
     await db.commit()
     if alerts:
-        body = "\n".join(alerts[:50]) + "\n\nReview all targets or turn email off in Collection → Price history."
+        body = "\n".join(alerts) + "\n\nReview all targets or turn email off in Collection → Price history."
         await asyncio.to_thread(mail.send_message, mail.transport_config(config, settings),
                                 user.email, f"CardVault: {len(alerts)} price targets reached", body)
         await db.execute(update(CollectionItem), notified)

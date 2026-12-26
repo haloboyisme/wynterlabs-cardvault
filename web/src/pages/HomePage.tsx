@@ -36,6 +36,7 @@ const quickActions = [
 ];
 
 const updates = [
+  ["V2.7.17", "Faster binder browsing", "Binders load nine cards at a time. Price alerts include every matching card."],
   ["V2.7.16", "Your binder shelf", "Open Collection to flip through binders, check missing printings, save a wishlist and review price history. Scan can return to the camera after each confirmed save."],
   ["V2.7.12", "Organize your collection", "Open Collection to group cards in binders, find duplicates and track costs and price alerts. Owners can check backups in Admin."],
   ["Available", "Failed-scan history", "Scan modes now keep first failures with reason tags and retry outcomes. Open Scan history on the Scan page. Photos and recognized text are not stored in the log."],
@@ -143,7 +144,7 @@ export function HomePage() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">Release notes</p>
-          <h2>V2.7.16 is on this server.</h2>
+          <h2>V2.7.17 is on this server.</h2>
           </div>
           <p>Recent improvements are kept short and useful so members can see what changed at a glance.</p>
         </div>

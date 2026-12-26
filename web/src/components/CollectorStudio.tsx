@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {Link} from "react-router-dom";
 import {apiRequest} from "../lib/api";
 import {useAuth} from "../app/auth";
@@ -8,6 +8,8 @@ import "../styles/studio.css";
 type Cover={title:string;color:string;order:string[]};
 type Pref={revision:number;covers:Record<string,Cover>;wishes:string[];email:boolean};
 type Holding={id:string;name:string;detail:string;images:Record<string,string>;qty:number;binder:string;history:[string,number][];price:number|null};
+type Pocket=Pick<Holding,"id"|"qty"|"binder">;
+type Details=Record<string,Pick<Holding,"images"|"name"|"detail">>;
 type SetInfo={id:string;name:string;total:number;owned:number};
 type Print={id:string;name:string;detail:string;owned:boolean};
 type Change={kind:"cover";binder:string;cover:Cover}|{kind:"wish";printing:string;enabled:boolean}|{kind:"email";enabled:boolean};
@@ -23,13 +25,13 @@ export function CollectorStudio(){
 function Workspace(){
   const [mode,tab]=useState("Binders");
   const [pref,set]=useState<Pref>();
-  const [rows,fill]=useState<Holding[]>([]);
+
   const [status,say]=useState("Opening your collection…");
   const [busy,lock]=useState(false);
   useEffect(()=>{
     let live=true;
-    Promise.all([apiRequest<Pref>(base),apiRequest<Holding[]>("/api/v1/inventory")]).then(([prefs,items])=>{
-      if(live){set(prefs);fill(items);say("");}
+    apiRequest<Pref>(base).then(prefs=>{
+      if(live){set(prefs);say("");}
     }).catch(e=>say(message(e)));
     return ()=>{live=false;};
   },[]);
@@ -48,10 +50,31 @@ function Workspace(){
       <Link to="/collection/organize">Organize & set targets</Link></nav>
     <div role="status">{status}</div>
     {pref&&<fieldset disabled={busy}>
-      {mode==="Binders"?<Binders {...{pref,rows,save}}/>:mode==="Price history"?<Prices {...{pref,rows,save}}/>:
+      {mode==="Binders"||mode==="Price history"?<Loaded key={mode} prices={mode==="Price history"} {...{pref,save}}/>:
         <Sets key={mode} {...{pref,save}} wishlist={mode==="Wishlist"}/>}
     </fieldset>}
   </section>;
+}
+
+function useResource<T>(url:string){
+  const [result,set]=useState<{url:string;data?:T;error?:string}>();
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    if(!url)return;
+    let live=true;
+    apiRequest<T>(url).then(data=>{if(live)set({url,data});})
+      .catch(e=>{if(live)set({url,error:message(e)});});
+    return ()=>{live=false;};
+  },[url,attempt]);
+  const current=result?.url===url?result:undefined;
+  return {data:current?.data,notice:<p role="status">{current?.error?
+    <>{current.error} <button onClick={()=>{set(undefined);retry(n=>n+1);}}>Retry</button></>:"Loading…"}</p>};
+}
+
+function Loaded({prices,pref,save}:{prices:boolean;pref:Pref;save:Save}){
+  const {data,notice}=useResource<Pocket[]|Holding[]>(prices?"/api/v1/inventory":base+"/pockets");
+  if(!data)return notice;
+  return prices?<Prices rows={data as Holding[]} {...{pref,save}}/>:<Binders rows={data} {...{pref,save}}/>;
 }
 
 export function swap(ids:string[],a:string,b:string){
@@ -59,13 +82,15 @@ export function swap(ids:string[],a:string,b:string){
   if(i>=0&&j>=0)[items[i],items[j]]=[items[j],items[i]];
   return items;
 }
-function Binders({rows,pref,save}:{rows:Holding[];pref:Pref;save:Save}){
+function Binders({rows,pref,save}:{rows:Pocket[];pref:Pref;save:Save}){
   const [binder,pick]=useState(rows[0]?.binder||"");
   const [page,flip]=useState(0);
   const [moving,move]=useState("");
   const cover=Object.hasOwn(pref.covers,binder)?pref.covers[binder]:undefined;
   const positions=new Map(cover?.order.map((id,i)=>[id,i]));
   const list=rows.filter(r=>r.binder===binder).sort((a,b)=>(positions.get(a.id)??Infinity)-(positions.get(b.id)??Infinity));
+  const ids=list.slice(page*9,page*9+9).map(r=>r.id).sort();
+  const {data,notice}=useResource<Details>(ids.length?base+"/page?ids="+ids.join("&ids="):"");
   const pages=Math.ceil(list.length/9);
   const title=cover?.title||binder||"Unfiled";
   const color=cover?.color||"#563e92";
@@ -93,15 +118,17 @@ function Binders({rows,pref,save}:{rows:Holding[];pref:Pref;save:Save}){
       </aside>
       <div><div className="cv-line"><button disabled={!page} onClick={()=>flip(page-1)}>← Previous</button>
         <strong>Page {page+1} / {pages}</strong><button disabled={page+1>=pages} onClick={()=>flip(page+1)}>Next →</button></div>
-        <div className="sleeve" key={binder+":"+page}>{Array.from({length:9},(_,i)=>{
-          const r=list[page*9+i];
+        {!data?notice:<div className="sleeve" key={binder+":"+page}>{Array.from({length:9},(_,i)=>{
+          const pocket=list[page*9+i];
+          if(pocket&&!data[pocket.id])return <span key={pocket.id}>Card changed. Reload.</span>;
+          const r=pocket&&{...pocket,...data[pocket.id]};
           return r?<button className="pocket" key={r.id} draggable aria-pressed={moving===r.id}
             onDragStart={e=>{e.dataTransfer.setData("text/plain",r.id);move(r.id);}} onDragEnd={()=>move("")}
             onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();drop(e.dataTransfer.getData("text/plain"),r.id);}}
             onClick={()=>moving?drop(moving,r.id):move(r.id)} title={r.detail}>
             <CardImage name={r.name} imageUris={r.images} retry={false}/><span>{r.name} × {r.qty}</span></button>:
             <div key={i} className="pocket empty">{page*9+i+1}</div>;
-        })}</div></div>
+        })}</div>}</div>
     </div>
   </>;
 }
@@ -152,12 +179,12 @@ export function delta(points:[string,number][]){
 function Prices({pref,save,rows}:{pref:Pref;save:Save;rows:Holding[]}){
   const [id,pick]=useState(rows[0]?.id);
   const [days,range]=useState(30);
-  const start=Date.now()-days*86400000;
+  const start=Math.floor(Date.now()/86400000)*86400000-(days-1)*86400000;
   function series(r:Holding){return r.history.filter(([date])=>Date.parse(date)>=start);}
   const selected=rows.find(r=>r.id===id);
   const points=selected?series(selected):[];
   const prices=points.map(p=>p[1]),lo=Math.min(...prices),hi=Math.max(...prices);
-  const movers=rows.map(r=>({r,d:delta(series(r))})).filter(x=>x.d!=null&&x.d!==0).sort((a,b)=>b.d!-a.d!);
+  const movers=useMemo(()=>rows.map(r=>({r,d:delta(series(r))})).filter(x=>x.d!=null&&x.d!==0).sort((a,b)=>b.d!-a.d!),[rows,start]);
   return <>
     <div className="cv-line"><label>Card<select value={id||""} onChange={e=>pick(e.target.value)}>{rows.map(r=>
       <option key={r.id} value={r.id}>{r.name} · {r.detail}</option>)}</select></label>

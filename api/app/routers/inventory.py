@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +36,35 @@ class Save(BaseModel):
     revisions: dict[UUID, int] = Field(min_length=1, max_length=500)
     values: Tracking
     move_only: bool = False
+
+
+@router.get("/studio/pockets")
+async def pockets(auth: CurrentAuth = Depends(require_ready_auth), database: AsyncSession = Depends(get_db)):
+    # Keep only the ordering keys and counts needed for cross-page swaps.
+    query = (select(CollectionItem.id, CollectionItem.quantity, CollectionItem.organizer["binder"].as_string())
+             .join(CardPrinting, CardPrinting.id == CollectionItem.printing_id)
+             .join(OracleCard, OracleCard.id == CardPrinting.oracle_card_id)
+             .where(CollectionItem.user_id == auth.user.id)
+             .order_by(OracleCard.name, CollectionItem.id))
+    return [{"id": key, "qty": qty, "binder": binder or ""}
+            for key, qty, binder in await database.execute(query)]
+
+
+@router.get("/studio/page")
+async def page(ids: list[UUID] = Query(min_length=1, max_length=9),
+               auth: CurrentAuth = Depends(require_ready_auth), database: AsyncSession = Depends(get_db)):
+    query = (select(CollectionItem.id, CollectionItem.finish, CollectionItem.condition,
+                    CardPrinting.id, CardPrinting.image_uris, CardPrinting.game,
+                    CardPrinting.collector_number, OracleCard.name, CardSet.code_normalized)
+             .join(CardPrinting, CardPrinting.id == CollectionItem.printing_id)
+             .join(OracleCard, OracleCard.id == CardPrinting.oracle_card_id)
+             .join(CardSet, CardSet.id == CardPrinting.card_set_id)
+             .where(CollectionItem.user_id == auth.user.id, CollectionItem.id.in_(ids)))
+    rows = (await database.execute(query)).all()
+    faces = await first_face_images(database, [r[3] for r in rows if not r[4]])
+    return {str(key): {"name": name, "images": images or faces.get(pid, {}),
+                       "detail": f"{game} · {code.upper()} #{number} · {finish} · {condition}"}
+            for key, finish, condition, pid, images, game, number, name, code in rows}
 
 
 @router.get("/inventory")
@@ -84,5 +113,5 @@ async def maintenance(auth: CurrentAuth = Depends(require_role_manager), databas
         status = json.loads(Path("/run/cardvault/status.json").read_text())
     except (OSError, ValueError):
         status = {}
-    return {"schema": schema, "version": "2.7.16",
+    return {"schema": schema, "version": "2.7.17",
             **{k: status.get(k) for k in ("verified", "checked", "available", "free_gb", "services", "backup")}}

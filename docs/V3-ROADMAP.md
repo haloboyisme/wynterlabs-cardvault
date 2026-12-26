@@ -1,16 +1,12 @@
 # CardVault roadmap — remaining work
 
-Updated September 27, 2026 for V2.7.8. This is the outstanding product backlog, reconciled
-with the original Card Scanner Project and verified implementation records. Version
-labels describe targets, not promised dates. V2.6 remembered scan preferences are
-included in the public V2.6.0 release; physical V2.8 acceptance remains pending.
-
-Completed work has been removed from this backlog: V2.6 remembered scan game/set
-(per account and game on the current browser), Custom Card Import, daily
-card-price comparisons, the collection-wide sales-based value, interactive
-dashboard history, basic sideways OCR retry, Hardware Lab simulation, multi-board
-firmware support, the existing Home activity feed, and Docker installation and
-recovery. Their release records remain historical evidence.
+Updated for V2.7.17. Versions below are planning targets. The changelog tracks
+shipped releases. V2.7.9 through V2.7.16 delivered collection organization,
+visual binders, set checklists, wishlists, price history, opt-in email alerts,
+maintenance tools and continuous review scanning. V2.7.17 improves binder
+loading, price rankings and alert completeness. Verify physical scanner and
+foil accuracy, mobile layouts, email delivery and longer price histories
+before expanding these features.
 
 | Target | Status | Remaining outcome |
 |---|---|---|

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.17
+Price alert emails include every matching entry, including matches beyond 50.
+Previously omitted alerts already marked sent are not replayed. Studio fetches
+a compact pocket index and only the visible page of card details. Price history
+loads on demand and reuses mover rankings across card selections.
+
 ## 2.7.16
 Continuous review after manual confirmation, highlight and finish guidance,
 early exit for agreeing OCR crops and conflict checks on collector numbers.
