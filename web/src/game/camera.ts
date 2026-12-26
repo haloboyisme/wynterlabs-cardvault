@@ -7,7 +7,7 @@ export function preference(key:string,fallback:string){
 export function rememberSetting(key:string,value:string){
   try{localStorage.setItem("starlight."+key,value);}catch{/* Private browsing */}
 }
-export function useCamera(focus:Point,width:number,portrait:boolean,corner=false){
+export function useCamera(focus:Point,width:number,portrait:boolean,corner=false,reduced=false){
   const [level,set]=useState(()=>Number(preference("zoom","0"))||0);
   const [quality,graphics]=useState(()=>preference("detail","Medium"));
   const [weather,sky]=useState(()=>preference("weather","Seasonal"));
@@ -35,10 +35,10 @@ export function useCamera(focus:Point,width:number,portrait:boolean,corner=false
       show(current.current={x:mix(from.x,x),z:mix(from.z,z),scale:mix(from.scale,scale)});
       if(f<1)frame=requestAnimationFrame(tick);
     }
-    if(quality==="Low"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches||typeof ImageData==="undefined")show(current.current={x,z,scale});
+    if(reduced||quality==="Low"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches||typeof ImageData==="undefined")show(current.current={x,z,scale});
     else frame=requestAnimationFrame(tick);
     return ()=>cancelAnimationFrame(frame);
-  },[x,z,scale,quality]);
+  },[x,z,scale,quality,reduced]);
   useEffect(()=>{
     rememberSetting("zoom",String(level));rememberSetting("detail",quality);rememberSetting("weather",weather);
   },[level,quality,weather]);
@@ -48,5 +48,5 @@ export function useCamera(focus:Point,width:number,portrait:boolean,corner=false
       return next<=minimum+.001?0:Math.min(2,next);
     });
   }
-  return {view,follow,set,adjust,quality,graphics,weather,sky,effect,season,night};
+  return {view,follow,set,adjust,daylight:Math.max(0,Math.min(1,7-Math.abs(time.getHours()+time.getMinutes()/60-13))),quality,graphics,weather,sky,effect,season,night};
 }

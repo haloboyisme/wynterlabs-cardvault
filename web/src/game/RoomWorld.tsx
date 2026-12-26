@@ -1,3 +1,5 @@
+import {timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
+import {level,total} from "./Skills";
 import {material} from "./Finishes";
 import {faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
@@ -21,10 +23,11 @@ const storeNames:Record<string,string>={cardshelf:"Card shelf",cardstand:"Card s
 const label=(s:string)=>storeNames[s]??(s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1));
 export type Mode="Walk"|"Character"|"Build"|"Cards";
 export type Gate={current:((next:Mode|"Travel"|"Phone"|"Computer")=>void)|null};
-type Props={cardNames:Record<string,string>;renderCard:(id:string)=>React.ReactNode;openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={effects:Effects;playArcade:()=>void;cardNames:Record<string,string>;renderCard:(id:string)=>React.ReactNode;openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({effects,playArcade,cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
+  const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
   const [run,sprint]=useState(false);
   const port:Port=solo.ports?.[solo.here]??local.entry??["front",8];
   const display:Port=local.showcase??["front",5];
@@ -40,7 +43,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     const id=drawer>=0?drawer:slide.id;
     if(id<0)return;
     const from=id===slide.id?slide.amount:0,to=drawer>=0?1:0;
-    const start=performance.now(),instant=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const start=performance.now(),instant=effects.reduced||quality==="Low";
     let handle=0;
     function animate(now:number){
       const t=instant?1:Math.min(1,Math.max(0,(now-start)/240));
@@ -108,7 +111,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
   const build=mode==="Build";
   const angle=useMemo(()=>orbit(lock,bounds),[lock,bounds]);
   const focus=build?cursor:seat?.item??pos;
-  const camera=useCamera(angle.map(focus.x,focus.z),angle.span,mode==="Character"||mode==="Cards",!!lock);
+  const camera=useCamera(angle.map(focus.x,focus.z),angle.span,mode==="Character"||mode==="Cards",!!lock,effects.reduced);
   function swivel(delta:number){lockView(lock?(lock-1+delta+4)%4+1:delta>0?1:4);}
 
   const {view,follow,adjust,quality}=camera;
@@ -271,10 +274,78 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
   const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,previewRoom,view,quality,camera.season,moving?picked:-1,angle),[fixture,angle,moving,picked,view,quality,camera.season,local.surfaces,local.entry,local.showcase,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
+  const motion=useRef<Motion|null>(null),cancelClip=useRef<(()=>void)|null>(null);
+  const background=useRef<{base:Scene;clean:Scene}|null>(null);
+  const [goal,mark]=useState<Point|null>(null);
+  const [inspected,examineCard]=useState("");
+  const simple=effects.reduced||quality==="Low";
+  function abortClip(){
+    cancelClip.current?.();cancelClip.current=null;motion.current=null;background.current=null;
+  }
+  function animate(action:Action,item:Piece|undefined,finish:()=>void,reverse=false){
+    abortClip();
+    const redraw=()=>latestPaint.current(position.current.x,position.current.z,direction.current,0);
+    let contacted=false;
+    const contact=()=>{
+      if(contacted)return;
+      contacted=true;
+      if(action==="Type"||action==="Arcade"){effects.cue("keys");effects.cue("keys",.07);}
+      else if(action==="Inspect"||action==="Card"||action==="Read")effects.cue("paper");
+      else if(action==="Wardrobe")effects.cue("slide");
+      else if(action==="Door")effects.cue("door");
+      else if(action==="Switch")effects.cue("switch");
+      else effects.cue("wood");
+    };
+    if(simple||typeof ImageData==="undefined"){contact();finish();return;}
+    cancelClip.current=timeline(action,reverse,progress=>{
+      motion.current={action,item,progress};
+      if((reverse?1-progress:progress)>.45)contact();
+      redraw();
+    },()=>{abortClip();redraw();finish();});
+  }
+  function stand(){
+    if(seat)animate(seat.pose as Action,seat.item,()=>sit(null),true);
+  }
   function paint(x:number,z:number,yaw:number,phase:number){
     if(!ground||!scene||!canvas.current)return;
     scene.revealPlayer=mode==="Walk"&&!photo;
-    scene.copy(cameraGround.current??ground);
+    const base=cameraGround.current??ground,clip=motion.current;
+    const now=simple?0:performance.now(),t=clip?.progress??0;
+    const prop=clip?.item;
+    if(clip&&(clip.action==="Door"||clip.action==="Wardrobe")){
+      // Cache the room without the moving part for this camera angle.
+      if(background.current?.base!==base)background.current={base,clean:roomMesh(layout,theme,addons,false,solo,view,quality,camera.season,prop?layout.indexOf(prop):-1,angle,clip.action==="Door")};
+      scene.copy(background.current.clean);
+      if(prop){
+        scene.id=layout.indexOf(prop);
+        furniture(scene,prop,addons,local.light,local.finish,local.seed,t);
+      }else{
+        const [side]=port,door=landing(port,bounds[0]);
+        const yaw=side==="front"?0:side==="bottom"?Math.PI:side==="left"?Math.PI/2:-Math.PI/2;
+        const swing=t*1.36;
+        const dx=.485*(1-Math.cos(swing)),dz=.485*Math.sin(swing)-.05;
+        scene.at(door.x+dx*Math.cos(yaw)+dz*Math.sin(yaw),door.z-dx*Math.sin(yaw)+dz*Math.cos(yaw),yaw+swing);
+        scene.id=-3;
+        scene.box(0,1.17,0,.97,2.27,.07,parseInt((local.surfaces?.door??"#42c6b7").slice(1),16));
+        if(local.surfaces?.doorStyle==="round")scene.ball(0,1.68,.07,.34,.34,.04,0xbffafa);
+        else if(local.surfaces?.doorStyle==="slats")for(let i=0;i<6;i++)scene.box(0,1.35+i*.13,.07,.68,.06,.04,0xe58c56);
+        else scene.box(0,1.68,.065,.66,.79,.05,0xbffafa);
+        scene.ball(-.29,.99,.14,.08,.08,.08,0xffce58);
+      }
+    }else scene.copy(base);
+    if(prop&&(clip?.action==="Type"||clip?.action==="Arcade")){
+      scene.at(prop.x,prop.z,prop.turn*Math.PI/2);scene.id=layout.indexOf(prop);
+      const arcade=clip.action==="Arcade";
+      scene.box(0,(arcade?1.13:prop.kind==="laptop"?1.21:1.42)+.3*(t-.5),arcade?.49:.01,.59,.044,.02,0x89ffef);
+    }
+    if(path.current.length&&mode==="Walk"){
+      const end=path.current[path.current.length-1];
+      scene.at(end.x,end.z);scene.id=-1;
+      for(const sign of [-1,1]){
+        scene.box(.41*sign,.047,0,.038,.025,.84,0x82ffe6);
+        scene.box(0,.047,.41*sign,.84,.025,.038,0x82ffe6);
+      }
+    }
     if(mode==="Walk"&&slide.id>=0&&layout[slide.id]?.kind==="drawer"){
       const d=layout[slide.id];
       scene.id=slide.id;scene.at(d.x,d.z,d.turn*Math.PI/2);
@@ -326,15 +397,20 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       scene.center=5;scene.factor=1;scene.zoom=2.25;
       actor(scene,look,addons,5,6.65,0,0);
       scene.zoom=1;
-    }else if(seat&&mode==="Walk"){
-      const {item,pose}=seat;
+    }else if(mode==="Walk"&&(seat||prop&&clip&&["Rest","Sit","Read"].includes(clip.action))){
+      const item=seat?.item??prop!,pose=seat?.pose??clip!.action;
+      const blend=clip?t:1;
       const places=approaches(item);
       const index=places.findIndex(t=>t.x===position.current.x&&t.z===position.current.z);
       const anchor=offset(item,(item.model??item.kind)==="sofa"?Math.max(0,index):0,0);
       if(pose==="Rest")scene.mattress=size(item)[1];
-      actor(scene,look,addons,anchor.x,anchor.z,item.turn*Math.PI/2,0,pose);
-      scene.mattress=0;
-    }else actor(scene,look,addons,x,z,yaw,phase,emote,slide.amount);
+      scene.recline=blend;
+      actor(scene,look,addons,x+(anchor.x-x)*blend,z+(anchor.z-z)*blend,turnToward(yaw,item.turn*Math.PI/2,blend),0,pose,0,now,blend);
+      scene.mattress=0;scene.recline=1;
+    }else{
+      const reach=clip?Math.min(1,t*2.4):slide.amount;
+      actor(scene,look,addons,x,z,yaw,phase,clip?.action??(inspected?"Card":emote),inspected?1:reach,phase||clip||emote||mode==="Walk"?now:0);
+    }
     if(fixture?.shadow){
       const [side]=fixture.to,anchor=landing(fixture.to,bounds[0]);
       scene.at(anchor.x,anchor.z,side==="front"?0:side==="bottom"?Math.PI:side==="left"?Math.PI/2:-Math.PI/2);
@@ -379,16 +455,31 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     }
   }
   useEffect(()=>{
-    path.current=[];cancelAnimationFrame(frame.current);
+    abortClip();mark(null);path.current=[];cancelAnimationFrame(frame.current);
     if(!build&&!open(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
     paint(position.current.x,position.current.z,direction.current,0);
-    return ()=>cancelAnimationFrame(frame.current);
-  },[layout,theme,addons,local.light,local.size,local.finish,local.seed,solo.link,look,mode,cursor,seat,emote,kind,picked,turn,moving,activeId]);
+    return ()=>{abortClip();cancelAnimationFrame(frame.current);};
+  },[layout,theme,addons,local.light,local.size,local.finish,local.seed,solo.link,look,mode,cursor,seat,kind,picked,turn,moving,activeId]);
   const cameraGround=useRef(ground);
   cameraGround.current=ground;
   useEffect(()=>{
-    if(!path.current.length)paint(position.current.x,position.current.z,direction.current,0);
-  },[ground,slide,photo]);
+    if(!path.current.length&&!cancelClip.current)paint(position.current.x,position.current.z,direction.current,0);
+  },[ground,slide,photo,inspected,simple,emote]);
+  useEffect(()=>{
+    if(simple||mode!=="Walk"||photo||deviceOpen||!scene)return;
+    const timer=window.setInterval(()=>{
+      if(!document.hidden&&!path.current.length&&!cancelClip.current&&!seat)
+        latestPaint.current(position.current.x,position.current.z,direction.current,0);
+    },emote?80:130);
+    return ()=>clearInterval(timer);
+  },[scene,simple,mode,photo,deviceOpen,seat,emote]);
+  useEffect(()=>{examineCard("");},[browse,mode]);
+  const lastLevel=useRef(level(total(solo)));
+  useEffect(()=>{
+    const next=level(total(solo));
+    if(next>lastLevel.current){effects.cue("win");if(mode==="Walk"&&!seat)gesture("Cheer");}
+    lastLevel.current=next;
+  },[solo.xp]);
   useEffect(()=>{
     if(!emote)return;
     const timer=window.setTimeout(()=>gesture(""),1800);return()=>clearTimeout(timer);
@@ -417,10 +508,10 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       console.warn("Starlight interaction blocked",item.kind,item.x,item.z);
       inspect(pose==="Rest"?"Clear a space along either side of the bed.":"Clear a path to the seat in Build mode.");return;
     }
-    const finish=()=>{
+    const finish=()=>animate(pose as Action,item,()=>{
       sit({item,pose});
       if(pose!=="Rest"&&!local.seated&&["chair","stool"].includes(item.kind))void task("seat");
-    };
+    });
     if(steps.length)walk(steps,finish);else finish();
   },[approach,mode]);
   function read(){
@@ -433,13 +524,14 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
   }
   const screen=(p:Point)=>angle.map(p.x,p.z);
   function stopWalking(){
+    abortClip();mark(null);
     cancelAnimationFrame(frame.current);
     path.current=[];
     paint(position.current.x,position.current.z,direction.current,0);
   }
   useEffect(()=>{
-    if(deviceOpen||photo||busy)stopWalking();
-  },[deviceOpen,photo,busy]);
+    if(deviceOpen||photo||busy||menu||previewing)stopWalking();
+  },[deviceOpen,photo,busy,menu,previewing]);
   const [request,queueUse]=useState<{targets:Point[];face:(at:Point)=>number;use:()=>void;layout:Piece[]}|null>(null);
   function approachObject(targets:Point[],face:(at:Point)=>number,use:()=>void){
     if(moving||adding){inspect("Finish placement first.");return;}
@@ -465,14 +557,22 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     const targets=Array.from({length:radius*2+1},(_,i)=>landing([side,n+i-radius],bounds[0]));
     approachObject(targets,()=>side==="front"?Math.PI:side==="bottom"?0:side==="left"?-Math.PI/2:Math.PI/2,use);
   }
-  function openFrame(){wallUse(display,2,()=>setMode("Cards"));}
+  function openFrame(){wallUse(display,2,()=>animate("Inspect",undefined,()=>setMode("Cards")));}
   const [travelRequested,queueTravel]=useState(false);
   useEffect(()=>{
     if(travelRequested&&mode==="Walk"&&!busy){queueTravel(false);goDoor();}
   },[travelRequested,mode,busy]);
   function goDoor(){
     if(!solo.other){inspect("Complete a project to connect this door to the greenhouse.");return;}
-    wallUse(port,0,()=>void task("travel"));
+    wallUse(port,0,()=>animate("Door",undefined,()=>void task("travel")));
+  }
+  function questPlant(value:string){
+    const plants=layout.filter(p=>p.kind==="plant");
+    closeDevice();
+    approachObject(plants.flatMap(approaches),at=>{
+      const pot=plants.find(p=>Math.abs(at.x-p.x)+Math.abs(at.z-p.z)===1)!;
+      return Math.atan2(pot.x-at.x,pot.z-at.z);
+    },()=>animate("Plant",undefined,()=>void task("seed",value).then(saved=>{if(saved)openApps("Phone",true);})));
   }
   function questLamp(){
     const lamps=layout.filter(p=>p.kind==="lamp");
@@ -481,7 +581,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     approachObject(targets,at=>{
       const lamp=lamps.find(p=>Math.abs(at.x-p.x)+Math.abs(at.z-p.z)===1)!;
       return Math.atan2(lamp.x-at.x,lamp.z-at.z);
-    },()=>void task("light").then(saved=>{if(saved)openApps("Phone",true);}));
+    },()=>animate("Switch",undefined,()=>void task("light").then(saved=>{if(saved)openApps("Phone",true);})));
   }
   function interact(item:Piece,computer=false){
     const model=item.model??item.kind;
@@ -492,9 +592,15 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     approachObject(approaches(item),at=>{
       const contact=footprint.find(p=>Math.abs(p.x-at.x)+Math.abs(p.z-at.z)===1)??item;
       return Math.atan2(contact.x-at.x,contact.z-at.z);
-    },use);
+    },()=>{
+      const action=computer?"Type":model==="console"?"Arcade":model==="wardrobe"?"Wardrobe":model==="lamp"?"Switch":
+        storeNames[item.kind]||model==="case"?"Inspect":model==="plant"?"Plant":"Reach";
+      if(model==="drawer"){effects.cue("slide");use();}
+      else animate(action,item,use);
+    });
     function use(){
       if(storeNames[item.kind])viewFixture(layout.indexOf(item));
+      else if(model==="console")playArcade();
       else if(computer)openApps("Computer");
       else if(model==="case")setMode("Cards");
       else if(item.kind==="drawer")openDrawer(layout.indexOf(item));
@@ -512,18 +618,18 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     if(seat){sit(null);return;}
     viewFixture(-1);stopWalking();openDrawer(-1);
     if(!steps.length)return;
-    path.current=steps;
-    const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    let start=performance.now();
+    path.current=steps;mark(steps.at(-1)!);
+    const reduced=effects.reduced;
+    let start=performance.now(),previous=direction.current;
     function tick(now:number){
       const p=position.current,q=path.current[0];
       if(!q)return;
       const f=reduced?1:Math.min(1,Math.max(0,(now-start)/(run?105:205)));
       const dx=q.x-p.x,dz=q.z-p.z;
-      direction.current=Math.atan2(dx,dz);
+      direction.current=turnToward(previous,Math.atan2(dx,dz),Math.min(1,f*2));
       latestPaint.current(p.x+dx*f,p.z+dz*f,direction.current,Math.sin(f*Math.PI)*(run?1.45:1)*(path.current.length%2?1:-1));
-      if(f===1){position.current=q;move(q);path.current.shift();start=now;}
-      if(path.current.length)frame.current=requestAnimationFrame(tick);else arrive?.();
+      if(f===1){previous=direction.current;if(!reduced)effects.cue(["oak","rose"].includes(local.surfaces?.floor??"oak")?"wood":"step");position.current=q;move(q);path.current.shift();start=now;}
+      if(path.current.length)frame.current=requestAnimationFrame(tick);else {mark(null);arrive?.();}
     }
     frame.current=requestAnimationFrame(tick);
   }
@@ -541,6 +647,8 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       if(deviceOpen||busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(mode==="Walk"&&Object.hasOwn(dirs,dir)&&path.current.length&&!e.repeat)stopWalking();
+      if(k==="escape"&&cancelClip.current){stopWalking();return;}
+      if(k==="escape"&&inspected){examineCard("");return;}
       if(k==="escape"&&browse>=0){viewFixture(-1);return;}
       if(k==="escape"&&path.current.length){stopWalking();return;}
       if(fixture){if(k==="escape")cancelFixture();return;}
@@ -552,7 +660,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       if(k==="e"&&mode==="Walk"){
         const p=position.current;
         const near=layout.find(q=>approaches(q).some(t=>t.x===p.x&&t.z===p.z));
-        if(seat)sit(null);else if(near)interact(near);
+        if(seat)stand();else if(near)interact(near);
         return;
       }
       if(held>=0&&k==="escape"){stopPickup();return;}
@@ -614,7 +722,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       if(pressed(0)){
         const p=position.current;
         const near=layout.find(q=>approaches(q).some(t=>t.x===p.x&&t.z===p.z));
-        if(seat)sit(null);
+        if(seat)stand();
         else if(solo.link&&p.x===arrival.x&&p.z===arrival.z)goDoor();
         else if(near)interact(near);
       }else if(buttons[14]||x<-.5)step("arrowleft");
@@ -734,7 +842,6 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
   },[mode]);
   type Option=[string,()=>void,boolean?];
   const [detail,inspect]=useState("");
-  const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
   const popup=useRef<HTMLDivElement>(null);
   const hold=useRef(0),origin=useRef([0,0]),consumed=useRef(false);
   function stopHold(){window.clearTimeout(hold.current);}
@@ -777,7 +884,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     }else if(id===-2||mode==="Character"){
       title="Your character";
       const self:Option[]=[["Open phone",()=>openApps("Phone")],["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
-      if(seat)self.unshift(["Stand up",()=>sit(null)]);
+      if(seat)self.unshift(["Stand up",stand]);
       options.push(branch("Actions",self));
     }else if(layout[id]){
       const item=layout[id];
@@ -787,6 +894,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       const pose=model.endsWith("bed")?"Rest":["chair","stool","sofa"].includes(model)?"Sit":"";
       const info:Record<string,string>={...storeNames,computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+size(item).join(" × ")+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
+      if(model==="console")use.unshift(["Play Cosmic Pairs",()=>interact(item)]);
       if(storeNames[item.kind])use.unshift(["Browse display",()=>interact(item)]);
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>interact(item)]);
       if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
@@ -835,12 +943,15 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     .filter(k=>k!=="drawer"&&label(k).toLowerCase().includes(search.toLowerCase())&&((stored[k]?.length??0)||(design.pocket?.[k]??0)))
     .sort((a,b)=>(reverse?-1:1)*a.localeCompare(b));
   return <>
+    {mode==="Walk"&&goal&&<button className="route-stop" onClick={stopWalking}>Walking to {goal.x+1}, {goal.z+1} · Cancel</button>}
     {mode==="Walk"&&fixtureItem&&<fieldset className="drawer-panel">
       <legend>{fixtureItem.caption||label(fixtureItem.kind)}</legend>
       {!!fixtureItem.products?.length&&<ol>{fixtureItem.products.map((name,i)=><li key={i}>{name||"Unlabeled"}</li>)}</ol>}
-      {fixtureItem.display?.length?<div className="store-art">{fixtureItem.display.map(id=><figure key={id}>{renderCard(id)}<figcaption>{cardNames[id]}</figcaption></figure>)}</div>:
+      {fixtureItem.display?.length?<div className="store-art">{fixtureItem.display.map(id=><figure key={id}><button aria-label={"Inspect "+cardNames[id]} onClick={()=>animate("Card",fixtureItem,()=>examineCard(id))}>{renderCard(id)}</button><figcaption>{cardNames[id]}</figcaption></figure>)}</div>:
        <p>{["boxcase","deckrack"].includes(fixtureItem.kind)?"Decorative sealed product models · No inventory or trade value.":"Select this fixture in Build to add cards."}</p>}
-      <button onClick={()=>viewFixture(-1)}>Close display</button>
+      {inspected&&<div className="card-detail" key={inspected}>{renderCard(inspected)}<strong>{cardNames[inspected]}</strong>
+        <button onClick={()=>examineCard("")}>Put card back</button></div>}
+      <button onClick={()=>{stopWalking();viewFixture(-1);}}>Close display</button>
     </fieldset>}
     {mode==="Walk"&&layout[drawer]?.kind==="drawer"&&<fieldset className="drawer-panel" disabled={busy}>
       <legend>Drawer · {contents(layout[drawer])}</legend>
@@ -851,7 +962,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
         {!!design.pocket?.[k]&&<button onClick={()=>task("deposit",drawer+":"+k)}>Store · {design.pocket[k]}</button>}
         {!!stored[k]?.length&&<button onClick={()=>task("retrieve",drawer+":"+k)}>Retrieve · {stored[k].length}</button>}
       </div>)}
-      <button onClick={()=>openDrawer(-1)}>Close drawer</button>
+      <button onClick={()=>{effects.cue("slide");openDrawer(-1);}}>Close drawer</button>
     </fieldset>}
     {menu&&createPortal(<div className="room-actions" ref={popup} role="menu" aria-label={menu.title}
       onContextMenu={e=>e.preventDefault()}
@@ -880,7 +991,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
     </dialog>}
     <div className="play-screen">
     {!photo&&!moving&&!fixture&&dock}
-    <div className={"world-view "+(local.surfaces?.brightness||local.surfaces?.saturation?"lit-custom ":"")+quality+(camera.night?" night":" day")+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor,"--glow":local.surfaces?.glow??"#ffe185","--lum":(+(local.surfaces?.brightness??100))/100,"--sat":(+(local.surfaces?.saturation??100))/100} as React.CSSProperties}
+    <div className={"world-view "+(local.surfaces?.brightness||local.surfaces?.saturation?"lit-custom ":"")+quality+(camera.night?" night":" day")+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--dusk":(1-camera.daylight)*(local.light?.07:.19),"--scale":factor,"--glow":local.surfaces?.glow??"#ffe185","--lum":(+(local.surfaces?.brightness??100))/100,"--sat":(+(local.surfaces?.saturation??100))/100} as React.CSSProperties}
       onContextMenu={e=>{
         e.preventDefault();if(moving||held>=0&&touchHold.current)return;stopPickup();stopHold();drag.current=-1;
         if(!consumed.current||!menu)actions(e.clientX,e.clientY,e.target as Element);
@@ -1030,7 +1141,7 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
 
       {!photo&&quality!=="Low"&&mode!=="Character"&&local.light&&layout.map((item,i)=>item.kind==="lamp"&&
         <i className="lamp-glow" key={i} aria-hidden="true" style={{left:(480+(screen(item).x-left-5)*80*factor)/9.6+"%",top:(277+((screen(item).z-top)*.53-1.28)*80)*factor/6.4+"%",width:factor*17+"%"}}/>)}
-      {!photo&&quality!=="Low"&&camera.effect!=="Clear"&&<div className="atmosphere" aria-hidden="true">
+      {!photo&&!simple&&camera.effect!=="Clear"&&<div className="atmosphere" aria-hidden="true">
         {Array.from({length:quality==="High"?38:14},(_,i)=><i key={i} style={{left:(i*37%101)+"%",animationDelay:-(i*.43)+"s",animationDuration:camera.effect==="Rain"?"1.2s":4+i%4+"s"}}>{camera.effect==="Rain"?"╱":camera.effect==="Snow"?"❄":camera.effect==="Leaves"?"❧":"✧"}</i>)}
       </div>}
       <canvas className="scene-front" ref={foreground} width={width} height={layerHeight} aria-hidden="true"/>
@@ -1068,8 +1179,9 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
       <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={()=>drop()}>Place</button><button onClick={cancelMove}>Cancel move</button>
     </div>}
     {mode==="Walk"&&!seat&&drawer<0&&layout.map((p,i)=>p.kind==="drawer"&&<button key={i} onClick={()=>interact(p)}>Open drawer · {p.x+1}, {p.z+1}</button>)}
+    {mode==="Walk"&&!seat&&layout.some(p=>p.kind==="console")&&<button onClick={()=>interact(layout.find(p=>p.kind==="console")!)}>Play at arcade cabinet</button>}
     {mode==="Walk"&&!seat&&layout.some(p=>(p.model??p.kind).endsWith("bed"))&&<button className="rest-action" onClick={()=>interact(layout.find(p=>(p.model??p.kind).endsWith("bed")&&!p.compact&&seatPath(layout,pos,p,bounds))??layout.find(p=>(p.model??p.kind).endsWith("bed"))!)}>Rest in bed</button>}
-    {seat&&<button onClick={()=>sit(null)}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
+    {seat&&<button onClick={stand}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
     {detail&&<div className="item-info" role="status">{detail} <button onClick={()=>inspect("")}>Close</button></div>}
     <div className="room-quick">
       {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
@@ -1085,10 +1197,10 @@ export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,
           {!build&&<button aria-pressed={run} onClick={()=>sprint(!run)}>Run</button>}
         </>}
         {!build&&<button onClick={()=>posePhoto(true)}>Photo mode</button>}
-        {!build&&mode!=="Character"&&<button onClick={()=>{sit(null);gesture("Wave");}}>Wave</button>}
+        {!build&&mode!=="Character"&&["Wave","Cheer"].map(name=><button key={name} onClick={()=>{stopWalking();sit(null);gesture(name);}}>{name}</button>)}
       </>}
     </div>
-    {questPanel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/>,questPanel)}
+    {questPanel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/>,questPanel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>

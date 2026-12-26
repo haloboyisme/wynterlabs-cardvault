@@ -23,7 +23,15 @@ Place multiple store fixtures within the 32-piece room budget. Shelves hold six 
 
 **Phase 5.1 · First release in 2.7.47.** Room clicks and object menus now route to usable tiles. Door travel and the phone quest lamp use walking too. Drawer reach and slide are the first paired animation. Display management shortcuts and computer lighting remain remote. Check every remaining shortcut, including greenhouse planting, before calling all interactions complete.
 
-**Phase 5.2–5.5 · Next.** Share animation timing across objects, then add wardrobe doors, switches, typing, door transitions and inspection poses. Test interrupted actions and reduced motion. Finish device polish and environmental effects before expanding the world. See [interaction checks](#walk-to-use-an-object).
+**Phase 5.2 · Shared motion, 2.7.49.** Timed poses, turns, idle gestures and cancellation. Low detail and reduced motion skip interaction clips.
+
+**Phase 5.3 · Furniture, 2.7.49.** Sit and recline, open wardrobes and doors, switch lights, inspect cards and approach greenhouse planters before planting.
+
+**Phase 5.4 · Devices, 2.7.49.** Inventory on both devices, computer typing and a Games-only arcade cabinet. Try Build → Arcade lounge layout → Save layout → Exit Build → Play at arcade cabinet.
+
+**Phase 5.5 · Atmosphere, 2.7.49.** Local daylight shading and optional contact sounds. Open Phone → Settings to adjust volume or reduce motion. Sound starts muted.
+
+**Remaining checks.** Repeat [interaction checks](#walk-to-use-an-object) on touch and controller hardware. Check timing and sound on low-power devices before widening the world.
 
 ## Phase 3 priority — furniture scale and visual redesign
 

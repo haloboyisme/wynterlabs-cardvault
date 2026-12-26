@@ -5,7 +5,7 @@ import {type Solo,type TaskFn} from "./solo";
 import type {Piece} from "./world";
 
 export const prints:Record<string,string>={moon:"☾ Moon hare",sun:"☀ Solar flare",leaf:"♣ Fern spirit",ice:"◆ Frost gem",rain:"☁ Cloud skater"};
-export function Projects({solo:s,lamp,task,layout,filled,read,travel,build}:{solo:Solo;lamp:()=>void;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
+export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build}:{solo:Solo;plant:(k:string)=>void;lamp:()=>void;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
   const r=s.room,nook=r.project==="nook";
   const {steps,next,count,missing,done}=objective(r,layout,filled);
   const [hidden,hide]=useState(false);
@@ -81,7 +81,7 @@ export function Projects({solo:s,lamp,task,layout,filled,read,travel,build}:{sol
     {r.size<3?<Expansion solo={s} task={task} layout={layout}/>:<p>★ Largest available floor · 40 × 40</p>}
     {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}
-    {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>task("seed",k)}>Plant {k}</button>)}</div>}
+    {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>plant(k)}>Plant {k}</button>)}</div>}
     <details><summary>Discovery journal · {s.journal.length}</summary>{s.journal.map(j=>{
       const [place,k]=j.split("/");
       return <p key={j}>★ {journalNames[place]} · {titles[k]}</p>;

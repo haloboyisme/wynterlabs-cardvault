@@ -34,6 +34,7 @@ export class Scene{
   id=-1;
   origin:V=[0,0,0];
   mattress=0;
+  recline=1;
   factor=1;center=5;front=0;
   co=1;si=0;zoom=1;
   at(x:number,z:number,yaw=0){
@@ -43,7 +44,11 @@ export class Scene{
     x*=this.zoom;y*=this.zoom;z*=this.zoom;
     if(this.mattress){
       const scale=this.mattress===2?.8:1;
-      [x,y,z]=[x*scale,.68+.44*scale+z*scale,this.mattress===2?1.46-y*scale:1.96-y];
+      const t=this.recline,a=t*Math.PI/2,k=1+(scale-1)*t;
+      // Rotate around the hips while settling onto the mattress.
+      const dy=(y-.83)*k;
+      [x,y,z]=[x*k,.83+(.68+.44*scale-.83)*t+Math.cos(a)*dy+Math.sin(a)*z*k,
+        ((this.mattress===2?1.46:1.96)-.83*scale)*t-Math.sin(a)*dy+Math.cos(a)*z*k];
     }
     let X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
     if(this.orbit.lock){

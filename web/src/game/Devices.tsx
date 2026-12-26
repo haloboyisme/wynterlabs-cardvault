@@ -1,8 +1,10 @@
+import type {Effects} from "./motion";
 import {Skills} from "./Skills";
 import type {Solo,TaskFn} from "./solo";
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 
 const icons={
+  Inventory:"M4 7h16v14H4zM8 7V3h8v4M4 12h16m-10 3h4",
   Phone:"M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM10 5h4m-3 14h2",
   Computer:"M3 4h18v13H3zM12 17v4m-5 0h10",
   Achievements:"M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z",
@@ -81,13 +83,14 @@ function Settings({roomName,resetRoom}:{roomName:string;resetRoom:()=>void}){
   </section>;
 }
 
-type Props={solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
+type Props={effects:Effects;arcade:boolean;inventory:ReactNode;solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
   journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
-export function Devices({solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
-  const [app,launch]=useState<App|null>(startQuests&&device==="Phone"?"Quests":null);
+export function Devices({effects,arcade,inventory,solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+  const [app,launch]=useState<App|null>(arcade?"Games":startQuests&&device==="Phone"?"Quests":null);
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
   const pc=device==="Computer";
-  const apps:App[]=["Skills","Achievements","Games","Journal","Travel","Display"];
+  const label=arcade?"Arcade":device;
+  const apps:App[]=["Inventory","Skills","Achievements","Games","Journal","Travel","Display"];
   if(pc)apps.push("Lighting","Activity");else {apps.unshift("Quests");apps.push("Settings");}
   useLayoutEffect(()=>{
     const el=dialog.current!;
@@ -95,9 +98,9 @@ export function Devices({solo,task,achievements,display,roomName,resetRoom,scene
     return ()=>el.close?.();
   },[]);
   useLayoutEffect(()=>{title.current?.focus();dialog.current?.scrollTo?.(0,0);},[app]);
-  return <dialog className={"orbit-os shop-panel "+(pc?"desktop":"handset")} aria-label={device}
+  return <dialog className={"orbit-os shop-panel "+(pc?"desktop":"handset")} aria-label={label}
     ref={dialog} open={!HTMLDialogElement.prototype.showModal} onCancel={e=>{e.preventDefault();close();}}>
-    <header><Icon name={device}/><strong>STARLIGHT / {device}</strong><button aria-label={"Close "+device} onClick={close}>×</button></header>
+    <header><Icon name={arcade?"Games":device}/><strong>STARLIGHT / {label}</strong><button aria-label={"Close "+label} onClick={close}>×</button></header>
     <h2 ref={title} tabIndex={-1}>{app??"My apps"}</h2>
     {!app&&<><small>Room rank {rank} · {pc?"Desktop edition":"Pocket edition"}</small>
       <div className="app-grid">{apps.map(name=><button key={name} onClick={()=>{
@@ -106,15 +109,18 @@ export function Devices({solo,task,achievements,display,roomName,resetRoom,scene
       }}><Icon name={name}/>{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
     {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/></fieldset>{scene}</>}
+    {app==="Inventory"&&inventory}
     {app==="Skills"&&<Skills solo={solo}/>}
     {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}
     {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
       <p>World map · Coming later</p></section>}
     {app==="Display"&&<fieldset disabled={busy}>{display}</fieldset>}
-    {!pc&&app==="Settings"&&<fieldset disabled={busy}><Settings roomName={roomName} resetRoom={resetRoom}/></fieldset>}
+    {!pc&&app==="Settings"&&<fieldset disabled={busy}><label><input type="checkbox" checked={effects.reduced} disabled={effects.system} onChange={e=>effects.motion(e.target.checked)}/> Reduce motion</label>
+      <label>Sound effects · {effects.volume}%<input type="range" min="0" max="100" value={effects.volume} onChange={e=>effects.volumeTo(+e.target.value)}/></label>
+      <Settings roomName={roomName} resetRoom={resetRoom}/></fieldset>}
     {app==="Lighting"&&lighting}
     {app==="Activity"&&activity}
-    {app&&<footer><button onClick={()=>launch(null)}>← All apps</button><small role="status">{busy?"Saving…":notice}</small></footer>}
+    {app&&<footer>{!arcade&&<button onClick={()=>launch(null)}>← All apps</button>}<small role="status">{busy?"Saving…":notice}</small></footer>}
   </dialog>;
 }

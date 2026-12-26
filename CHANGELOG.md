@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.49 — Living rooms
+
+- Walk up to a planter, arcade cabinet or display. Inspect individual cards, play Cosmic Pairs and cancel a walk before arrival.
+- Watch your avatar sit, recline, type and use furniture. Phone settings offer reduced motion and optional sound effects, muted by default.
+- View pocket counts on both devices. Quests stay on the phone. The arcade cabinet opens only Games.
+
 ## 2.7.48 — Skills and card stores
 
 - Earn shared player XP and track six skills on either device, up to level 99. Use Phone → Quests for the next room goal. Existing floors stay unlocked.

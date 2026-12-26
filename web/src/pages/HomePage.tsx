@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.49", "Make yourself at home", "Inspect a displayed card, play at an arcade cabinet or check Inventory. Adjust motion and sound in Phone settings."],
   ["V2.7.48", "Build your card store", "Add shelves, stands and sealed product displays. Open Skills to see your player level and Quests for room upgrades."],
   ["V2.7.47", "Walk to interact", "Walk up to use furniture, open Quests on your phone and check Achievements on either device. Try the new Arcade lounge in Build."],
   ["V2.7.46", "Card displays", "Tap a display to open it. Tap the selected spot again or use Close display to return to Walk."],

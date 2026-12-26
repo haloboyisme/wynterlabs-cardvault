@@ -1,3 +1,4 @@
+import {useRoomEffects} from "../game/motion";
 import {guestSkills,total,level} from "../game/Skills";
 import {Devices,Dock,hasInternet,type Device} from "../game/Devices";
 import {Finishes,type FinishSet} from "../game/Finishes";
@@ -30,6 +31,8 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 }
 
 function Shop({demo}:{demo:boolean}){
+  const effects=useRoomEffects();
+  const [arcade,playArcade]=useState(false);
   const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:{...initial(),xp:{cards:25}},avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
   const [art,setArt]=useState<Art>({});
@@ -48,7 +51,7 @@ function Shop({demo}:{demo:boolean}){
     startApp(quests);openDevice(d);
   }
   const [questPanel,showQuests]=useState<HTMLDivElement|null>(null);
-  const closeDevice=()=>openDevice(null);
+  const closeDevice=()=>{openDevice(null);playArcade(false);};
   function switchMode(next:Mode|"Travel"|Device){
     closeDevice();focusRoom(false);gate.current?.(next);
   }
@@ -130,6 +133,7 @@ function Shop({demo}:{demo:boolean}){
       if(!demo)decorate(next,addons);
       latest.current=next;
       setRoom(next);
+      if(["place","dress","build"].includes(change.action))effects.cue("paper");
       if(change.action==="surfaces"){previewDesign(null);if(corner&&mode==="Cards")tab("Walk");}
       if(change.action==="reset"){
         closeDevice();previewDesign(null);focusRoom(false);lockView(0);filter("");remount(n=>n+1);tab("Build");
@@ -154,9 +158,16 @@ function Shop({demo}:{demo:boolean}){
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
         </div>;
   const style=room.theme===4?"arcade":"gallery";
-  return <section className={"fox-shop night-house studio33 "+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
+  return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {!device&&moments.scene}
-    {device&&<Devices solo={solo} task={task} achievements={<section className="room-awards">
+    {(device||arcade)&&<Devices effects={effects} arcade={arcade} inventory={<section>
+      <h3>In your pocket</h3>
+      {Object.entries(room.pocket??{}).some(([,n])=>n>0)?
+        Object.entries(room.pocket??{}).filter(([,n])=>n>0).map(([kind,n])=><p key={kind}>{kind} × {n}</p>):
+        <p>Pocket an item in Build to store it here.</p>}
+      <h3>{solo.here==="shop"?"Home shop":"Greenhouse"}</h3>
+      <p>{room.layout.length} furnishings · {filled}/{size} wall cards</p>
+    </section>} solo={solo} task={task} achievements={<section className="room-awards">
       {[
         ["Moon reader",local.done.includes("nook")||solo.other?.room.done.includes("nook")],
         ["Gallery curator",local.done.includes("gallery")||solo.other?.room.done.includes("gallery")],
@@ -169,7 +180,7 @@ function Shop({demo}:{demo:boolean}){
       </select></label>
       {filled===size&&size<12&&<button onClick={()=>edit({action:"upgrade"})}>Expand shelf</button>}
       {room.slots[slot]&&<small>Choosing a card replaces this spot. Both cards stay in your collection.</small>}
-      {cardPicker}</>} startQuests={startQuests} device={device} close={closeDevice} quests={showQuests} walk={mode==="Walk"} go={switchMode}
+      {cardPicker}</>} startQuests={startQuests} device={device??"Phone"} close={closeDevice} quests={showQuests} walk={mode==="Walk"} go={switchMode}
       rank={local.rank} notice={notice} busy={busy} destination={solo.other?(solo.here==="shop"?"greenhouse":"card shop"):""}
       scene={moments.scene} journal={moments.journal(solo,size)}
       lighting={<fieldset disabled={busy||!!draft}>
@@ -208,13 +219,13 @@ function Shop({demo}:{demo:boolean}){
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name==="Cards"&&mode==="Cards"?"Walk":name)}>{name}</button>)}</div>
-        <World cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
-          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+        <World effects={effects} playArcade={()=>playArcade(true)} cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device||arcade} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
 
           <div className={"shop-shelves"+(size>6?" double":"")}>
-            {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy||mode==="Build"} aria-pressed={slot===n} aria-expanded={mode==="Cards"&&slot===n}
+            {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n+":"+id} disabled={busy||mode==="Build"} aria-pressed={slot===n} aria-expanded={mode==="Cards"&&slot===n}
               aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{
                 if(mode==="Cards"&&slot===n){switchMode("Walk");return;}
                 select(n);filter("");say("");gate.current?.("Cards");

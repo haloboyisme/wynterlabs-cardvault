@@ -12,19 +12,19 @@ const palette:Record<string,number>={
 };
 const dark=0x35243f,gold=0xffbe52,white=0xfff0cf,wood=0x8b4551,oak=0xe58c56,teal=0x42c6b7;
 const tint=(key:string,addons:Addons)=>addons[key]?parseInt(addons[key].tint.slice(1),16):palette[key];
-export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0){
+export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0,time=0,blend=1){
   const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
   m.at(x,z,yaw);m.id=-2;
   if(!pose)o(0,.022,0,.48,.016,.36,0x8a5266);
   const seated=["Sit","Read"].includes(pose);
-  const h=seated ? .23 : .05*Math.abs(phase),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
+  const h=seated ? .23*blend : .055*Math.abs(phase)+(time?.018*Math.sin(time*.0028):0),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
   for(const j of [-1,1]){
     const step=j*phase;
-    if(seated){
-      b(j*.16,.81,.26,.27,.27,.59,pants);
-      o(j*.16,.62,.51,.135,.25,.13,pants);
-      o(j*.16,.39,.59,.16,.14,.22,shoe);
+    if(seated&&blend>.05){
+      b(j*.16,.54+.27*blend,.26*blend,.27,.27+.24*(1-blend),.3+.29*blend,pants);
+      o(j*.16,.33+.29*blend,.51*blend,.135,.25,.13,pants);
+      o(j*.16,.15+.24*blend,.07+.52*blend,.16,.14,.22,shoe);
     }else{
     const lift=Math.max(0,step)*.13;
     b(j*.158,.37+lift,step*.135,.288,.54,.31,look.legs==="shorts"?skin:pants);
@@ -34,12 +34,25 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
     b(j*.165,.211+lift,.242+step*.21,.22,.048,.108,white);
     b(j*.165,.053+lift,.07+step*.21,.323,.082,.46,white);
     }
-    if(reach&&j===1){
+    if(pose==="Type"||pose==="Arcade"||pose==="Card"||pose==="Inspect"){
+      const holding=pose==="Card"||pose==="Inspect",lift=holding?.31*reach:.052*Math.sin(time*.039+j*1.57);
+      for(const t of [.2,.45,.68,.91,1.1]){
+        o(j*(.39-.19*t*reach),.99-.36*(1-reach)*t+lift*t-.11*Math.sin(t*Math.PI),.52*t*reach,.12,.125,.12,t>1?skin:coat);
+      }
+      if(holding&&j===1&&reach>.35){
+        b(0,.99+lift,.61*reach,.34,.47,.037,gold);
+        b(0,.99+lift,.63*reach,.29,.42,.025,0x653acf);
+        o(0,.99+lift,.65*reach,.09,.1,.02,teal);
+      }
+    }else if(pose==="Cheer"){
+      o(j*.46,1.12+h,0,.15,.23,.14,coat);
+      o(j*.6,1.36+h+.08*Math.sin(time*.018),0,.13,.15,.14,skin);
+    }else if(reach&&j===1){
       const a=reach*Math.PI/2;
       for(const t of [.09,.21,.33,.45])o(.38-.2*t*reach,1.04-t*Math.cos(a)-.14*reach,t*Math.sin(a),.122,.122,.122,t>.4?skin:coat);
     }else if(pose==="Wave"&&j===1){
       o(.53,1.06,0,.23,.13,.14,coat);
-      o(.73,1.32,0,.115,.17,.11,skin);
+      o(.73+.11*Math.sin(time*.018),1.32,0,.115,.17,.11,skin);
     }else{
     b(j*.406,.87+h,-step*.17,.235,look.top==="tee"?.27:.414,.316,coat);
     b(j*.406,.732+h,-step*.17,.249,.071,.333,white);
@@ -75,7 +88,7 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   }
   for(const j of [-1,1]){
     o(.468*j,1.47+h,.02,.091,.116,.09,skin);
-    if(pose==="Rest"||pose==="Cheer")b(.19*j,1.52+h,.45,.16,.034,.04,dark);
+    if(pose==="Rest"||pose==="Cheer"||time>0&&time%4100<135)b(.19*j,1.52+h,.45,.16,.034,.04,dark);
     else{
     o(.169*j,1.57+h,.443,.148,.187,.069,dark);
     o(.169*j,1.565+h,.458,.128,.155,.069,0xfff9ec);
@@ -103,7 +116,7 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   }
 }
 
-export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,seed:string){
+export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,seed:string,opening=0){
   const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
   const custom=a[p.kind],kind=custom?.model??p.kind;
   const dyed=p.tint?parseInt(p.tint.slice(1),16):undefined;
@@ -178,9 +191,15 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
     if(p.tint)for(const x of [-.44,.44])b(x,.58,.487,.045,.94,.04,gold);
   }else if(kind==="wardrobe"){
     b(.5,1.15,0,1.98,2.3,.89,dark);
-    for(const i of [0,1]){
-      b(i,1.15,.44,.9,2.1,.08,wood);b(i,1.4,.49,.71,1.36,.04,0x91cde2);
-      o(.36+i*.28,1,.55,.063,.063,.06,gold);
+    if(opening){
+      b(.5,1.19,.452,1.83,1.99,.012,0x251832);
+      b(.5,1.94,.47,1.7,.04,.04,gold);
+      for(const i of [0,1,2,3])b(-.1+i*.4,1.36,.474,.33,1,.05,[teal,gold,0xe974b0,0x8875eb][i]);
+    }
+    for(const side of [0,1]){
+      const i=side+(side?1:-1)*opening*.43;
+      b(i,1.15,.46,.9,2.1,.08,wood);b(i,1.4,.49,.71,1.36,.04,0x91cde2);
+      o(i+(side?-.36:.36),1,.55,.063,.063,.06,gold);
     }
     b(.5,2.34,0,2,.12,.97,oak);
     for(const x of [-.22,.22,.78,1.22])for(const z of [-.22,.22])
@@ -278,7 +297,7 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
   }
 }
 
-export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial(),camera?:{x:number;z:number;scale?:number},quality="Medium",season="",omit=-1,angle=orbit(0,sizes[solo.room.size-1])){
+export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean,solo=initial(),camera?:{x:number;z:number;scale?:number},quality="Medium",season="",omit=-1,angle=orbit(0,sizes[solo.room.size-1]),openDoor=false){
   const m=new Scene(),b=m.box.bind(m),o=m.ball.bind(m);
   const local=solo.room,[cols,rows]=sizes[local.size-1];
   m.orbit=angle;
@@ -456,11 +475,13 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     b(0,2.48,-.16,1.33,.12,.27,gold);
     for(const j of [-1,1])b(.55*j,1.22,-.08,.08,2.44,.24,oak);
     b(0,1.22,-.16,1.12,2.44,.18,dark);
+    if(!openDoor){
     b(0,1.17,-.05,.97,2.27,.07,color("door",teal));
     if(surfaces?.doorStyle==="round")o(0,1.68,.02,.34,.34,.04,0xbffafa);
     else if(surfaces?.doorStyle==="slats")for(let i=0;i<6;i++)b(0,1.35+i*.13,.02,.68,.06,.04,oak);
     else b(0,1.68,.015,.66,.79,.05,0xbffafa);
     o(-.29,.99,.09,.08,.08,.08,gold);
+    }
     if(solo.link==="stairs")for(let i=0;i<4;i++)b(0,.1+i*.18,.49-i*.135,1,.18,.16,oak);
   }
   layout.forEach((p,id)=>{if(id===omit)return;m.id=id;furniture(m,p,addons,local.light,local.finish,local.seed);});

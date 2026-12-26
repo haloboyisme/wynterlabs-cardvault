@@ -342,3 +342,14 @@
 .store-art img,.store-art .sample-art{width:100%;aspect-ratio:5/7;object-fit:contain;display:grid;place-items:center;border-radius:.45rem;background:linear-gradient(145deg,#428898,#572478);font-size:2rem}
 .store-art figcaption{font-size:.82rem}
 .world-view .store-card .sample-art{font-size:clamp(.5rem,1.5vw,1rem)}
+
+.world-view:not(.clean-shot)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#362981,#100949);opacity:var(--dusk,0);transition:opacity .55s}
+.fox-shop .route-stop{border-color:#62ffef;color:#a8fff3;background:#172443}
+.store-art button{width:100%;padding:.25rem}
+.card-detail{display:grid;justify-items:center;gap:.55rem;padding:1rem;background:#161633;border:1px solid #786faa;border-radius:1rem}
+.card-detail img,.card-detail .sample-art{display:grid;place-items:center;width:min(48vw,220px);aspect-ratio:5/7;object-fit:contain;font-size:4rem}
+.card-detail,.shop-shelves button[data-spot=filled]{animation:place-art .25s ease-out}
+@keyframes place-art{from{opacity:.5;transform:translateY(-6px) scale(.95)}}
+.orbit-os footer{position:sticky;bottom:0;background:#16132f;padding:.6rem;z-index:2;flex-wrap:wrap}
+.orbit-os label:has(input[type=range]){display:grid;gap:.4rem;margin-block:1rem}
+.still-room *,.still-room *::before,.still-room *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

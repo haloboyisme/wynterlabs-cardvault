@@ -120,7 +120,7 @@ it("earns a room through the sample gallery and returns home",async()=>{
   fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"right"}});
   click(/^Save position$/);click(/^Exit Build$/);click(/^Phone · Quests$/);click(/Visit greenhouse/);
   expect(await screen.findByText("Starlight Greenhouse",{}, {timeout:4000})).toBeVisible();click(/^Phone · Quests$/);
-  click(/Plant iris/);click(/Return home/);
+  click(/Plant iris/);await screen.findByRole("button",{name:/Return home/},{timeout:4000});click(/Return home/);
   await screen.findByText("Starlight Card Shop",{}, {timeout:4000});click(/^Phone · Quests$/);
   expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
   }finally{media.mockRestore();}
@@ -634,7 +634,7 @@ it("opens both the wall frame and freestanding case and closes on the room",asyn
       expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
     }
   }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
-});
+},10000);
 
 import {nearestRoute} from "../game/world";
 import {projectWall} from "../game/WallMove";
@@ -754,4 +754,34 @@ it("offers games and a separate skills app on the phone",()=>{
   expect(screen.getByLabelText("Cards level progress")).toBeVisible();
   click("← All apps");click("Games");click("Play for XP");
   expect(screen.getByText(/XP round · Match/)).toBeVisible();
+});
+
+import {timeline,turnToward} from "../game/motion";
+it("cancels delayed interactions and finishes reverse poses once",()=>{
+  vi.useFakeTimers();
+  try{
+    const draw=vi.fn(),finish=vi.fn();
+    const abort=timeline("Door",false,draw,finish);
+    vi.advanceTimersByTime(150);abort();vi.advanceTimersByTime(600);
+    expect(draw).toHaveBeenCalled();expect(finish).not.toHaveBeenCalled();
+    timeline("Rest",true,draw,finish);vi.advanceTimersByTime(900);
+    expect(draw).toHaveBeenLastCalledWith(0);expect(finish).toHaveBeenCalledTimes(1);
+    expect(turnToward(3,-3,.5)).toBeCloseTo(Math.PI);
+  }finally{vi.useRealTimers();}
+});
+it("shows pocket contents, honors system motion settings and isolates the cabinet",async()=>{
+  cleanup();
+  const media=vi.spyOn(window,"matchMedia").mockReturnValue({matches:true} as MediaQueryList);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    click("Phone");click("Inventory");expect(screen.getByText("In your pocket")).toBeVisible();
+    click("← All apps");click("Settings");
+    expect(screen.getByLabelText("Reduce motion")).toBeDisabled();
+    expect(screen.getByLabelText(/Sound effects/)).toHaveValue("0");
+    click("Close Phone");click("Build");click("Arcade lounge layout");click("Save layout");click("Exit Build");
+    click("Play at arcade cabinet");
+    expect(await screen.findByRole("dialog",{name:"Arcade"})).toBeVisible();
+    expect(screen.queryByText("← All apps")).toBeNull();click("Close Arcade");
+  }finally{media.mockRestore();}
 });
