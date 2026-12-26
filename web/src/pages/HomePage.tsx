@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.41", "Room reset and displays", "Manage cards inside Display. Tap windows and doors in Build. Phone Settings can pack your room after confirmation."],
   ["V2.7.40", "Home internet", "Place a computer or laptop in Build. In Walk, right-click or hold it to open desktop apps."],
   ["V2.7.39", "Pocket arcade", "Start in Walk and open your phone or computer for quests, Cosmic Pairs and more."],
   ["V2.7.38", "Quick pickup", "Hold furniture, windows or linked doors for three seconds in Build. Preview and save wall moves."],
@@ -136,7 +137,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.40</summary>
+        <summary>What’s new · V2.7.41</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

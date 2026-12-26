@@ -189,7 +189,7 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "project", "sample",
+    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "project", "sample",
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
@@ -204,8 +204,10 @@ class RoomEdit(BaseModel):
 def room_view(data, owned):
     saved = data.get("room", {})
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
-    return dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
+    room = dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
                 theme=saved.get("theme", 0 if saved else 4), events=saved.get("events", []))
+    anchor_links(room)
+    return room
 
 
 def validate_surfaces(values, before, size):
@@ -260,16 +262,25 @@ def apply_room(data, owned, edit):
     if edit.revision != data["revision"]:
         raise AppError(409, "stale", "Your room changed. Reload to see it.")
     room = room_view(data, owned)
-    anchor_links(room)
     slots = room["slots"]
     event = {"at": datetime.now(UTC).isoformat(), "action": edit.action,
              "revision": edit.revision + 1}
-    if edit.action in ("dress", "build"):
+    if edit.action in ("dress", "build", "reset"):
+        if edit.action == "reset":
+            if edit.value != room["solo"]["here"]:
+                raise AppError(409, "changed", "Confirm the current room before resetting.")
+            flags = room["solo"]["room"]
+            event.update(location=edit.value, previous_surfaces=flags.get("surfaces", {}))
+            bare = {"manual": "yes", "rug": "off"}
+            if flags.get("surfaces") != bare:
+                flags["packedSurfaces"] = flags.get("surfaces", {})
+            flags["surfaces"] = bare
+            edit = edit.model_copy(update={"layout": []})
         before = room["layout"]
-        if edit.action == "build":
+        if edit.action != "dress":
             event["previous_pocket"] = room["pocket"]
         customize(room, edit, event)
-        if edit.action == "build":
+        if edit.action != "dress":
             identities(room, before, event)
             flags = room["solo"]["room"]
             if not any(p["kind"] == "lamp" for p in room["layout"]):
@@ -312,7 +323,7 @@ def apply_room(data, owned, edit):
         slots[edit.slot] = key
     else:
         command(room, edit, event)
-    if edit.action in ("link", "relocate", "expand", "build", "travel"):
+    if edit.action in ("link", "relocate", "expand", "build", "reset", "travel"):
         check_passage(room)
     room["events"] = [event, *room["events"][:49]]
     room.pop("revision")

@@ -112,7 +112,10 @@ it("earns a room through the sample gallery and returns home",()=>{
   click(/Expand floor/);
   click(/Whole floor/);click(/Close view/);
   expect(screen.getByText("Whole floor")).toBeVisible();
-  click(/Add stairs/);click(/Confirm connection/);click(/Visit greenhouse/);
+  click(/Add stairs/);click(/Confirm connection/);
+  click(/^Build$/);click(/^Move stairs$/);
+  fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"right"}});
+  click(/^Save position$/);click(/^Exit Build$/);click(/Visit greenhouse/);
   expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
   click(/Plant iris/);click(/Return home/);
   expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
@@ -362,6 +365,9 @@ it("holds a rendered window for three seconds and saves a bottom-wall preview",(
     canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
     const point={clientX:130,clientY:96,button:0};
     fireEvent.pointerDown(canvas,point);
+    fireEvent.pointerUp(canvas,point);
+    fireEvent.click(screen.getByText("Cancel move"));
+    fireEvent.pointerDown(canvas,point);
     act(()=>vi.advanceTimersByTime(2999));
     expect(screen.queryByLabelText("Destination wall")).toBeNull();
     act(()=>vi.advanceTimersByTime(1));
@@ -426,4 +432,20 @@ it.each(["computer","laptop"])("opens the saved %s by context menu only",kind=>{
     click("Close Computer");
     expect(screen.queryByRole("button",{name:"Computer"})).toBeNull();
   }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
+});
+
+it("manages displays inside the phone and resets only after confirmation",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Phone");click("Display");click("Solar flare");
+  expect(screen.getByLabelText("Display spot")).toHaveDisplayValue(/Solar flare/);
+  click("Remove from display");click("← All apps");click("Settings");click("Reset room");
+  click("Cancel");click("Close Phone");click("Build");
+  click("Move window · top 2");click("Cancel move");
+  click("Phone");click("Settings");click("Reset room");click("Reset and pocket items");
+  expect(screen.queryByText("Move window · top 2")).toBeNull();
+  expect(screen.getByText(/Plant × 3/i)).toBeVisible();
+  click("Restore packed décor");
+  expect(screen.getByText("Move window · top 2")).toBeVisible();
 });

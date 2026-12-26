@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.41 — Room reset and displays
+
+Display lets you select a shelf spot, find a card, remove it or expand a full shelf without leaving the device. In Build, tap a window or connected doorway, or choose it by name. Choose a destination wall and open position, then save.
+
+Phone → Settings → Reset room asks before returning the current room’s furniture to Pocket. Drawer contents follow the drawer. Restore packed décor reapplies the last packed windows and finishes together. Unsaved edits are discarded. Room connections, shared displays, progress and other rooms remain intact.
+
 ## 2.7.40 — Home internet
 
 The phone is the only device in the dock. Save a computer or laptop from Build → Electronics, then right-click or long-press the device in Walk and choose Use. The home shop has internet. The greenhouse is offline. Ordinary desks still support reading.

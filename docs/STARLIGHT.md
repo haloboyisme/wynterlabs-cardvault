@@ -333,3 +333,9 @@ services:
 ```
 
 The list accepts up to 32 unique local keys. Supported categories are dye, color, shoes and furniture. Furniture uses a built-in model. No scripts, external files, new geometry or cross-world unlocks. Back up before removing any pack. Unavailable pieces drop out of previews and can be lost on a later save. Keep add-ons installed while their layouts are in use.
+
+## Room controls in 2.7.41
+
+Display lets you select a shelf spot, find a card, remove it or expand a full shelf without leaving the device. In Build, tap a window or connected doorway, or choose it by name. Choose a destination wall and open position, then save.
+
+Phone → Settings → Reset room asks before returning the current room’s furniture to Pocket. Drawer contents follow the drawer. Restore packed décor reapplies the last packed windows and finishes together. Unsaved edits are discarded. Room connections, shared displays, progress and other rooms remain intact.

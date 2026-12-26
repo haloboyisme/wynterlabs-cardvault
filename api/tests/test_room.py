@@ -179,6 +179,25 @@ class RoomTests(unittest.TestCase):
         self.edit("build", layout=[dict(old, z=4, compact=False)])
         self.assertEqual(self.data["room"]["layout"][0]["uid"], legacy["uid"])
 
+    def test_reset_preserves_drawer_and_stock(self):
+        drawer = dict(kind="drawer", x=2, z=3, turn=0)
+        self.edit("build", layout=[drawer])
+        uid = self.data["room"]["layout"][0]["uid"]
+        self.edit("deposit", value="0:lamp")
+        self.edit("surfaces", surfaces={"windows": "lake"})
+        with self.assertRaises(AppError):
+            self.edit("reset", value="garden")
+        self.edit("reset", value="shop")
+        room = self.data["room"]
+        self.assertEqual(room["layout"], [])
+        self.assertEqual(room["events"][0]["action"], "reset")
+        self.assertEqual(room["solo"]["room"]["packedSurfaces"], {"windows": "lake"})
+        self.edit("reset", value="shop")
+        self.assertEqual(self.data["room"]["pocket"], room["pocket"])
+        self.edit("build", layout=[drawer])
+        self.assertEqual(self.data["room"]["layout"][0]["uid"], uid)
+        self.edit("retrieve", value="0:lamp")
+
     def test_drawer_keeps_identity_and_inventory(self):
         drawer = dict(kind="drawer", x=2, z=3, turn=0)
         self.edit("build", layout=[drawer])

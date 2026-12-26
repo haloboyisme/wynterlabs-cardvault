@@ -9,6 +9,7 @@ const icons={
   Travel:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15",
   Lighting:"M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4",
   Activity:"M2 12h5l3-8 4 16 3-8h5",
+  Settings:"M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-9 0v6",
   Display:"M5 4h14v16H5zM8 7h8v7H8zm0 10h5"
 };
 export type Device="Phone"|"Computer";
@@ -59,14 +60,27 @@ function Pairs(){
   </section>;
 }
 
-type Props={scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
+function Settings({roomName,resetRoom}:{roomName:string;resetRoom:()=>void}){
+  const [confirm,warn]=useState(false);
+  return <section>
+    <h3>{roomName}</h3>
+    {confirm?<><p role="alert"><strong>Reset this room? This cannot be undone.</strong></p>
+      <p>All furniture goes to Pocket with drawer contents intact. Windows and décor are packed together. Unsaved edits will be lost.</p>
+      <p>Room connections, card displays, progress and other rooms stay safe.</p>
+      <button onClick={()=>warn(false)}>Cancel</button>
+      <button onClick={resetRoom}>Reset and pocket items</button>
+    </>:<button onClick={()=>warn(true)}>Reset room</button>}
+  </section>;
+}
+
+type Props={display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
   journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
-export function Devices({scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+export function Devices({display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
   const [app,launch]=useState<App|null>(startQuests?"Quests":null);
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
   const pc=device==="Computer";
   const apps:App[]=["Quests","Games","Journal","Travel","Display"];
-  if(pc)apps.push("Lighting","Activity");
+  if(pc)apps.push("Lighting","Activity");else apps.push("Settings");
   useLayoutEffect(()=>{
     const el=dialog.current!;
     el.showModal?.();
@@ -79,7 +93,6 @@ export function Devices({scene,startQuests,device,close,quests,walk,go,journal,l
     <h2 ref={title} tabIndex={-1}>{app??"My apps"}</h2>
     {!app&&<><small>Room rank {rank} · {pc?"Desktop edition":"Pocket edition"}</small>
       <div className="app-grid">{apps.map(name=><button key={name} onClick={()=>{
-        if(name==="Display"){go("Cards");return;}
         if(name==="Quests"&&!walk){go(device);return;}
         launch(name);
       }}><Icon name={name}/>{name}</button>)}</div></>}
@@ -88,6 +101,8 @@ export function Devices({scene,startQuests,device,close,quests,walk,go,journal,l
     {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
       <p>World map · Coming later</p></section>}
+    {app==="Display"&&<fieldset disabled={busy}>{display}</fieldset>}
+    {!pc&&app==="Settings"&&<fieldset disabled={busy}><Settings roomName={roomName} resetRoom={resetRoom}/></fieldset>}
     {app==="Lighting"&&lighting}
     {app==="Activity"&&activity}
     {app&&<footer><button onClick={()=>launch(null)}>← All apps</button><small role="status">{busy?"Saving…":notice}</small></footer>}
