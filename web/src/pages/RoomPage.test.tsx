@@ -84,3 +84,30 @@ it("returns a pocketed piece to the layout once",()=>{
   click("Undo");
   expect(screen.getByText("Plant × 1")).toBeVisible();
 });
+
+it("guards a build draft and ignores shortcuts in search",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  fireEvent.keyDown(window,{key:"b"});
+  fireEvent.keyDown(screen.getByLabelText("Search inventory"),{key:"b"});
+  fireEvent.change(screen.getByLabelText("Add furniture"),{target:{value:"lamp"}});
+  fireEvent.click(screen.getByText("Place here"));
+  fireEvent.keyDown(window,{key:"Escape"});
+  fireEvent.click(screen.getByText("Keep building"));
+  fireEvent.click(screen.getByText("Exit Build"));
+  fireEvent.click(screen.getByText("Discard and exit"));
+  expect(screen.getByText("A light in the window")).toBeVisible();
+});
+
+it("earns a room through the sample gallery and returns home",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
+  click(/Start a project/);click(/Mini gallery/);click(/Turn on the lamp/);
+  click(/^☾ Moon hare$/);
+  click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
+  click(/Amber lamp/);click(/Add stairs/);click(/Visit greenhouse/);
+  expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
+  click(/Plant iris/);click(/Return home/);
+  expect(screen.getByText(/Gallery curator/)).toBeVisible();
+});

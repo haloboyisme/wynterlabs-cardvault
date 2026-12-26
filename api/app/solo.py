@@ -1,0 +1,133 @@
+"""Solo house commands. Called only under the authenticated Studio row lock."""
+from copy import deepcopy
+from uuid import uuid4
+
+from app.errors import AppError
+from app.room_catalog import allowed
+
+
+def progress(saved):
+    return deepcopy(saved.get("solo") or dict(
+        here="shop", other=None, link="", favorites=[], outfits=[], journal=[],
+        room=dict(done=[], rank=1, size=1, light=False, project="", finish="",
+                  seed="", snapshot=None, cards=[], seated=False, sample="")))
+
+
+def require(ok, message="This action is not available here."):
+    if not ok:
+        raise AppError(409, "locked", message)
+
+
+def identities(room, before, event):
+    """Existing IDs may only follow the same kind within this owner's active room."""
+    pool = deepcopy(room.get("stock", {}))
+    # Older rooms stored counts only. Give each legacy pocket piece an ID once.
+    for k, count in event.pop("previous_pocket", {}).items():
+        ids = pool.setdefault(k, [])
+        ids.extend(str(uuid4()) for _ in range(count - len(ids)))
+    old = {}
+    for p in before:
+        uid = p.get("uid") or str(uuid4())
+        old[uid] = p["kind"]
+        pool.setdefault(p["kind"], []).append(uid)
+    for p in room["layout"]:
+        uid = p.get("uid")
+        if uid:
+            require(old.get(uid) == p["kind"] and uid in pool[p["kind"]], "Unknown or repeated furniture ID.")
+            pool[p["kind"]].remove(uid)
+    for p in room["layout"]:
+        if not p.get("uid"):
+            ids = pool.get(p["kind"], [])
+            p["uid"] = ids.pop() if ids else str(uuid4())
+    room["stock"] = {k: ids for k, ids in pool.items() if ids}
+    event["placed"] = [p["uid"] for p in room["layout"] if p not in before]
+
+
+def command(room, edit, event):
+    s = room["solo"]
+    r = s["room"]
+    key, value = edit.action, edit.value
+    kinds = {p["kind"] for p in room["layout"]}
+    event.update(location=s["here"], value=value)
+    if key == "project":
+        require(value in ("", "nook", "gallery"))
+        r["project"] = value
+    elif key == "sample":
+        require(value in ("moon", "sun", "leaf", ""))
+        r["sample"] = value
+    elif key == "light":
+        require("lamp" in kinds, "Add a lamp and save the layout first.")
+        r["light"] = not r["light"]
+    elif key == "seat":
+        require(bool(kinds & {"chair", "stool"}))
+        r["seated"] = True
+    elif key == "exhibit":
+        require(value in ("moon", "sun", "leaf", "ice", "rain") and "case" in kinds)
+        cards = r["cards"]
+        if value in cards:
+            cards.remove(value)
+        else:
+            require(len(cards) < 3, "Remove a piece first.")
+            cards.append(value)
+    elif key == "complete":
+        project = r["project"]
+        require(project and project not in r["done"], "Project already completed or missing.")
+        require(r["sample"] or any(room["slots"]), "Choose a window card first.")
+        require("lamp" in kinds and r["light"], "Switch the lamp on first.")
+        if project == "nook":
+            require("books" in kinds and r["seated"] and kinds & {"chair", "stool"})
+            require(value == "moon", "Try again. Think of the light in the night sky.")
+        else:
+            require({"case", "desk"} <= kinds and len(r["cards"]) == 3 and value in r["cards"])
+            r["center"] = value
+        r["done"].append(project)
+        r["rank"] = 2
+        s["journal"].append(s["here"] + "/" + project)
+        event["award"] = project
+    elif key == "finish":
+        require(r["done"] and value in ("amber", "jade") and value != r["finish"])
+        if r["finish"]:
+            require(len(r["done"]) == 2)
+        r["finish"] = value
+    elif key == "expand":
+        require(r["rank"] > r["size"])
+        r["size"] = r["rank"]
+    elif key == "link":
+        require(not s["other"] and r["rank"] >= 2 and value in ("door", "stairs"))
+        garden = progress({})["room"]
+        s["other"] = dict(room=garden, layout=[
+            dict(kind=k, x=x, z=z, turn=0, uid=str(uuid4()))
+            for k, x, z in [("plant", 1, 1), ("plant", 8, 2), ("lamp", 3, 1),
+                            ("stool", 6, 3), ("books", 2, 1), ("case", 9, 1), ("desk", 7, 1)]],
+            stock={}, pocket={}, theme=1)
+        s["link"] = value
+    elif key == "travel":
+        require(s["other"])
+        other = s["other"]
+        for k in ("layout", "pocket", "stock", "theme"):
+            room[k], other[k] = other[k], room[k]
+        s["room"], other["room"] = other["room"], r
+        s["here"] = "garden" if s["here"] == "shop" else "shop"
+        for local in (s["room"], r):
+            if len(local["done"]) == 2:
+                local["rank"] = 3
+    elif key == "seed":
+        require(s["here"] == "garden" and "plant" in kinds and value in ("iris", "poppy"))
+        r["seed"] = value
+    elif key == "favorite":
+        require(allowed("furniture", value))
+        fav = s["favorites"]
+        if value in fav:
+            fav.remove(value)
+        else:
+            require(len(fav) < 41)
+            fav.append(value)
+    elif key == "outfit":
+        require(room["look"] not in s["outfits"], "Outfit already saved.")
+        s["outfits"] = [room["look"], *s["outfits"][:3]]
+    elif key == "snapshot":
+        r["snapshot"] = deepcopy(room["layout"])
+    else:
+        raise AppError(422, "invalid", "Unknown house action.")
+    if s["other"] and len(r["done"]) == 2:
+        r["rank"] = 3

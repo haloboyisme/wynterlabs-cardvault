@@ -1,3 +1,5 @@
+import {sizes,type Solo,type TaskFn} from "./solo";
+import {Projects,prints} from "./Projects";
 import {createPortal} from "react-dom";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Scene,floorPoint,width,height} from "./mesh";
@@ -9,9 +11,41 @@ const dirs:Record<string,number[]>={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0
 const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arrowright"};
 const label=(s:string)=>s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
 export type Mode="Walk"|"Character"|"Build"|"Cards";
-type Props={panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+export type Gate={current:((next:Mode|"Travel")=>void)|null};
+type Props={gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Props){
+export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+  const local=solo.room,bounds=sizes[local.size-1],factor=11/bounds[0];
+  const tile=(x:number,y:number)=>floorPoint((x-480)/factor+480+((bounds[0]-1)/2-5)*80,y/factor);
+  const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
+  const [pending,ask]=useState<Mode|"Travel"|null>(null);
+  const [emote,gesture]=useState("");
+  const [query,find]=useState("");
+  const [photo,posePhoto]=useState(false);
+  const [approach,aim]=useState<{item:Piece;pose:string}|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+
+  function tab(next:Mode|"Travel"){
+    if(busy||next===mode)return;
+    posePhoto(false);
+    if(dirty&&(build||mode==="Character")){ask(next);return;}
+    proceed(next);
+  }
+  function proceed(next:Mode|"Travel"){
+    ask(null);
+    if(next==="Travel"){void task("travel");return;}
+    setMode(next);
+  }
+  function reset(){arrange(design.layout);dress(design.look);remember([]);pick(-1);choose("");tell("");}
+  useEffect(()=>{gate.current=tab;return ()=>{gate.current=null;};});
+  useEffect(()=>{if(pending)dialog.current?.showModal?.();else dialog.current?.close?.();},[pending]);
+  function photograph(){
+    const source=canvas.current;if(!source)return;
+    const result=document.createElement("canvas");result.width=width;result.height=height;
+    const ctx=result.getContext("2d")!;
+    ctx.fillStyle="#231b40";ctx.fillRect(0,0,width,height);ctx.drawImage(source,0,0);
+    const link=document.createElement("a");link.download="Starlight.png";link.href=result.toDataURL("image/png");link.click();
+  }
   const [look,dress]=useState(design.look),[layout,arrange]=useState(design.layout);
   const [picked,pick]=useState(-1),[kind,choose]=useState(""),[hint,tell]=useState("");
   const [history,remember]=useState<Piece[][]>([]);
@@ -24,9 +58,16 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
   const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
   const pocket=pocketAfter(design,layout);
   const build=mode==="Build";
-  const dirty=build?JSON.stringify(layout)!==JSON.stringify(design.layout):JSON.stringify(look)!==JSON.stringify(design.look);
+  const dirty=build?layout.length!==design.layout.length||layout.some((p,i)=>{
+    const q=design.layout[i];return p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
+  }):mode==="Character"&&Object.keys(choices).some(k=>look[k as keyof Look]!==design.look[k as keyof Look]);
   useEffect(()=>{tell("");if(mode!=="Walk")sit(null);},[mode]);
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build),[layout,theme,addons,build]);
+  useEffect(()=>{
+    if(!dirty)return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
+    window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);
+  },[dirty]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo),[layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(spawn);
   function paint(x:number,z:number,yaw:number,phase:number){
@@ -34,27 +75,27 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     scene.copy(ground);
     if(build){
       scene.at(cursor.x,cursor.z);scene.id=-1;
-      const color=free(layout,cursor.x,cursor.z)&&!(cursor.x===5&&cursor.z===5)?0x5df1ba:0xff7479;
+      const color=open(layout,cursor.x,cursor.z)&&!(cursor.x===5&&cursor.z===5)?0x5df1ba:0xff7479;
       for(const sign of [-1,1]){
         scene.box(0,.05,.46*sign,.98,.04,.055,color);
         scene.box(.46*sign,.05,0,.055,.04,.98,color);
       }
     }
     if(mode==="Character"){
-      scene.zoom=2.25;
+      scene.center=5;scene.factor=1;scene.zoom=2.25;
       actor(scene,look,addons,5,6.65,0,0);
       scene.zoom=1;
     }else if(seat&&mode==="Walk"){
       const {item,pose}=seat;
       actor(scene,look,addons,item.x,item.z,item.turn*Math.PI/2,0,pose);
-    }else actor(scene,look,addons,x,z,yaw,phase);
+    }else actor(scene,look,addons,x,z,yaw,phase,emote);
     scene.outline();
     canvas.current.getContext("2d")?.putImageData(scene.image,0,0);
     // Only foreground pixels occlude the interactive wall cards.
     const layer=foreground.current?.getContext("2d");
     if(layer){
       layer.clearRect(0,0,width,200);
-      if(seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
+      if(factor<1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
         for(let j=0;j<width*200;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,200);
       }
@@ -62,11 +103,43 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
   }
   useEffect(()=>{
     path.current=[];cancelAnimationFrame(frame.current);direction.current=0;
-    if(build||mode==="Character"||!free(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
+    if(build||mode==="Character"||!open(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
     paint(position.current.x,position.current.z,0,0);
     return ()=>cancelAnimationFrame(frame.current);
-  },[ground,look,mode,cursor,seat]);
-  function walk(steps:Point[]){
+  },[ground,look,mode,cursor,seat,emote]);
+  useEffect(()=>{
+    if(!emote)return;
+    const timer=window.setTimeout(()=>gesture(""),1800);return()=>clearTimeout(timer);
+  },[emote]);
+  useEffect(()=>{if(local.done.length)gesture("Cheer");},[local.done.length]);
+  useEffect(()=>{
+    if(!build||!dirty)arrange(design.layout);
+  },[design.layout]);
+  function approachSeat(item:Piece,pose:string){
+    if(dirty){inspect("Save or discard your changes before sitting.");return;}
+    tab("Walk");gesture("");sit(null);aim({item,pose});
+  }
+  useEffect(()=>{
+    if(!approach||mode!=="Walk")return;
+    const {item,pose}=approach;
+    const start=position.current;
+    const paths=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dz])=>({x:item.x+dx,z:item.z+dz}))
+      .filter(p=>open(layout,p.x,p.z)).map(p=>({p,steps:route(layout,start,p,bounds)}))
+      .filter(({p,steps})=>steps.length||p.x===start.x&&p.z===start.z)
+      .sort((a,b)=>a.steps.length-b.steps.length);
+    aim(null);
+    if(!paths.length){inspect("Clear a path to the seat in Build mode.");return;}
+    const finish=()=>{
+      sit({item,pose});
+      if(pose!=="Rest"&&!local.seated&&["chair","stool"].includes(item.kind))void task("seat");
+    };
+    if(paths[0].steps.length)walk(paths[0].steps,finish);else finish();
+  },[approach,mode]);
+  function read(){
+    const chair=layout.find(p=>p.kind==="chair"||p.kind==="stool");
+    if(chair)approachSeat(chair,"Read");
+  }
+  function walk(steps:Point[],arrive?:()=>void){
     if(seat){sit(null);return;}
     if(!steps.length)return;
     cancelAnimationFrame(frame.current);
@@ -81,19 +154,21 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       direction.current=Math.atan2(dx,dz);
       paint(p.x+dx*f,p.z+dz*f,direction.current,Math.sin(f*Math.PI)*(path.current.length%2?1:-1));
       if(f===1){position.current=q;move(q);path.current.shift();start=now;}
-      if(path.current.length)frame.current=requestAnimationFrame(tick);
+      if(path.current.length)frame.current=requestAnimationFrame(tick);else arrive?.();
     }
     frame.current=requestAnimationFrame(tick);
   }
   function step(dir:string){
     const [dx,dz]=dirs[dir],p=build?cursor:position.current,x=p.x+dx,z=p.z+dz;
-    if(build){if(x>=0&&x<=10&&z>=0&&z<=7)point({x,z});}
-    else if(!path.current.length&&mode!=="Character"&&free(layout,x,z))walk([{x,z}]);
+    if(build){if(x>=0&&x<bounds[0]&&z>=0&&z<bounds[1])point({x,z});}
+    else if(!path.current.length&&mode!=="Character"&&open(layout,x,z))walk([{x,z}]);
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(menu||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
+      if(busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
+      if(photo){if(k==="escape")posePhoto(false);return;}
+      if(k==="b"||k==="escape"&&build){e.preventDefault();tab(build?"Walk":"Build");return;}
       if(Object.hasOwn(dirs,dir)&&mode!=="Character"){e.preventDefault();step(dir);}
     }
     window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
@@ -103,19 +178,19 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
   }
   function put(p:Point,index=picked){
     if(!kind&&index<0){tell("Select furniture or choose an item to add.");return;}
-    if(!free(layout.filter((_,j)=>j!==index),p.x,p.z)||p.x===5&&p.z===5){tell("Choose an empty tile away from the gold entrance.");return;}
+    if(!open(layout.filter((_,j)=>j!==index),p.x,p.z)||p.x===5&&p.z===5){tell("Choose an empty tile away from the gold entrance.");return;}
     if(index<0&&layout.length>=32){tell("32 item limit. Remove an item first.");return;}
     update(index<0?[...layout,{...p,kind,turn:0}]:layout.map((v,j)=>j===index?{...v,...p}:v));
   }
   function hit(e:React.PointerEvent<HTMLCanvasElement>){
     const rect=e.currentTarget.getBoundingClientRect(),u=Math.floor((e.clientX-rect.left)*width/rect.width),v=Math.floor((e.clientY-rect.top)*height/rect.height);
-    return {p:floorPoint(u,v),id:ground?.ids[v*width+u]??-1};
+    return {p:tile(u,v),id:ground?.ids[v*width+u]??-1};
   }
   const selected=layout[picked];
   const destination=useRef<Point|null>(null);
   useEffect(()=>{
     if(mode==="Walk"&&destination.current){
-      walk(route(layout,position.current,destination.current));
+      walk(route(layout,position.current,destination.current,bounds));
       destination.current=null;
     }
   },[mode]);
@@ -150,7 +225,7 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     const card=target.closest<HTMLButtonElement>("[data-spot]");
     const rect=canvas.current!.getBoundingClientRect();
     const u=Math.floor((x-rect.left)*width/rect.width),v=Math.floor((y-rect.top)*height/rect.height);
-    const p=floorPoint(u,v),id=scene?.ids[v*width+u]??-1;
+    const p=tile(u,v),id=scene?.ids[v*width+u]??-1;
     const options:Option[]=[];
     let title="Shop";
     const branch=(name:string,children:Option[]):Option=>[name,()=>{
@@ -172,23 +247,27 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       const pose=model==="bed"?"Rest":["chair","stool"].includes(model)?"Sit":"";
       const info:Record<string,string>={chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
-      if(pose)use.unshift([pose,()=>{tab("Walk");sit({item,pose});}]);
+      if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
+      if(model==="books")use.unshift(["Read",read]);
+      if(item.kind==="lamp"&&!dirty)use.unshift([local.light?"Turn off":"Turn on",()=>void task("light")]);
       if(model==="case")use.push(["View displays",()=>tab("Cards")]);
       options.push(branch("Actions",use),branch("Move item",[["Move",selectItem],["Rotate",()=>{
         selectItem();remember([...history.slice(-29),layout]);
         arrange(layout.map((a,j)=>j===id?{...a,turn:(a.turn+1)%4}:a));
       }],["Pocket",()=>{tab("Build");update(layout.filter((_,j)=>j!==id));}]]));
-    }else if(free(layout,p.x,p.z)){
+    }else if(open(layout,p.x,p.z)){
       title="Floor · "+(p.x+1)+", "+(p.z+1);
       if(build&&(selected||kind))options.push(["Place here",()=>{point(p);put(p);}]);
       options.push(["Walk here",()=>{
         const start=position.current;
         tab("Walk");
-        if(mode==="Walk")walk(route(layout,start,p));
+        if(mode==="Walk")walk(route(layout,start,p,bounds));
         else destination.current=p;
       }]);
       if(p.x!==5||p.z!==5)options.push(["Build here",()=>{tab("Build");point(p);pick(-1);choose("");}]);
     }
+    if(id===-3)options.unshift(["Travel",()=>tab("Travel")]);
+    if(!build&&!card&&(id!==-1||open(layout,p.x,p.z)))options.unshift(["Enter Build Mode",()=>tab("Build")]);
     if(!card&&id!==-2&&mode!=="Character")options.push(["Change outfit",()=>tab("Character")]);
     options.push(["View displays",()=>tab("Cards")]);
     show({x,y,title,options});
@@ -202,7 +281,7 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
         const i=buttons.indexOf(document.activeElement as HTMLButtonElement);
         if(e.key==="ArrowRight"&&buttons[i]?.hasAttribute("aria-haspopup"))buttons[i].click();
         if(e.key==="ArrowLeft")buttons.find(b=>b.textContent==="Back")?.click();
-        if(e.key==="Escape"){show(null);canvas.current?.focus();}
+        if(e.key==="Escape"){e.preventDefault();show(null);canvas.current?.focus();}
         if(e.key==="ArrowDown"||e.key==="ArrowUp"){
           e.preventDefault();buttons[(i+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();
         }
@@ -211,7 +290,16 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       {menu.options.map(([name,act,sub])=><button aria-haspopup={sub?"menu":undefined} role="menuitem" key={name} onClick={()=>{show(null);act();}}>{name}</button>)}
       <button role="menuitem" onClick={()=>show(null)}>Cancel</button>
     </div>,document.body)}
-    <div className="world-view"
+    {pending&&<dialog open={!HTMLDialogElement.prototype.showModal} ref={dialog} className="leave-game" aria-label="Unsaved changes" onCancel={e=>{e.preventDefault();ask(null);}}>
+      <h2>Keep your changes?</h2>
+      <button disabled={busy} onClick={async()=>{
+        if(await save(build?{layout}:{look})){remember([]);proceed(pending);}
+        else ask(null);
+      }}>Save and exit</button>
+      <button disabled={busy} onClick={()=>{reset();proceed(pending);}}>Discard and exit</button>
+      <button onClick={()=>ask(null)}>Keep building</button>
+    </dialog>}
+    <div className={"world-view"+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor} as React.CSSProperties}
       onContextMenu={e=>{
         e.preventDefault();stopHold();drag.current=-1;
         if(!consumed.current||!menu)actions(e.clientX,e.clientY,e.target as Element);
@@ -240,31 +328,52 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
         }}
         onPointerCancel={()=>{drag.current=-1;}}
         onPointerUp={e=>{
-          if(menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
-          if(!build){walk(route(layout,position.current,hit(e).p));return;}
+          if(photo||menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
+          if(!build){
+            const target=hit(e);
+            if(target.id===-3){tab("Travel");return;}
+            walk(route(layout,position.current,target.p,bounds));return;
+          }
           if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
           const {p,id}=hit(e),old=drag.current;drag.current=-1;
           if(old>=0&&old===id){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});return;}
-          if(p.x<0||p.z<0||p.x>10||p.z>7)return;
+          if(p.x<0||p.z<0||p.x>=bounds[0]||p.z>=bounds[1])return;
           point(p);put(p,old>=0?old:picked);
         }}/>
-      {children}
+      {!photo&&mode!=="Character"&&<>
+        {children}
+        {build&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
+        {solo.other&&<button className="travel-door" onClick={()=>tab("Travel")}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
+        {local.sample&&<span className="window-print">{prints[local.sample]}</span>}
+        {local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
+      </>}
       <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
     </div>
     {seat&&<button onClick={()=>sit(null)}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
     {detail&&<div className="item-info" role="status">{detail} <button onClick={()=>inspect("")}>Close</button></div>}
-    <small>Right-click or hold to choose an action.</small>
+    <div className="room-quick">
+      {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
+        <small>Right-click or hold · B to build</small>
+        {!build&&<button onClick={()=>posePhoto(true)}>Photo mode</button>}
+        {!build&&mode!=="Character"&&<button onClick={()=>{sit(null);gesture("Wave");}}>Wave</button>}
+      </>}
+    </div>
+    {panel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} task={task} layout={layout} filled={filled} read={read} travel={()=>tab("Travel")} build={()=>tab("Build")}/>,panel)}
     <div className="world-controls">
       {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · Arrows · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
     </div>
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy}>
       {build?<><p>Drag furniture, or select it and tap an empty tile. Gold marks your entrance.</p>
-        <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.map(([key,n])=>
+        <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>
+        <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.filter(([key])=>key.includes(query.toLowerCase())).map(([key,n])=>
           <button key={key} onClick={()=>{choose(key);pick(-1);tell("Choose a free tile to place this piece.");}}>{label(key)} × {n}</button>)}</div>
         <label>Add furniture<select value={kind} onChange={e=>{choose(e.target.value);pick(-1);tell("Tap an empty floor tile.");}}>
-          <option value="">Choose item</option>{[...items,...Object.keys(addons).filter(k=>addons[k].category==="furniture")].map(k=><option key={k} value={k}>{label(k)}</option>)}
+          <option value="">Choose item</option>{[...items,...Object.keys(addons).filter(k=>addons[k].category==="furniture")].filter(k=>k.includes(query.toLowerCase())||k===kind).sort((a,b)=>Number(solo.favorites.includes(b))-Number(solo.favorites.includes(a))).map(k=><option key={k} value={k}>{solo.favorites.includes(k)?"★ ":""}{label(k)}</option>)}
         </select></label>
+        {kind&&<button onClick={()=>task("favorite",kind)}>{solo.favorites.includes(kind)?"Unfavorite":"Favorite"} {label(kind)}</button>}
+        <div><button disabled={dirty} onClick={()=>task("snapshot")}>Snapshot saved layout</button>
+        {local.snapshot&&<button onClick={()=>update(local.snapshot!.map(({uid,...p})=>layout.some(q=>q.uid===uid)?{...p,uid}:p))}>Preview snapshot</button>}</div>
         <label>Move existing · {layout.length}/32<select value={picked} onChange={e=>{pick(+e.target.value);choose("");}}>
           <option value={-1}>Select on floor</option>{layout.map((p,j)=><option key={j} value={j}>{label(p.kind)} · {p.x+1}, {p.z+1}</option>)}
         </select></label>
@@ -278,10 +387,11 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
         <select value={look[cat]} onChange={e=>{dress({...look,[cat]:e.target.value});tell("");}}>
           {[...choices[cat],...Object.keys(addons).filter(k=>addons[k].category===cat)].map(k=><option key={k} value={k}>{label(k)}</option>)}
         </select></label>)}</div>}
+      {!build&&<div><button disabled={dirty} onClick={()=>task("outfit")}>Store outfit preset</button>{solo.outfits.map((v,i)=><button key={i} onClick={()=>dress(v)}>Look {i+1}</button>)}</div>}
       <div><button className="commit-design" disabled={!dirty} onClick={async()=>{
         if(await save(build?{layout}:{look})){remember([]);tell("Changes applied.");}
       }}>{build?"Save layout":"Save outfit"}</button>
-      <button disabled={!dirty} onClick={()=>{arrange(design.layout);dress(design.look);remember([]);pick(-1);choose("");tell("");}}>Discard</button></div>
+      <button disabled={!dirty} onClick={reset}>Discard</button></div>
       <small role="status">{dirty?"Unsaved preview. ":""}{hint}</small>
     </fieldset>,panel)}
   </>;

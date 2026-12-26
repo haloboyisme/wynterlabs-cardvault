@@ -2,6 +2,10 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Phase 1 release · 2.7.27
+
+The five solo targets below are combined into one private release. The two rooms have separate furniture, inventories, snapshots and ranks. They share the card shelf and wardrobe. The greenhouse can use either connection. Rank 3 unlocks the 40 × 40 floor. The current furniture cap is 32 per room. New ranks, more floor plans, professions and playtesting remain ahead.
+
 ## Single-player first
 
 **Make Starlight enjoyable for someone who never meets another player.** The next milestone is a complete evening in a small home. Give the player a choice, let them make something that feels like theirs, and leave them with an idea for tomorrow. Multiplayer development waits for the [solo playtest](#when-to-start-multiplayer). All solo features below are planned unless already listed in the 2.7.22 preview.
@@ -20,7 +24,7 @@ The first five version labels are planning targets. Each release should improve 
 
 | Target | What the player gets | Ready when |
 |---|---|---|
-| 2.7.23 · Comfortable controls | [Build shortcuts](#build-mode-shortcuts-planned-next), owner-only entry, visible exit, undo, a guided first project and a free-build option | A new player can furnish a corner, exit and return without help or lost work on touch and keyboard |
+| 2.7.23 · Comfortable controls | [Build shortcuts](#build-mode-shortcuts-phase-1), owner-only entry, visible exit, undo, a guided first project and a free-build option | A new player can furnish a corner, exit and return without help or lost work on touch and keyboard |
 | 2.7.24 · A home with personality | Compare Gallery House and Neon Arcade, switch working lights, choose a mood and take a clean screenshot in photo mode | Both looks are readable on a phone. Hide prices, private names and UI in photos by default |
 | 2.7.25 · A character with purpose | Walk to a seat, read, rest, gesture, save outfits and react to discoveries. Add the first clue puzzle and gallery challenge | Actions have visible results, can be interrupted and have reduced-motion equivalents |
 | 2.7.26 · Things worth keeping | Stable ownership, searchable pockets, favorites, a discovery journal, permanent cosmetic choices and safe layout snapshots | Introduce durable grants only after replay, restore and duplicate-claim tests. Keep free starter decor available |
@@ -75,7 +79,7 @@ The social game is for adults (18+). Aim for a lively late-1990s cartoon MMO. Ke
 
 Record durable changes with actor, target, world, revision, time, before/after, outcome and request ID. Keep security and moderation records access-controlled with retention limits. Test reconciliation, isolated restore and audited reversals before shared inventories. The current 50-entry room history is only a preview.
 
-## Build mode shortcuts (planned next)
+## Build mode shortcuts (Phase 1)
 
 - **Enter from your area.** Right-click or long-press inside your own room or plot to see **Enter Build Mode** at the top level. Keep **Build here** on free tiles to start at that spot. Hide build options outside your area, including public spaces and other players’ rooms. Check both the player’s location and the target.
 - **Leave in one step.** Keep a large **Exit Build** button visible over the game on desktop and touch screens. Press **B** to toggle Build and Walk. Ignore shortcuts while typing, using a form or holding a modifier. **Esc** closes the current menu first, then exits Build when no menu is open.
@@ -147,7 +151,7 @@ Each catalog entry defines footprint, usable sides, interaction range, poses, ow
 
 Use the [single-player plan](#single-player-first) to schedule work through Progression. Keep security, backups and accessibility active throughout. Safety before visitors through Optional funding form the later roadmap.
 
-The private preview is implemented through 2.7.22. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
+The private preview is implemented through 2.7.27. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
 
 | Stage | Player experience | Exit check |
 |---|---|---|

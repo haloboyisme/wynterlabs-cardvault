@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.27 — A light in the window
+
+The 2.7.23–27 solo milestones ship together. Open Play and choose Start a project.
+
+- Build with B, Exit Build or Esc. Review unsaved changes before leaving. Search furniture, favorite it, undo edits and preview a saved layout.
+- Choose Gallery House or Neon Arcade under Studio lighting & style. Take a private PNG in Photo mode. Wave, save outfits and walk to a chair to read.
+- Complete a reading clue or curate three starter prints. Earn a finish, connect a greenhouse by doorway or stairs and grow each room through ranks 1–3. Floor upgrades reach 40 × 40. Existing shelf levels remain separate.
+- The private Studio record stores owned furniture IDs, projects and room layouts. Existing free furniture receives IDs on layout save. Guest progress resets on exit. No multiplayer or trades.
+
 ## 2.7.22
 Play opens Starlight from the sidebar. Examine, sit, rest and pocket private furniture. Saving a layout stores unused decor by type. Guest edits reset on exit. New cartoon marquee and city lights.
 

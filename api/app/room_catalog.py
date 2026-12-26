@@ -52,8 +52,9 @@ def host_items():
 class Piece(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     kind: str = Field(max_length=40)
-    x: int = Field(ge=0, le=10)
-    z: int = Field(ge=0, le=7)
+    uid: str | None = Field(default=None, max_length=36)
+    x: int = Field(ge=0, le=39)
+    z: int = Field(ge=0, le=39)
     turn: int = Field(ge=0, le=3)
 
 
@@ -84,7 +85,10 @@ def customize(room, edit, event):
         if edit.layout is None:
             raise AppError(422, "missing", "Choose a layout.")
         used = {(5, 5)}
+        width, height = [(11, 8), (20, 20), (40, 40)][room["solo"]["room"]["size"] - 1]
         for p in edit.layout:
+            if p.x >= width or p.z >= height:
+                raise AppError(422, "bounds", "Expand this room first.")
             if not allowed("furniture", p.kind) or (p.x, p.z) in used:
                 raise AppError(422, "invalid", "Check furniture, overlaps and the entrance.")
             used.add((p.x, p.z))

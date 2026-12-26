@@ -1,6 +1,7 @@
-import {World,type Mode} from "../game/RoomWorld";
+import {initial,preview,sizes,type Solo,type Task} from "../game/solo";
+import {World,type Gate,type Mode} from "../game/RoomWorld";
 import {pocketAfter,starter,type Addons,type Design} from "../game/world";
-import {useEffect, useState} from "react";
+import {useEffect, useState, useRef} from "react";
 import {Link} from "react-router-dom";
 import {useAuth} from "../app/auth";
 import {CardImage} from "../components/CardImage";
@@ -8,15 +9,15 @@ import {apiRequest} from "../lib/api";
 import "../styles/room.css";
 
 type Entry = {action:string;at:string;revision:number;slot?:number};
-type Room = Design & {revision:number;slots:(string|null)[];avatar:number;theme:number;events:Entry[]};
+type Room = Design & {solo:Solo;revision:number;slots:(string|null)[];avatar:number;theme:number;events:Entry[]};
 type Cards = Record<string,string>;
-type Edit = Partial<Design> & {action:"dress"|"build"|"place"|"clear"|"avatar"|"theme"|"upgrade";card?:string;slot?:number;style?:number};
+type Edit = Partial<Design> & {value?:string;action:Task|"dress"|"build"|"place"|"clear"|"avatar"|"theme"|"upgrade";card?:string;slot?:number;style?:number};
 type Art = Record<string,{images:Record<string,string>}>;
 const base="/api/v1/studio";
 const samples:Cards={moon:"Moon hare",sun:"Solar flare",rain:"Cloud skater",ice:"Frost gem",bloom:"Star bloom",leaf:"Fern spirit"};
 const marks=["☾","☀","☁","❄","✿","♣"];
 
-const themes=["Twilight","Lagoon","Apricot"];
+const themes=["Twilight","Lagoon","Apricot","Gallery House","Neon Arcade"];
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Unable to load your room.";
 
 export function RoomPage({demo=false}:{demo?:boolean}){
@@ -25,10 +26,12 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 }
 
 function Shop({demo}:{demo:boolean}){
-  const [room,setRoom]=useState<Room|null>(demo?{...starter(),avatar:0,theme:0,slots:["moon",null],events:[],revision:0}:null);
+  const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:initial(),avatar:0,theme:0,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
   const [art,setArt]=useState<Art>({});
   const [panel,setPanel]=useState<HTMLDivElement|null>(null);
+  const gate:Gate=useRef(null);
+  const latest=useRef<Room|null>(null);
   const [mode,tab]=useState<Mode>("Cards");
   const [addons,extensions]=useState<Addons>({});
   const [slot,select]=useState(demo?1:0);
@@ -52,12 +55,14 @@ function Shop({demo}:{demo:boolean}){
     return ()=>controller.abort();
   },[demo,query]);
   if(!room)return <p role="status">{notice||"Opening your shop…"}</p>;
-  const current=room;
+  const {solo}=room,local=solo.room;
+  const task=(action:Task,value?:string)=>edit({action,value});
   const size=room.slots.length;
   const filled=room.slots.filter(Boolean).length;
   const available=Object.keys(cards).filter(id=>!room.slots.includes(id)&&cards[id].toLowerCase().includes(search.trim().toLowerCase()));
   async function edit(change:Edit){
     if(busy)return false;
+    const current=latest.current??room!;
     lock(true);
     try{
       let next:Room;
@@ -73,8 +78,11 @@ function Shop({demo}:{demo:boolean}){
           next.layout=change.layout;
         }
         if(change.action==="avatar"||change.action==="theme")next[change.action]=change.style??0;
+        preview(next,change.action,change.value);
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,revision:current.revision})});
+      latest.current=next;
       setRoom(next);
+      if(change.action==="travel")tab("Walk");
       if(change.action==="place"||change.action==="upgrade"){
         const free=next.slots.indexOf(null);
         if(free>=0)select(free);
@@ -84,20 +92,27 @@ function Shop({demo}:{demo:boolean}){
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
-  return <section className={"fox-shop sky-"+room.theme+" fur-"+room.avatar}>
+  return <section className={"fox-shop night-house sky-"+room.theme+" fur-"+room.avatar}>
     <div className="shop-top"><div><strong>{demo?"Guest preview · Changes reset on exit":"Private room · Only you can see it"}</strong>
-      <h1>Starlight Card Shop</h1></div>
+      <h1>{solo.here==="shop"?"Starlight Card Shop":"Starlight Greenhouse"}</h1></div>
       <nav>{demo?<Link to="/play">Sign in to play</Link>:<><Link to="/scan">Scan a card</Link><Link to="/collection">Collection</Link></>}</nav></div>
+    <div className="house-bar">
+      <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
+      <button disabled={busy} onClick={()=>gate.current?.("Walk")}>{local.project?"Continue project":"Start a project"} →</button>
+      <details><summary>Floor plan</summary><p>★ Card shop {solo.other?" — "+solo.link+" — Greenhouse":" · Earn a permit to connect a greenhouse"}</p>
+        {solo.other&&<button disabled={busy} onClick={()=>gate.current?.("Travel")}>{solo.here==="shop"?"Enter greenhouse":"Go home"}</button>}
+      </details>
+    </div>
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
-          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>tab(name)}>{name}</button>)}</div>
-        <World tab={tab} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
+          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>gate.current?.(name)}>{name}</button>)}</div>
+        <World key={solo.here} gate={gate} solo={solo} task={task} filled={filled} tab={tab} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
-          <div className="shop-rank">★ Level {size/2} / 3</div>
+          <div className="shop-rank">★ Shelf {size/2} / 3</div>
           <div className="shop-shelves">
             {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy} aria-pressed={slot===n}
-              aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{select(n);filter("");say("");tab("Cards");}}>
+              aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{select(n);filter("");say("");gate.current?.("Cards");}}>
               {id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
                 art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>+</span>}
               <small>{id?cards[id].split(" · ")[0]:"Spot "+(n+1)}</small>
@@ -106,11 +121,11 @@ function Shop({demo}:{demo:boolean}){
         </World>
         <div className="shop-goal"><strong>{filled}/{size} displayed</strong>
           <progress value={filled} max={size}/>
-          {size===6?"Largest room unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to expand"}</div>
+          {size===6?"Largest shelf unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to expand"}</div>
       </div>
       <fieldset disabled={busy} className="shop-panel">
-        <h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Walk"?"Explore your room":mode==="Build"?"Room builder":"Your character"}</h2>
-        {mode!=="Cards"&&<p>{mode==="Walk"?"Pick a destination on the floor. Your character walks around furniture.":mode==="Build"?"Use the tools in this panel to move, rotate or add furniture.":"Mix hair, clothes and accessories in this panel."}</p>}
+        {mode!=="Walk"&&<h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Build"?"Room builder":"Your character"}</h2>}
+        {mode!=="Cards"&&mode!=="Walk"&&<p>{mode==="Build"?"Use the tools in this panel to move, rotate or add furniture.":"Mix hair, clothes and accessories in this panel."}</p>}
         <div ref={setPanel}/>
         <div hidden={mode!=="Cards"}>
         {room.slots[slot]?<><p>{cards[room.slots[slot]!]}</p><button onClick={()=>edit({action:"clear",slot})}>Remove from display</button></>:<p>Choose a card to display here.</p>}
@@ -120,8 +135,9 @@ function Shop({demo}:{demo:boolean}){
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
         </div>
         <div role="status">{busy?"Saving…":notice}</div>
-        <details><summary>Customize shop</summary>
-          {(["theme"] as const).map(action=><label key={action}>Room color
+        <details><summary>Studio lighting &amp; style</summary>
+          <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
+          {(["theme"] as const).map(action=><label key={action}>Room style
             <select value={room[action]} onChange={e=>edit({action,style:Number(e.target.value)})}>
               {themes.map((name,n)=><option key={name} value={n}>{name}</option>)}
             </select></label>)}

@@ -5,7 +5,7 @@ export const choices={
   legs:["jeans","shorts","skirt","cargo"],shoes:["cream","berry","black","aqua"],eyes:["indigo","jade","amber"]
 };
 export type Look=Record<keyof typeof choices,string>;
-export type Piece={kind:string;x:number;z:number;turn:number};
+export type Piece={uid?:string;kind:string;x:number;z:number;turn:number};
 export type Addons=Record<string,{category:string;tint:string;model:string}>;
 export function pocketAfter(design:Design,layout:Piece[]){
   const counts={...design.pocket};
@@ -24,16 +24,16 @@ export function starter():Design{
   return {layout,look:Object.fromEntries(Object.entries(choices).map(([k,v])=>[k,v[0]])) as Look};
 }
 export type Point={x:number;z:number};
-export function free(layout:Piece[],x:number,z:number){
-  return x>=0&&x<=10&&z>=0&&z<=7&&!layout.some(p=>p.x===x&&p.z===z);
+export function free(layout:Piece[],x:number,z:number,bounds=[11,8]){
+  return x>=0&&x<bounds[0]&&z>=0&&z<bounds[1]&&!layout.some(p=>p.x===x&&p.z===z);
 }
-export function route(layout:Piece[],from:Point,to:Point){
-  const queue=[{...from,path:[] as Point[]}],seen=new Set([from.z*11+from.x]);
+export function route(layout:Piece[],from:Point,to:Point,bounds=[11,8]){
+  const queue=[{...from,path:[] as Point[]}],seen=new Set([from.z*bounds[0]+from.x]);
   for(const step of queue){
     if(step.x===to.x&&step.z===to.z)return step.path;
     for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
-      const x=step.x+dx,z=step.z+dz,id=z*11+x;
-      if(free(layout,x,z)&&!seen.has(id)){
+      const x=step.x+dx,z=step.z+dz,id=z*bounds[0]+x;
+      if(free(layout,x,z,bounds)&&!seen.has(id)){
         seen.add(id);queue.push({x,z,path:[...step.path,{x,z}]});
       }
     }

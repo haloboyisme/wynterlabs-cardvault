@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.solo import command, identities, progress
 from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
 from app.collection_value import collection_price
@@ -186,18 +187,21 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build"]
+    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "project", "sample",
+                    "light", "seat", "exhibit", "complete", "finish", "expand", "link",
+                    "travel", "seed", "favorite", "outfit", "snapshot"]
+    value: str = Field(default="", max_length=40)
     look: dict[str, str] | None = Field(default=None, max_length=9)
     layout: list[Piece] | None = Field(default=None, max_length=32)
     slot: int = Field(default=0, ge=0, le=5)
     card: UUID | None = None
-    style: int = Field(default=0, ge=0, le=2)
+    style: int = Field(default=0, ge=0, le=4)
 
 
 def room_view(data, owned):
     saved = data.get("room", {})
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
-    return dict(**design(saved), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
+    return dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
                 theme=saved.get("theme", 0), events=saved.get("events", []))
 
 
@@ -209,16 +213,28 @@ def apply_room(data, owned, edit):
     event = {"at": datetime.now(UTC).isoformat(), "action": edit.action,
              "revision": edit.revision + 1}
     if edit.action in ("dress", "build"):
+        before = room["layout"]
+        if edit.action == "build":
+            event["previous_pocket"] = room["pocket"]
         customize(room, edit, event)
+        if edit.action == "build":
+            identities(room, before, event)
+            flags = room["solo"]["room"]
+            if not any(p["kind"] == "lamp" for p in room["layout"]):
+                flags["light"] = False
+            if not any(p["kind"] in ("chair", "stool") for p in room["layout"]):
+                flags["seated"] = False
     elif edit.action == "upgrade":
         if len(slots) >= 6 or not all(slots):
             raise AppError(409, "locked", "Fill every spot before expanding. Six is the limit.")
         slots.extend([None, None])
         event["size"] = len(slots)
     elif edit.action in ("avatar", "theme"):
+        if edit.action == "avatar" and edit.style > 2:
+            raise AppError(422, "invalid", "Choose a valid avatar.")
         event["before"] = room[edit.action]
         room[edit.action] = event["after"] = edit.style
-    else:
+    elif edit.action in ("place", "clear"):
         if edit.slot >= len(slots):
             raise AppError(409, "locked", "That shelf is locked.")
         key = str(edit.card) if edit.action == "place" else None
@@ -226,6 +242,8 @@ def apply_room(data, owned, edit):
             raise AppError(409, "unavailable", "Choose another card from your collection.")
         event.update(slot=edit.slot, before=slots[edit.slot], after=key)
         slots[edit.slot] = key
+    else:
+        command(room, edit, event)
     room["events"] = [event, *room["events"][:49]]
     room.pop("revision")
     return {**data, "room": room, "revision": edit.revision + 1}
