@@ -27,6 +27,67 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 - **Protect edits.** If changes are pending, offer **Save and exit**, **Discard and exit** or **Keep building** before exiting or crossing a doorway. A failed save keeps the draft open. Close stale menus on area changes. Recheck ownership on the server for every edit.
 - **Acceptance checks.** Test both sides of a plot boundary, visits, touch controls, keyboard-only play, chat typing, unsaved edits and lost permissions. Neither the toolbar nor a shortcut can bypass area restrictions.
 
+## House design and room ranks
+
+**Planned.** Each player can grow a home to **250 rooms total**, across all floors. Each room has its own rank, goals and expandable footprint up to **500 × 500 tiles**. The shop counts as room one. Sizes below are playable floor tiles. The rank names, intermediate sizes and pacing are proposals for playtesting.
+
+### Commercial visual direction
+
+Prototype two looks on the same furnished room before expanding the asset library. Keep the locked 32° camera, visible doors, readable cards and current cartoon option.
+
+- **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Use this as the proposed default.
+- **Neon Arcade** uses midnight blue, luminous edge trim, cel-shaded props, animated marquees and bold illustrated signs. Offer a still version for reduced motion.
+- Give each collection coordinated walls, floors, trim, windows, doors, stairs and furniture in several finishes. Let players preview a complete set, mix individual pieces and undo changes without spending currency.
+- Keep play centered on the room. Show the room name, rank and next goal in one compact strip. Open the full goal list on demand. In Build, show a searchable furniture tray, placement preview, rotation, cost and a persistent exit button. Test a furnished scene on a phone and a desktop for legibility, occlusion and responsiveness.
+
+### How a room grows
+
+Choose a room purpose and layout, then complete goals in that room. Show progress, the next floor plan and rewards before players commit. Complete the goals in the next row to earn that rank. Players choose when and where to extend the floor, keeping existing placements and door links intact.
+
+| Rank | Maximum footprint | Example goals to earn this rank | Unlock |
+|---|---|---|---|
+| 1 · Starter | 11 × 8 | Choose a purpose and name the room | Basic furniture and a starter task |
+| 2 · Furnished | 20 × 20 | Place three different useful objects and use one | One additional room permit, door kit and wall finishes |
+| 3 · Established | 40 × 40 | Complete two distinct room activities and connect a doorway | Stairs, new floor layouts and lighting controls |
+| 4 · Specialty | 80 × 80 | Complete a purpose-specific project, such as a labeled exhibit | Specialty workstations and coordinated decor |
+| 5 · Showcase | 150 × 150 | Finish three different advanced projects and save a themed layout | Custom signs, lighting presets and a room badge |
+| 6 · Landmark | 300 × 300 | Build three functional zones and complete a challenge in each | Large architectural pieces and travel markers |
+| 7 · Masterwork | 500 × 500 | Finish a multi-step capstone and pass a walkability check | Maximum floor area, signature centerpiece and permanent title |
+
+Each room earns one permit the first time it reaches Rank 2, up to the account cap. Spend a permit at a free doorway or staircase to create a connected room. Never require a fully ranked room before starting another. Offer a searchable floor directory, favorites, a map, fast travel and Return home. Separate **house level** (overall milestones) from **room rank** (local upgrades). Keep shelf capacity separate from both.
+
+**Example first session.** Build a reading nook with a chair, bookshelf and lamp. Sit down and turn on the lamp. Claim Rank 2, preview the larger floor and use the first permit to connect a greenhouse. The greenhouse starts at Rank 1 with planting goals. The reading nook keeps its rank.
+
+### Room and object catalog
+
+Start with the existing chair, stool, bed, desk, plant, lamp, books, case and speaker. Keep Sit, Rest and Examine. The following designs, interactions and goal examples are planned.
+
+| Room design | Objects and actions | Example project |
+|---|---|---|
+| Collector gallery | Arrange a rotating case, caption a binder stand, aim spotlights | Curate a three-piece exhibit using owned or starter items |
+| Living room | Sit on a sectional, change TV channels, dim lamps | Save a movie-night lighting scene |
+| Kitchen and dining room | Gather ingredients, cook at a stove, set a table | Complete a three-course menu |
+| Bedroom and dressing room | Rest in bed, mix outfits at a mirror, save wardrobe presets | Design a matching outfit and room theme |
+| Bathroom and spa | Run a fountain, fold towels, blend scents | Create a relaxation routine |
+| Library and study | Sort shelves, read clues, solve a desk puzzle | Complete a mystery collection |
+| Greenhouse and courtyard | Sow seeds, water planters, graft flowers | Grow three varieties without a daily attendance requirement |
+| Workshop and garage | Use a workbench, repaint furniture, repair a cabinet | Restore a coordinated furniture set |
+| Arcade and game room | Play cabinets, practice at a card table, post personal scores | Complete three different solo challenges |
+| Music and art studio | Mix speaker settings, paint a mural, frame artwork | Create and exhibit an original piece |
+| Companion den | Groom a pet, train tricks, arrange an obstacle course | Complete a companion skill circuit |
+| Rooftop observatory | Aim a telescope, chart stars, place constellation lights | Finish a seasonal sky chart with a catch-up path |
+| Ballroom and lounge | Arrange seating, cue lights, host a gathering or rehearse solo | Complete an event plan |
+| Attic and basement | Open storage trunks, label bins, link stairs | Organize a collection and mark a return route |
+
+Each catalog entry defines footprint, usable sides, interaction range, poses, ownership and visitor permissions, compatible rooms, goal events and accessible alternatives. Show supported actions in the context menu and explain locked actions in Examine. Give each purpose a free solo path. Repeated placement, buying duplicates or waiting online cannot substitute for completing goals.
+
+### Delivery and acceptance checks
+
+1. Prototype a furnished reading nook, gallery and greenhouse with two art treatments, ranks 1–3, a connected second room and one complete upgrade loop. Preserve existing shop contents and shelf progress.
+2. Store room ID, owner, purpose, rank, bounds, linked exits, goal version and progress. Validate actions on the server. Record each promotion, permit, reward and currency change once with before/after values. Keep completed ranks through redecorating. Changing purpose cannot reset claimed rewards. Test retries, simultaneous claims, restore and room deletion without item loss or permit farming.
+3. Load only the current room and visible sections, store occupied cells and changed floor sections, and route long walks through connected zones. Stream distant decorations at lower detail. A full home can span 62.5 million tiles. Never allocate that grid at sign-in.
+4. Benchmark dense and sparse rooms on phones, tablets, desktops and Raspberry Pi browsers. Test a 250-room save, a 500 × 500 floor, stairs between floors, blocked landings and backup recovery. Reject room 251 and either dimension above 500, including simultaneous requests. Publish measured performance before enabling the largest ranks.
+
 ## Delivery order
 
 The private preview is implemented through 2.7.22. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
@@ -37,7 +98,7 @@ The private preview is implemented through 2.7.22. Each later step needs a revie
 | 2.7.20 • 3D | Front-facing 32° room, walking, nine character options and a furniture grid. | Validate item IDs, bounds, overlap, spawn, account revision and local catalog isolation. |
 | 2.7.21–22 | Context menus, Play navigation, private pockets and furniture poses. | Check right-click, long press, undo and saved counts. |
 | Next • whole site | Shared silhouettes, illustrated icons, ink outlines, two-tone shadows and purple, gray and mint accents. Collector stays quiet. Play gets illustrated locations. | Review Home, login, dashboard, search, details, scanner, import, collection, decks, settings, staff pages and errors. Keep existing themes, prices-hidden choices, keyboard focus and reduced motion. |
-| Room builder | Move furniture on a small grid, edit a shop sign and outfit, preview and undo. Display a set binder, packs, graded cards and custom collectibles. | Validate dimensions, placement limits and item references. Save across devices. Missing assets get placeholders. |
+| Room builder | Grow up to 250 ranked rooms of up to 500 × 500 tiles each, edit a shop sign and outfit, preview and undo. Display a set binder, packs, graded cards and custom collectibles. | Validate dimensions, placement limits and item references. Save across devices. Missing assets get placeholders. |
 | Progression | Earn decor for a themed shelf, a completed checklist or a creative challenge. Add a seasonal display challenge with several free paths. | Cap size and reward frequency. No rewards for repeat scanning, account farming or raw card value. No penalties for missing days. |
 | Safety before visitors | Private by default. Invite a friend to a curated copy of the room. Preset greetings first. | Block, mute, report, appeal, rate limits, privacy review, age safeguards, trained moderation and a tested emergency shutdown. No open messaging at launch. |
 | Town and play | Small instanced plaza, opt-in presence, shop visits, solo practice, quick cooperative games and casual tables. | Server checks movement, seat assignment, game actions and timeouts. Rejoin after disconnection. Hide blocked users and enforce capacity. |
@@ -62,7 +123,7 @@ The preview stores slot references, style IDs and 50 recent changes in the exist
 | item_types, item_definitions, item_versions, assets | Namespaced ID, kind, schema version, creator, rights, content digest, dimensions, slot types, limits, review state. Include cards, sets, sealed products, furniture, pets, clothing, badges and custom types. |
 | issuers, attestations, revocations | Owner-approved company, permitted scope, exact subject and version, evidence reference, issuance, expiry, decision and revocation. A scan is a private claim. Recheck status at trade and match time. |
 | holdings, ownership_events, reservations | Separate physical claims and issued digital units. Unique unit IDs, authoritative world, owner, quantity and ledger references. No negative balances or simultaneous reservations. |
-| rooms, placements, quests, completions, grants | Owner, bounds, slot, item reference, unlock rule, progress and one grant per player and milestone. |
+| rooms, placements, quests, completions, grants | Owner, bounds, slot, item reference, unlock rule, progress and one grant per player, room and milestone for room rewards, with account-wide limits for house rewards. |
 | invitations, friendships, blocks, reports, cases, appeals | Consent, expiry, visibility, evidence references, assigned reviewer, action, reason and independent appeal. |
 | offers, offer_lines, confirmations, transfers, disputes | Versioned terms, mutual confirmations, expiry, idempotency key, status and receipt. Changing terms clears both approvals. |
 | seasons, events, entries, matches, moves, results, ratings | Rules version, UTC schedule, server sequence, replay, final result, adjustments and reason. |
