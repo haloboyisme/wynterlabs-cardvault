@@ -2,7 +2,9 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
-Next for Play — [polish the solo experience](STARLIGHT.md#polish-the-solo-experience). Playtest the Phase 2 quests, expansion, reveals, zoom and three-wall door planner on desktop, mobile and controllers. Drawer inventory and food systems follow later.
+Next for Play — [Phase 3 furniture scale and visual redesign](STARLIGHT.md#phase-3-priority--furniture-scale-and-visual-redesign). Start with beds two or three tiles long and a full lying-down pose. Apply appropriate sizes and usable space to every object. Compare new room art and simpler controls on phone and desktop before expanding the catalog.
+
+Continue to [polish the solo experience](STARLIGHT.md#polish-the-solo-experience). Playtest the Phase 2 quests, expansion, reveals, zoom and three-wall door planner on desktop, mobile and controllers. Drawer inventory and food systems follow later.
 
 Longer term — [house designs, interactive furniture and room ranks](STARLIGHT.md#house-design-and-room-ranks). Grow up to 250 rooms per player, each up to 500 × 500 tiles.
 

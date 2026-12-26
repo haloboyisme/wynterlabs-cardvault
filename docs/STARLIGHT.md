@@ -2,6 +2,27 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Phase 3 priority — furniture scale and visual redesign
+
+**Planned.** Start with one furnished bedroom before expanding the catalog or adding rooms. Use it to test how objects fit the player and how the game looks and feels on a phone and desktop.
+
+### Furniture that fits the player
+
+- Start with a **1 × 2 tile bed** and a **1 × 3 tile long bed**. Test both against the tallest avatar. Rest should walk the player to an open side, turn them, then lay them horizontally with their head on the pillow and feet on the mattress. Get up returns them to a clear tile. If no side is reachable, explain what to move.
+- Audit every existing object and require the same sizing rules for future items and local add-ons. Record the tiles each object occupies, the sides players can approach, and the position and direction of each pose. A chair needs a seat and legroom, a sofa needs separate sitting positions, a desk needs workspace in front and a cabinet needs room to open. Keep small props compact.
+- Rotate the model, occupied tiles and interaction points together. In Build, show the full outline, approach arrows and blocked tiles with symbols as well as color. Check placement, walking, rotation, undo, templates and saved layouts against the same rules on the client and server. Protect entrances, doors, stairs and paths.
+- Preserve existing saves and item IDs. Let players reposition older pieces that need more space without losing or duplicating them. Log placement conflicts and failed interactions for repair.
+- **Acceptance test.** Rotate both beds in all four directions, try them beside walls and doors, rest, get up and reload. Check that the player stays on the mattress, cannot walk through furniture and can still reach the exit. Repeat the relevant checks for every object.
+
+### New art and interface direction
+
+Rework the room art and the controls together. Compare two original, polished 90s cartoon MMO concepts using the same bedroom, avatar and card display. Show Walk and Build on desktop and phone before choosing a default. Keep [Gallery House and Neon Arcade](#commercial-visual-direction) as references and leave the final look open for review.
+
+- Redesign avatar proportions, faces, furniture silhouettes, wall and floor detail, lighting and shadows. Keep the locked 32° view and make the player, usable objects and collectible cards easy to spot.
+- Give the room most of the screen. Replace stacked panels with one compact goal, a small action bar and contextual right-click or long-press menus. Keep advanced settings tucked away. Open a furniture tray only in Build, with Rotate, Undo and Exit always reachable.
+- Carry the chosen type, icons, spacing and controls through Home, Collection Studio and Scanner. Preserve quick scanning and collection access outside the game.
+- **Acceptance test.** A first-time player can find the bed, rest, move it, exit Build and return home without a guide. Check touch, mouse, keyboard and controller, reduced motion, readable text and low-detail performance.
+
 ## Phase 2 · 2.7.28–32
 
 Quest guidance now uses one objective, a reward preview, optional help and in-room markers. Beyond the window adds zoom, navigation, paired wall planning, expansion previews, seasonal art and skippable reveals. The checklist below remains the playtest guide. Verify touch on physical devices, controller mapping, low-end frame rates and uncoached play before multiplayer.
@@ -122,7 +143,7 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 
 Prototype two looks on the same furnished room before expanding the asset library. Keep the locked 32° camera, visible doors, readable cards and current cartoon option.
 
-- **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Use this as the proposed default.
+- **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Compare this option during the Phase 3 design review.
 - **Neon Arcade** uses midnight blue, luminous edge trim, cel-shaded props, animated marquees and bold illustrated signs. Offer a still version for reduced motion.
 - Give each collection coordinated walls, floors, trim, windows, doors, stairs and furniture in several finishes. Let players preview a complete set, mix individual pieces and undo changes without spending currency.
 - Keep play centered on the room. Show the room name, rank and next goal in one compact strip. Open the full goal list on demand. In Build, show a searchable furniture tray, placement preview, rotation, cost and a persistent exit button. Test a furnished scene on a phone and a desktop for legibility, occlusion and responsiveness.
@@ -179,7 +200,7 @@ Each catalog entry defines footprint, usable sides, interaction range, poses, ow
 
 Use the [single-player plan](#single-player-first) to schedule work through Progression. Keep security, backups and accessibility active throughout. Safety before visitors through Optional funding form the later roadmap.
 
-The private preview is implemented through 2.7.27. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
+The private preview is implemented through 2.7.32. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
 
 | Stage | Player experience | Exit check |
 |---|---|---|
