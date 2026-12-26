@@ -2,7 +2,7 @@ import {createPortal} from "react-dom";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Scene,floorPoint,width,height} from "./mesh";
 import {actor,roomMesh} from "./models";
-import {choices,items,free,route,starter,type Addons,type Design,type Look,type Piece,type Point} from "./world";
+import {pocketAfter,choices,items,free,route,starter,type Addons,type Design,type Look,type Piece,type Point} from "./world";
 
 const spawn={x:5,z:5};
 const dirs:Record<string,number[]>={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};
@@ -21,9 +21,11 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
   const foreground=useRef<HTMLCanvasElement>(null);
   const path=useRef<Point[]>([]),frame=useRef(0),direction=useRef(0);
   const drag=useRef(-1);
+  const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
+  const pocket=pocketAfter(design,layout);
   const build=mode==="Build";
   const dirty=build?JSON.stringify(layout)!==JSON.stringify(design.layout):JSON.stringify(look)!==JSON.stringify(design.look);
-  useEffect(()=>{tell("");},[mode]);
+  useEffect(()=>{tell("");if(mode!=="Walk")sit(null);},[mode]);
   const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build),[layout,theme,addons,build]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(spawn);
@@ -42,6 +44,9 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       scene.zoom=2.25;
       actor(scene,look,addons,5,6.65,0,0);
       scene.zoom=1;
+    }else if(seat&&mode==="Walk"){
+      const {item,pose}=seat;
+      actor(scene,look,addons,item.x,item.z,item.turn*Math.PI/2,0,pose);
     }else actor(scene,look,addons,x,z,yaw,phase);
     scene.outline();
     canvas.current.getContext("2d")?.putImageData(scene.image,0,0);
@@ -49,7 +54,7 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     const layer=foreground.current?.getContext("2d");
     if(layer){
       layer.clearRect(0,0,width,200);
-      if(z<3||mode==="Character"||layout.some(p=>p.z<2)){
+      if(seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
         for(let j=0;j<width*200;j++)if(scene.ids[j]===-1)scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,200);
       }
@@ -60,8 +65,9 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     if(build||mode==="Character"||!free(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
     paint(position.current.x,position.current.z,0,0);
     return ()=>cancelAnimationFrame(frame.current);
-  },[ground,look,mode,cursor]);
+  },[ground,look,mode,cursor,seat]);
   function walk(steps:Point[]){
+    if(seat){sit(null);return;}
     if(!steps.length)return;
     cancelAnimationFrame(frame.current);
     path.current=steps;
@@ -113,7 +119,8 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       destination.current=null;
     }
   },[mode]);
-  type Option=[string,()=>void];
+  type Option=[string,()=>void,boolean?];
+  const [detail,inspect]=useState("");
   const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
   const popup=useRef<HTMLDivElement>(null);
   const hold=useRef(0),origin=useRef([0,0]),consumed=useRef(false);
@@ -146,20 +153,31 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     const p=floorPoint(u,v),id=scene?.ids[v*width+u]??-1;
     const options:Option[]=[];
     let title="Shop";
+    const branch=(name:string,children:Option[]):Option=>[name,()=>{
+      show({x,y,title:title+" · "+name,options:[...children,["Back",()=>show({x,y,title,options})]]});
+    },true];
     if(card){
       title=card.getAttribute("aria-label")||"Display";
       options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
     }else if(id===-2||mode==="Character"){
       title="Your character";
-      options.push(["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]);
+      const self:Option[]=[["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
+      if(seat)self.unshift(["Stand up",()=>sit(null)]);
+      options.push(branch("Actions",self));
     }else if(layout[id]){
       const item=layout[id];
       title=label(item.kind);
       const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
-      options.push(["Move",selectItem],["Rotate",()=>{
+      const model=addons[item.kind]?.model??item.kind;
+      const pose=model==="bed"?"Rest":["chair","stool"].includes(model)?"Sit":"";
+      const info:Record<string,string>={chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
+      const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
+      if(pose)use.unshift([pose,()=>{tab("Walk");sit({item,pose});}]);
+      if(model==="case")use.push(["View displays",()=>tab("Cards")]);
+      options.push(branch("Actions",use),branch("Move item",[["Move",selectItem],["Rotate",()=>{
         selectItem();remember([...history.slice(-29),layout]);
         arrange(layout.map((a,j)=>j===id?{...a,turn:(a.turn+1)%4}:a));
-      }],["Remove",()=>{tab("Build");update(layout.filter((_,j)=>j!==id));}]);
+      }],["Pocket",()=>{tab("Build");update(layout.filter((_,j)=>j!==id));}]]));
     }else if(free(layout,p.x,p.z)){
       title="Floor · "+(p.x+1)+", "+(p.z+1);
       if(build&&(selected||kind))options.push(["Place here",()=>{point(p);put(p);}]);
@@ -182,13 +200,15 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       onKeyDown={e=>{
         const buttons=Array.from(e.currentTarget.querySelectorAll("button"));
         const i=buttons.indexOf(document.activeElement as HTMLButtonElement);
+        if(e.key==="ArrowRight"&&buttons[i]?.hasAttribute("aria-haspopup"))buttons[i].click();
+        if(e.key==="ArrowLeft")buttons.find(b=>b.textContent==="Back")?.click();
         if(e.key==="Escape"){show(null);canvas.current?.focus();}
         if(e.key==="ArrowDown"||e.key==="ArrowUp"){
           e.preventDefault();buttons[(i+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();
         }
       }}>
       <strong>Choose action</strong><span>{menu.title}</span>
-      {menu.options.map(([name,act])=><button role="menuitem" key={name} onClick={()=>{show(null);act();}}>{name}</button>)}
+      {menu.options.map(([name,act,sub])=><button aria-haspopup={sub?"menu":undefined} role="menuitem" key={name} onClick={()=>{show(null);act();}}>{name}</button>)}
       <button role="menuitem" onClick={()=>show(null)}>Cancel</button>
     </div>,document.body)}
     <div className="world-view"
@@ -231,6 +251,8 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
       {children}
       <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
     </div>
+    {seat&&<button onClick={()=>sit(null)}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
+    {detail&&<div className="item-info" role="status">{detail} <button onClick={()=>inspect("")}>Close</button></div>}
     <small>Right-click or hold to choose an action.</small>
     <div className="world-controls">
       {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
@@ -238,6 +260,8 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
     </div>
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy}>
       {build?<><p>Drag furniture, or select it and tap an empty tile. Gold marks your entrance.</p>
+        <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.map(([key,n])=>
+          <button key={key} onClick={()=>{choose(key);pick(-1);tell("Choose a free tile to place this piece.");}}>{label(key)} × {n}</button>)}</div>
         <label>Add furniture<select value={kind} onChange={e=>{choose(e.target.value);pick(-1);tell("Tap an empty floor tile.");}}>
           <option value="">Choose item</option>{[...items,...Object.keys(addons).filter(k=>addons[k].category==="furniture")].map(k=><option key={k} value={k}>{label(k)}</option>)}
         </select></label>
@@ -246,7 +270,7 @@ export function World({panel,design,addons,theme,busy,mode,tab,save,children}:Pr
         </select></label>
         <div><button disabled={!selected&&!kind} onClick={()=>put(cursor)}>Place here</button>
         <button disabled={!selected} onClick={()=>{arrange(layout.map((v,j)=>j===picked?{...v,turn:(v.turn+1)%4}:v));remember([...history.slice(-29),layout]);}}>Rotate</button>
-        <button disabled={!selected} onClick={()=>update(layout.filter((_,j)=>j!==picked))}>Remove</button>
+        <button disabled={!selected} onClick={()=>update(layout.filter((_,j)=>j!==picked))}>Pocket</button>
         <button disabled={!history.length} onClick={()=>{arrange(history[history.length-1]);remember(history.slice(0,-1));pick(-1);tell("");}}>Undo</button>
         <button onClick={()=>update(starter().layout)}>Starter layout</button></div>
       </>:<div className="closet">{(Object.keys(choices) as (keyof Look)[]).map(cat=><label key={cat}>

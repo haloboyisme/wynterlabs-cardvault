@@ -7,7 +7,13 @@ export const choices={
 export type Look=Record<keyof typeof choices,string>;
 export type Piece={kind:string;x:number;z:number;turn:number};
 export type Addons=Record<string,{category:string;tint:string;model:string}>;
-export type Design={look:Look;layout:Piece[]};
+export function pocketAfter(design:Design,layout:Piece[]){
+  const counts={...design.pocket};
+  for(const {kind} of design.layout)counts[kind]=(counts[kind]??0)+1;
+  for(const {kind} of layout)counts[kind]=Math.max(0,(counts[kind]??0)-1);
+  return Object.entries(counts).filter(([,n])=>n>0);
+}
+export type Design={pocket?:Record<string,number>;look:Look;layout:Piece[]};
 export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker"];
 export function starter():Design{
   const layout:Piece[]=[];

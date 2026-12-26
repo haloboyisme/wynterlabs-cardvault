@@ -1,5 +1,5 @@
 import {World,type Mode} from "../game/RoomWorld";
-import {starter,type Addons,type Design} from "../game/world";
+import {pocketAfter,starter,type Addons,type Design} from "../game/world";
 import {useEffect, useState} from "react";
 import {Link} from "react-router-dom";
 import {useAuth} from "../app/auth";
@@ -68,7 +68,10 @@ function Shop({demo}:{demo:boolean}){
         const revision=current.revision+1;
         next={...current,slots,revision,events:[{...change,revision,at:new Date().toISOString()},...current.events.slice(0,49)]};
         if(change.look)next.look=change.look;
-        if(change.layout)next.layout=change.layout;
+        if(change.layout){
+          next.pocket=Object.fromEntries(pocketAfter(current,change.layout));
+          next.layout=change.layout;
+        }
         if(change.action==="avatar"||change.action==="theme")next[change.action]=change.style??0;
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,revision:current.revision})});
       setRoom(next);

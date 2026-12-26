@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.22
+Play opens Starlight from the sidebar. Examine, sit, rest and pocket private furniture. Saving a layout stores unused decor by type. Guest edits reset on exit. New cartoon marquee and city lights.
+
 ## 2.7.21
 Right-click or hold in the 3D shop for actions specific to the floor, furniture, character and display slots.
 

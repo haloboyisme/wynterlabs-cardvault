@@ -52,3 +52,15 @@
 .room-actions button:is(:hover,:focus-visible){background:#574187;color:#fff2ab;outline:none}
 .room-actions button:last-child{color:#cec3e6;border-top:1px solid #51456a}
 @media(pointer:coarse){.room-actions button{min-height:44px}}
+
+/* Starlight TV */
+.fox-shop .shop-top{background:radial-gradient(#fff2 1.4px,transparent 1.6px) 0 0/9px 9px,linear-gradient(116deg,#382164 55%,#813da0 55% 61%,#fa578d 61% 63%,#281e4b 63%);padding:1.1rem 1.4rem;border:3px solid #201635;box-shadow:0 5px #100d24,inset 0 3px #bfa2ff;border-radius:20px}
+.fox-shop .shop-top strong{color:#8ffdec;letter-spacing:.06em}
+.fox-shop .shop-top h1{font-weight:1000;color:#ffdb59;font-style:italic;text-shadow:2px 2px #391950,4px 4px #f4468f,6px 6px #1d173c;transform:rotate(-2deg);padding-bottom:.3rem}
+.fox-shop .shop-top h1:before{content:"✦ ";color:#73fff3}
+.fox-shop .mode-tabs button,.fox-shop .shop-top a{background:#382663;color:white;font-weight:800;border:2px solid #1a1331;box-shadow:inset 0 2px #9a7ddd,0 3px #201532}
+.fox-shop .mode-tabs button[aria-pressed=true],.fox-shop .shop-top a:hover{background:#ffce56;color:#301548;box-shadow:inset 0 3px #fff6ad,0 3px #cd407c}
+.fox-shop .world-view{border:4px solid #271949;box-shadow:0 0 0 2px #84eddf,0 5px #362359;background:radial-gradient(#ffffff26 1px,transparent 2px) 0 0/13px 13px,linear-gradient(#332166,#9852a7)}
+.fox-shop .shop-panel{border:3px solid #412863;box-shadow:inset 0 5px #f9619b,0 4px #231533}
+.room-actions button[aria-haspopup]::after{content:"▸";float:right;color:#ffc954}
+.fox-shop .item-info{padding:.6rem;background:#332655;color:#fff3b9;border-radius:10px}

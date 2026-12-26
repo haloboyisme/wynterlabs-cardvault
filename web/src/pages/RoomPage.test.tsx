@@ -69,3 +69,18 @@ it("targets a floor tile without walking or placing on right click",()=>{
   expect(screen.getByText("Tile 6, 1")).toBeVisible();
   expect(screen.getByText("Save layout")).toBeDisabled();
 });
+
+it("returns a pocketed piece to the layout once",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Build");
+  fireEvent.change(screen.getByLabelText(/Move existing/),{target:{value:"0"}});
+  click("Pocket");
+  click("Save layout");
+  click("Plant × 1");
+  click("Place here");
+  expect(screen.queryByText("Plant × 1")).toBeNull();
+  click("Undo");
+  expect(screen.getByText("Plant × 1")).toBeVisible();
+});

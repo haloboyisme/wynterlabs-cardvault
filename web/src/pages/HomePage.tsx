@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.22", "Starlight after dark", "Open Play and right-click furniture to sit, rest or pocket it. Save your layout to keep changes."],
   ["V2.7.21", "Right-click or hold to interact in your shop", "Create a character, mix outfits and rearrange your room. Walk with arrow keys or tap the floor."],
   ["V2.7.19", "Starlight Card Shop", "Display your cards, choose a fox shopkeeper and unlock two more shelves. Your room is private. Guests can try sample cards."],
   ["V2.7.18", "Simpler navigation", "Scan from Home or open your binders directly. Expand Advanced tools for imports, price alerts and duplicate management."],
@@ -124,7 +125,7 @@ export function HomePage() {
       </section>}
 
       <details className="vault-more" id="whats-new">
-        <summary>What’s new · V2.7.21</summary>
+        <summary>What’s new · V2.7.22</summary>
         <div className="home-update-grid">
           {updates.map(([label,title,copy])=><article className="home-update-card" key={title}>
             <span>{label}</span><h3>{title}</h3><p>{copy}</p>

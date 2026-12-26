@@ -14,6 +14,14 @@ class RoomTests(unittest.TestCase):
         edit = RoomEdit(revision=self.data["revision"], action=action, **kwargs)
         self.data = apply_room(self.data, self.keys, edit)
 
+    def test_private_pocket_uses_saved_counts(self):
+        original = room_view(self.data, self.keys)["layout"]
+        self.edit("build", layout=original[1:])
+        self.assertEqual(self.data["room"]["pocket"], {"plant": 1})
+        self.edit("build", layout=original)
+        self.assertEqual(self.data["room"]["pocket"], {})
+        self.assertEqual(room_view({"revision": 0}, [])["pocket"], {})
+
     def test_progression(self):
         for index, key in enumerate(self.keys):
             if index in (2, 4):

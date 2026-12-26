@@ -1,4 +1,5 @@
 """Official choices and opt-in host-local, data-only palette extensions."""
+from collections import Counter
 import logging
 import os
 from functools import lru_cache
@@ -68,7 +69,8 @@ def design(saved):
             look[cat] = OPTIONS[cat][0]
     defaults = [dict(kind=k, x=x, z=z, turn=0) for k,x,z in START]
     layout = [p for p in saved.get("layout", defaults) if allowed("furniture", p["kind"])]
-    return dict(look=look, layout=layout)
+    pocket = {k: n for k, n in saved.get("pocket", {}).items() if allowed("furniture", k)}
+    return dict(look=look, layout=layout, pocket=pocket)
 
 
 def customize(room, edit, event):
@@ -89,4 +91,9 @@ def customize(room, edit, event):
         layout = [p.model_dump() for p in edit.layout]
         event.update(removed=[p for p in room["layout"] if p not in layout],
                      added=[p for p in layout if p not in room["layout"]])
+        # Free decor is fungible. Only the locked account snapshot supplies stock.
+        stock = Counter(room["pocket"])
+        stock.update(p["kind"] for p in room["layout"])
+        stock.subtract(p["kind"] for p in layout)
+        room["pocket"] = dict(+stock)
         room["layout"] = layout
