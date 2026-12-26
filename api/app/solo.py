@@ -2,6 +2,7 @@
 from copy import deepcopy
 from uuid import uuid4
 
+from app.skills import expand, pairs
 from app.errors import AppError
 from app.room_catalog import allowed, cells, legacy_layout
 
@@ -124,8 +125,9 @@ def command(room, edit, event):
             require(len(r["done"]) == 2)
         r["finish"] = value
     elif key == "expand":
-        require(r["rank"] > r["size"])
-        r["size"] = r["rank"]
+        expand(s, event)
+    elif key in ("deal", "pairs"):
+        pairs(s, key, value)
     elif key in ("link", "relocate"):
         parts = value.split(":")
         require(len(parts) in (1, 5) and parts[0] in ("door", "stairs"))

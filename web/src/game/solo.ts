@@ -1,6 +1,6 @@
 import type {FinishSet} from "./Finishes";
 import type {Design,Look,Piece} from "./world";
-export type Task="entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
 export type Local={entry?:Port;showcase?:Port;packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
@@ -13,7 +13,7 @@ export function landing([wall,n]:Port,w:number,h=w===11?8:w){
 export function legacy(layout:Piece[]):Port{
   return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];
 }
-export type Solo={presets?:{name:string;surfaces:FinishSet}[];drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
+export type Solo={xp?:Record<string,number>;blooms?:string[];wins?:number;round?:{id:string;deck:string};presets?:{name:string;surfaces:FinishSet}[];drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
 export function initial():Solo{
   return {here:"shop",other:null,link:"",favorites:[],outfits:[],journal:[],room:{done:[],rank:1,size:1,light:false,project:"",finish:"",seed:"",snapshot:null,cards:[],seated:false,sample:""}};
 }
@@ -39,7 +39,13 @@ export function preview(next:Design & {solo:Solo;theme:number},action:string,val
       }
       break;
     case "finish":r.finish=value;break;
-    case "expand":r.size=r.rank;break;
+    case "deal":{
+      const deck=Array.from("01230123");
+      for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+      s.round={id:crypto.randomUUID().slice(0,8),deck:deck.join("")};break;
+    }
+    case "pairs":if(s.round&&value.startsWith(s.round.id+":")){s.wins=(s.wins??0)+1;delete s.round;}break;
+    case "expand":if(r.size<r.rank)r.size++;break;
     case "seed":r.seed=value;break;
     case "relocate":
     case "link":{
@@ -79,5 +85,5 @@ export function preview(next:Design & {solo:Solo;theme:number},action:string,val
       if(!next.layout.some(p=>p.kind==="lamp"))r.light=false;
       if(!next.layout.some(p=>["chair","stool"].includes(p.kind)))r.seated=false;
   }
-  if(s.other&&r.done.length===2)r.rank=3;
+  if(s.other){if(s.room.done.length===2)s.room.rank=3;if(s.other.room.done.length===2)s.other.room.rank=3;}
 }

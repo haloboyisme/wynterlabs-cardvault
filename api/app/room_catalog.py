@@ -3,7 +3,7 @@ from collections import Counter
 import logging
 import os
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
@@ -20,7 +20,7 @@ OPTIONS = {
     "shoes": ("cream", "berry", "black", "aqua"),
     "eyes": ("indigo", "jade", "amber"),
 }
-FURNITURE = ("chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer", "clock", "bonsai", "vase", "console", "computer", "laptop")
+FURNITURE = ("cardshelf","cardstand","boxcase","deckrack","chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer", "clock", "bonsai", "vase", "console", "computer", "laptop")
 START = [("plant",0,0),("books",1,0),("books",2,0),("desk",4,1),("desk",6,1),
          ("lamp",7,0),("plant",10,0),("case",9,1),("chair",1,4),("stool",2,5),
          ("speaker",9,5),("plant",10,6)]
@@ -51,6 +51,9 @@ def host_items():
 
 class Piece(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    display: list[Annotated[str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")]] = Field(default_factory=list, max_length=6)
+    products: list[Annotated[str, Field(max_length=48)]] = Field(default_factory=list, max_length=6)
+    caption: str = Field(default="", max_length=48)
     tint: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")
     compact: bool = False
     kind: str = Field(max_length=40)
@@ -65,7 +68,7 @@ def allowed(category, key):
         host_items().get(key, {}).get("category") == category)
 
 
-SIZES = {"bed": (1, 2), "longbed": (1, 3), "desk": (2, 1),
+SIZES = {"cardshelf": (2, 1), "boxcase": (2, 1), "bed": (1, 2), "longbed": (1, 3), "desk": (2, 1),
          "sofa": (3, 1), "wardrobe": (2, 1), "table": (3, 2)}
 
 
@@ -107,6 +110,8 @@ def customize(room, edit, event):
         used = {(5, 5)}
         width, height = [(11, 8), (20, 20), (40, 40)][room["solo"]["room"]["size"] - 1]
         for p in edit.layout:
+            if len(p.products) > {"boxcase": 6, "deckrack": 4}.get(p.kind, 0):
+                raise AppError(422, "invalid", "Choose a suitable case for these products.")
             if not allowed("furniture", p.kind):
                 raise AppError(422, "invalid", "Unknown furniture.")
             if p.compact and not any(q.get("compact") and all(q.get(k) == getattr(p, k)

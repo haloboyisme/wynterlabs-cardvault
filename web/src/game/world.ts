@@ -5,7 +5,7 @@ export const choices={
   legs:["jeans","shorts","skirt","cargo"],shoes:["cream","berry","black","aqua"],eyes:["indigo","jade","amber"]
 };
 export type Look=Record<keyof typeof choices,string>;
-export type Piece={uid?:string;tint?:string;compact?:boolean;model?:string;kind:string;x:number;z:number;turn:number};
+export type Piece={products?:string[];display?:string[];caption?:string;uid?:string;tint?:string;compact?:boolean;model?:string;kind:string;x:number;z:number;turn:number};
 export type Addons=Record<string,{category:string;tint:string;model:string}>;
 export function pocketAfter(design:Design,layout:Piece[]){
   const counts={...design.pocket};
@@ -14,7 +14,7 @@ export function pocketAfter(design:Design,layout:Piece[]){
   return Object.entries(counts).filter(([,n])=>n>0);
 }
 export type Design={pocket?:Record<string,number>;look:Look;layout:Piece[]};
-export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer","vase","bonsai","clock","console","computer","laptop"];
+export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer","vase","bonsai","clock","console","computer","laptop","cardshelf","cardstand","boxcase","deckrack"];
 export function starter():Design{
   const layout:Piece[]=[];
   function add(kind:string,x:number,z:number){layout.push({kind,x,z,turn:0});}
@@ -24,7 +24,7 @@ export function starter():Design{
   return {layout,look:Object.fromEntries(Object.entries(choices).map(([k,v])=>[k,v[0]])) as Look};
 }
 export type Point={x:number;z:number};
-const sizes:Record<string,number[]>={bed:[1,2],longbed:[1,3],desk:[2,1],sofa:[3,1],wardrobe:[2,1],table:[3,2]};
+const sizes:Record<string,number[]>={cardshelf:[2,1],boxcase:[2,1],bed:[1,2],longbed:[1,3],desk:[2,1],sofa:[3,1],wardrobe:[2,1],table:[3,2]};
 export function size(p:Piece){return p.compact?[1,1]:sizes[p.model??p.kind]??[1,1];}
 export function offset(p:Piece,i:number,j:number){
   const [c,s]=[[1,0],[0,1],[-1,0],[0,-1]][p.turn];
@@ -38,7 +38,7 @@ export function approaches(p:Piece){
   const [w,h]=size(p),k=p.model??p.kind;
   if(k==="bed"||k==="longbed")return Array.from({length:h},(_,i)=>[offset(p,-1,i),offset(p,1,i)]).flat();
   const front=Array.from({length:w},(_,i)=>offset(p,i,h));
-  if(["chair","desk","sofa","wardrobe","drawer","books","case"].includes(k))return front;
+  if(["chair","desk","sofa","wardrobe","drawer","books","case","cardshelf","cardstand","boxcase","deckrack"].includes(k))return front;
   return [...front,...front.map((_,i)=>offset(p,i,-1)),...Array.from({length:h},(_,i)=>[offset(p,-1,i),offset(p,w,i)]).flat()];
 }
 export function fits(layout:Piece[],bounds:number[]){

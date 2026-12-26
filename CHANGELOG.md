@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.48 — Skills and card stores
+
+- Earn shared player XP and track six skills on either device, up to level 99. Use Phone → Quests for the next room goal. Existing floors stay unlocked.
+- Play a Cosmic Pairs XP round or keep playing practice. Each completed XP round has one claim.
+- Build → Card store adds six-card shelves, single-card stands, sealed box cases and deck racks. Choose your own cards, label product models and browse saved fixtures in Walk.
+- These displays do not change card quantities. Sealed product labels are decorative and confer no ownership, valuation or trade rights.
+
 ## 2.7.47 — Walk to interact
 
 - Walk around furniture to a reachable spot before using a room object or traveling. Escape cancels a walk. Drawers slide open and shut. A dotted silhouette shows the avatar behind furniture.

@@ -1,3 +1,5 @@
+import {Skills} from "./Skills";
+import type {Solo,TaskFn} from "./solo";
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 
 const icons={
@@ -5,6 +7,7 @@ const icons={
   Computer:"M3 4h18v13H3zM12 17v4m-5 0h10",
   Achievements:"M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z",
   Quests:"M5 21V3m0 1q4-3 8 0t7 0v10q-4 3-7 0t-8 0",
+  Skills:"M3 19h18M5 16v-4h3v4M11 16V8h3v8M17 16V3h3v13",
   Games:"M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2-2h.1",
   Journal:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   Travel:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15",
@@ -37,8 +40,8 @@ function shuffle(){
   }
   return cards;
 }
-function Pairs(){
-  const [deck,deal]=useState(shuffle),[up,flip]=useState<number[]>([]),[found,keep]=useState<number[]>([]),[turns,count]=useState(0);
+function Pairs({solo,task,busy}:{solo:Solo;task:TaskFn;busy:boolean}){
+  const [deck,deal]=useState(()=>solo.round?Array.from(solo.round.deck,k=>["☾","✿","♣","☀"][+k]):shuffle()),[up,flip]=useState<number[]>([]),[found,keep]=useState<number[]>([]),[turns,count]=useState(0);
   useEffect(()=>{
     if(up.length!==2)return;
     const timer=setTimeout(()=>flip([]),850);
@@ -57,7 +60,11 @@ function Pairs(){
       const visible=up.includes(i)||found.includes(i);
       return <button key={i} aria-label={"Tile "+(i+1)+(visible?" "+symbol:"")} aria-pressed={visible} disabled={found.includes(i)} onClick={()=>reveal(i)}>{visible?symbol:"?"}</button>;
     })}</div>
-    <button onClick={()=>{deal(shuffle());count(0);flip([]);keep([]);}}>New round</button>
+    {solo.round?<><p>XP round · Match all four pairs</p>
+      {found.length===8&&<button disabled={busy} onClick={()=>task("pairs",solo.round!.id+":"+found.join(""))}>Claim Games XP</button>}</>:
+      <><small>Practice · {solo.wins??0} XP rounds won</small>
+      <button onClick={()=>{deal(shuffle());count(0);flip([]);keep([]);}}>New round</button></>}
+    <button disabled={busy} onClick={()=>task("deal")}>{solo.round?"Restart XP round":"Play for XP"}</button>
   </section>;
 }
 
@@ -74,13 +81,13 @@ function Settings({roomName,resetRoom}:{roomName:string;resetRoom:()=>void}){
   </section>;
 }
 
-type Props={achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
+type Props={solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
   journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
-export function Devices({achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+export function Devices({solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
   const [app,launch]=useState<App|null>(startQuests&&device==="Phone"?"Quests":null);
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
   const pc=device==="Computer";
-  const apps:App[]=["Achievements","Games","Journal","Travel","Display"];
+  const apps:App[]=["Skills","Achievements","Games","Journal","Travel","Display"];
   if(pc)apps.push("Lighting","Activity");else {apps.unshift("Quests");apps.push("Settings");}
   useLayoutEffect(()=>{
     const el=dialog.current!;
@@ -99,7 +106,8 @@ export function Devices({achievements,display,roomName,resetRoom,scene,startQues
       }}><Icon name={name}/>{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
     {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/></fieldset>{scene}</>}
-    {app==="Games"&&<Pairs/>}
+    {app==="Skills"&&<Skills solo={solo}/>}
+    {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}
     {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
       <p>World map · Coming later</p></section>}

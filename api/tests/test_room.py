@@ -293,3 +293,52 @@ class RoomTests(unittest.TestCase):
         self.edit("build", layout=[dict(x=i, z=2, turn=0, kind=k, tint="#11abcd")
                                    for i,k in enumerate(("vase","console","bonsai","clock"))])
         self.assertEqual(room_view(self.data, [])["layout"][0]["tint"], "#11abcd")
+
+    def test_shop_fixtures_are_independent_and_owned(self):
+        shelf = dict(kind="cardshelf", x=1, z=2, turn=0, display=self.keys)
+        stand = dict(kind="cardstand", x=4, z=2, turn=0, display=self.keys[:1])
+        self.edit("build", layout=[shelf, stand])
+        self.assertEqual(self.data["room"]["solo"]["xp"]["cards"], 150)
+        self.assertEqual(room_view(self.data, [])["layout"][0]["display"], [])
+        self.assertEqual(self.data["room"]["layout"][0]["display"], self.keys)
+        for bad in [dict(stand, display=self.keys[:2]), dict(stand, display=[str(uuid4())]),
+                    dict(shelf, display=self.keys[:1]*2), dict(shelf, x=10), dict(stand, kind="deckrack")]:
+            with self.assertRaises(AppError):
+                self.edit("build", layout=[bad])
+        self.edit("build", layout=[])
+        self.assertEqual(self.data["room"]["solo"]["xp"]["cards"], 150)
+
+    def test_skill_cap_and_single_use_game(self):
+        from app.skills import level, MAX_XP
+        self.assertEqual([level(n) for n in (0, 24, 25, 74, 75, MAX_XP-1, MAX_XP, MAX_XP*2)], [1,1,2,2,3,98,99,99])
+        self.edit("deal")
+        game = self.data["room"]["solo"]["round"]
+        code = game["id"] + ":" + "".join(str(i) for i in sorted(range(8), key=game["deck"].__getitem__))
+        with self.assertRaises(AppError):
+            self.edit("pairs", value=game["id"] + ":00000000")
+        self.edit("pairs", value=code)
+        with self.assertRaises(AppError):
+            self.edit("pairs", value=code)
+        self.assertEqual(self.data["room"]["events"][0]["xp"], {"games": 50})
+        with self.assertRaises(AppError):
+            self.edit("expand")
+
+    def test_greenhouse_level_gate_and_saved_progress(self):
+        for place in ("shop", "garden"):
+            self.edit("sample", value="sun")
+            self.edit("project", value="nook")
+            self.edit("seat")
+            self.edit("light")
+            self.edit("complete", value="moon")
+            if place == "shop":
+                self.edit("link", value="door")
+                self.edit("travel")
+        with self.assertRaises(AppError):
+            self.edit("expand")
+        self.edit("build", layout=[dict(kind="cardshelf", x=1, z=2, turn=0, display=self.keys)])
+        self.edit("expand")
+        self.edit("travel")
+        s = self.data["room"]["solo"]
+        self.assertEqual(s["room"]["size"], 1)
+        self.assertEqual(s["other"]["room"]["size"], 2)
+        self.assertEqual(s["xp"]["projects"], 200)

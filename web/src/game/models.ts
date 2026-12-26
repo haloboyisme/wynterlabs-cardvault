@@ -238,6 +238,38 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
   }else if(kind==="speaker"){
     b(0,.648,0,.764,1.25,.643,dark);
     for(const y of [.38,.956]){o(0,y,.319,.25,.25,.035,accent);o(0,y,.35,.18,.18,.032,0x55476a);o(0,y,.38,.086,.086,.023,dark);}
+  }else if(kind==="cardstand"){
+    r(0,0,0,[[.44,0],[.44,.12],[.16,.21],[.12,.85],[.38,.92]],dark);
+    b(0,.91,0,.86,.1,.66,gold);
+    b(0,1.47,0,.79,1.09,.12,accent);
+    b(0,1.47,.07,.7,1,.03,0x241837);
+    b(0,.98,.13,.83,.09,.16,gold);
+  }else if(kind==="cardshelf"||kind==="boxcase"||kind==="deckrack"){
+    const narrow=kind==="deckrack",cards=kind==="cardshelf",mid=narrow?0:.5,w=narrow?.98:1.98;
+    b(mid,1.08,-.33,w,2.14,.12,0x281c42);
+    for(const j of [-1,1])b(mid+j*(w/2-.05),1.08,0,.1,2.16,.86,wood);
+    b(mid,2.18,0,w,.16,.92,accent);
+    b(mid,2.18,.47,w-.14,.05,.03,gold);
+    for(const y of [.16,1.13]){
+      b(mid,y,0,w,.14,.94,dark);
+      b(mid,y,.48,w,.045,.03,accent);
+      for(let i=0;i<(narrow?2:3);i++){
+        const x=narrow?i*.4-.2:i*.58-.08;
+        const color=[0x8a66ed,0x30d7cf,0xff629c][(i+(y>1?1:0))%3];
+        if(cards){
+          b(x,y+.51,.14,.56,.81,.09,gold);
+          b(x,y+.51,.2,.49,.74,.04,0x32294e);
+        }else{
+          const width=narrow?.34:.53,depth=narrow?.38:.62;
+          b(x,y+.42,.07,width,.68,depth,color);
+          const front=.08+depth/2;
+          b(x,y+.64,front,width,.09,.02,white);
+          b(x,y+.22,front,width,.1,.02,0x372c60);
+          o(x,y+.44,front,narrow?.11:.17,.14,.026,gold);
+          b(x,y+.755,.07,width*.22,.018,depth,white);
+        }
+      }
+    }
   }else if(kind==="case"){
     b(0,.59,0,.97,1.14,.67,dark);
     for(const y of [.38,.885])for(const j of [-1,1]){

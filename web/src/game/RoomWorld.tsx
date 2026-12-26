@@ -17,12 +17,13 @@ import {size,offset,approaches,bedroom,cells,fits,pocketAfter,choices,items,free
 const spawn={x:5,z:5};
 const dirs:Record<string,number[]>={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};
 const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arrowright"};
-const label=(s:string)=>s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
+const storeNames:Record<string,string>={cardshelf:"Card shelf",cardstand:"Card stand",boxcase:"Sealed box case",deckrack:"Deck rack"};
+const label=(s:string)=>storeNames[s]??(s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1));
 export type Mode="Walk"|"Character"|"Build"|"Cards";
 export type Gate={current:((next:Mode|"Travel"|"Phone"|"Computer")=>void)|null};
-type Props={openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={cardNames:Record<string,string>;renderCard:(id:string)=>React.ReactNode;openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [run,sprint]=useState(false);
   const port:Port=solo.ports?.[solo.here]??local.entry??["front",8];
@@ -31,6 +32,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
   const [pending,ask]=useState<Mode|"Travel"|"Phone"|"Computer"|null>(null);
   const [emote,gesture]=useState("");
+  const [browse,viewFixture]=useState(-1);
+  const [cardFilter,searchCards]=useState("");
   const [drawer,openDrawer]=useState(-1);
   const [slide,setSlide]=useState({id:-1,amount:0});
   useEffect(()=>{
@@ -118,7 +121,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       width:w*80*factor/9.6+"%",height:h*67.84*factor/6.4+"%",transform:"translate(-50%,-50%) matrix("+a+","+(b*.53)+",0,1,0,0)"};
   }
   const frames=Object.entries(local.surfaces??{}).filter(([key,val])=>key.startsWith("hang:")&&val.startsWith("card"));
-  const layerHeight=lock||frames.length?height:200;
+  const artPieces=useMemo(()=>layout.map(p=>!!p.display?.length),[layout]);
+  const layerHeight=lock||frames.length||artPieces.some(Boolean)?height:200;
   const oldSize=useRef(local.size);
   useEffect(()=>{
     if(oldSize.current!==local.size){oldSize.current=local.size;camera.set(1);}
@@ -135,9 +139,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     return ()=>el.removeEventListener("wheel",wheel);
   },[mode,bounds,deviceOpen,lock]);
   const dirty=build?layout.length!==design.layout.length||layout.some((p,i)=>{
-    const q=design.layout[i];return (p.tint??"")!==(q.tint??"")||!!p.compact!==!!q.compact||p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
+    const q=design.layout[i];return JSON.stringify(p.products??[])!==JSON.stringify(q.products??[])||(p.caption??"")!==(q.caption??"")||(p.display??[]).join()!==(q.display??[]).join()||(p.tint??"")!==(q.tint??"")||!!p.compact!==!!q.compact||p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
   }):mode==="Character"&&Object.keys(choices).some(k=>look[k as keyof Look]!==design.look[k as keyof Look]);
-  useEffect(()=>{tell("");if(mode!=="Walk"){sit(null);openDrawer(-1);}},[mode]);
+  useEffect(()=>{viewFixture(-1);tell("");if(mode!=="Walk"){sit(null);openDrawer(-1);}},[mode]);
   useEffect(()=>{
     if(!dirty)return;
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
@@ -369,7 +373,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(layer){
       layer.clearRect(0,0,width,layerHeight);
       if(layerHeight===height||follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
-        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]===-5||scene.ids[j]<=-100)scene.rgb[j]=0;
+        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]===-5||scene.ids[j]<=-100||artPieces[scene.ids[j]])scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,layerHeight);
       }
     }
@@ -399,7 +403,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   },[design.layout]);
   function approachSeat(item:Piece,pose:string){
     if(dirty){inspect("Save or discard your changes before sitting.");return;}
-    stopWalking();openDrawer(-1);
+    viewFixture(-1);stopWalking();openDrawer(-1);
     if(item.compact){inspect("Select this piece in Build and choose Full size before using it.");return;}
     tab("Walk");gesture("");sit(null);aim({item,pose});
   }
@@ -440,7 +444,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   function approachObject(targets:Point[],face:(at:Point)=>number,use:()=>void){
     if(moving||adding){inspect("Finish placement first.");return;}
     if(dirty||busy){inspect("Save your layout first.");return;}
-    stopWalking();sit(null);gesture("");openDrawer(-1);inspect("");tab("Walk");
+    viewFixture(-1);stopWalking();sit(null);gesture("");openDrawer(-1);inspect("");tab("Walk");
     queueUse({targets,face,use,layout});
   }
   useEffect(()=>{
@@ -490,7 +494,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       return Math.atan2(contact.x-at.x,contact.z-at.z);
     },use);
     function use(){
-      if(computer)openApps("Computer");
+      if(storeNames[item.kind])viewFixture(layout.indexOf(item));
+      else if(computer)openApps("Computer");
       else if(model==="case")setMode("Cards");
       else if(item.kind==="drawer")openDrawer(layout.indexOf(item));
       else if(item.kind==="lamp")void task("light");
@@ -505,7 +510,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   latestPaint.current=paint;
   function walk(steps:Point[],arrive?:()=>void){
     if(seat){sit(null);return;}
-    stopWalking();openDrawer(-1);
+    viewFixture(-1);stopWalking();openDrawer(-1);
     if(!steps.length)return;
     path.current=steps;
     const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -536,6 +541,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       if(deviceOpen||busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(mode==="Walk"&&Object.hasOwn(dirs,dir)&&path.current.length&&!e.repeat)stopWalking();
+      if(k==="escape"&&browse>=0){viewFixture(-1);return;}
       if(k==="escape"&&path.current.length){stopWalking();return;}
       if(fixture){if(k==="escape")cancelFixture();return;}
       if(photo){if(k==="escape")posePhoto(false);return;}
@@ -633,7 +639,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(!item&&index<0){tell("Select furniture or choose an item to add.");return;}
     if(!open(layout.filter((_,j)=>j!==index),p.x,p.z)||p.x===5&&p.z===5){tell("Choose an empty tile away from the gold entrance.");return;}
     if(index<0&&layout.length>=32){tell("32 item limit. Remove an item first.");return;}
-    update(index<0?[...layout,{...p,kind:item,turn:rotation,model:addons[item]?.model}]:layout.map((v,j)=>j===index?{...v,...p,compact:false}:v));
+    const store=index<0&&!!storeNames[item];
+    update(index<0?[...layout,{...p,kind:item,turn:rotation,model:addons[item]?.model}]:layout.map((v,j)=>j===index?{...v,...p,compact:false}:v),store?layout.length:-1);
   }
   // Sidebar buttons keep pointer capture while crossing the gap to the canvas.
   const carry=useRef<{id:number;x:number;y:number;active:boolean}|null>(null);
@@ -712,6 +719,12 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     return {p:tile(u,v),id:ground?.ids[v*width+u]??-1};
   }
   const selected=layout[picked];
+  const capacity=selected?.kind==="cardshelf"?6:selected?.kind==="cardstand"?1:0;
+  const shown=selected?.display??[];
+  const fixtureItem=layout[browse];
+  function configure(patch:Partial<Piece>){
+    update(layout.map((p,i)=>i===picked?{...p,...patch}:p),picked);
+  }
   const destination=useRef<Point|null>(null);
   useEffect(()=>{
     if(mode==="Walk"&&destination.current){
@@ -772,8 +785,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
       const model=addons[item.kind]?.model??item.kind;
       const pose=model.endsWith("bed")?"Rest":["chair","stool","sofa"].includes(model)?"Sit":"";
-      const info:Record<string,string>={computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
+      const info:Record<string,string>={...storeNames,computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+size(item).join(" × ")+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
+      if(storeNames[item.kind])use.unshift(["Browse display",()=>interact(item)]);
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>interact(item)]);
       if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
       if(["desk","wardrobe","table"].includes(model))use.unshift([model==="wardrobe"?"Change outfit":model==="desk"?"Read":"Check place settings",()=>interact(item)]);
@@ -821,6 +835,13 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     .filter(k=>k!=="drawer"&&label(k).toLowerCase().includes(search.toLowerCase())&&((stored[k]?.length??0)||(design.pocket?.[k]??0)))
     .sort((a,b)=>(reverse?-1:1)*a.localeCompare(b));
   return <>
+    {mode==="Walk"&&fixtureItem&&<fieldset className="drawer-panel">
+      <legend>{fixtureItem.caption||label(fixtureItem.kind)}</legend>
+      {!!fixtureItem.products?.length&&<ol>{fixtureItem.products.map((name,i)=><li key={i}>{name||"Unlabeled"}</li>)}</ol>}
+      {fixtureItem.display?.length?<div className="store-art">{fixtureItem.display.map(id=><figure key={id}>{renderCard(id)}<figcaption>{cardNames[id]}</figcaption></figure>)}</div>:
+       <p>{["boxcase","deckrack"].includes(fixtureItem.kind)?"Decorative sealed product models · No inventory or trade value.":"Select this fixture in Build to add cards."}</p>}
+      <button onClick={()=>viewFixture(-1)}>Close display</button>
+    </fieldset>}
     {mode==="Walk"&&layout[drawer]?.kind==="drawer"&&<fieldset className="drawer-panel" disabled={busy}>
       <legend>Drawer · {contents(layout[drawer])}</legend>
       <input aria-label="Search drawer" placeholder="Search drawer and pocket" value={search} onChange={e=>filterDrawer(e.target.value)}/>
@@ -975,6 +996,16 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           point(p);put(p,old>=0?old:picked);
         }}/>
       {!photo&&mode!=="Character"&&<>
+        {mode!=="Cards"&&layout.map((p,i)=>{
+          if(!p.display?.length||moving&&picked===i)return null;
+          const a=p.turn*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+          if(angle.a*c+angle.b*s<.01)return null;
+          const single=p.kind==="cardstand",depth=single?.1:.23;
+          return p.display.map((id,j)=>{
+            const n=single?0:(j%3)*.58-.08,y=single?1.47:j<3?1.64:.67;
+            return <div key={i+"-"+id} className="wall-card store-card" style={frameStyle(p.x+c*n+s*depth,p.z-s*n+c*depth,c,-s,y,single?.69:.49,single?.98:.73)}>{renderCard(id)}</div>;
+          });
+        })}
         {frames.map(([key,val])=>{
           const [,side,n]=key.split(":"),i=+n;
           if(port?.[0]===(side==="top"?"front":side)&&port[1]===i)return null;
@@ -1078,6 +1109,21 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           return <button key={id} disabled={dirty||previewing} onClick={()=>selectWallItem(id)}>Move window · {face==="front"?"top":face} {i+1}</button>;
         }))}
         {local.packedSurfaces&&<button disabled={dirty||previewing} onClick={()=>saveWindows(local.packedSurfaces!)}>Restore packed décor</button>}
+        {selected&&storeNames[selected.kind]&&<div className="fixture-edit">
+          <strong>{label(selected.kind)}</strong>
+          <label>Display name<input maxLength={48} value={selected.caption??""} onChange={e=>configure({caption:e.target.value})}/></label>
+          {capacity?<><small>{shown.length} / {capacity} · Save layout to keep these cards.</small>
+            {shown.map(id=><button key={id} onClick={()=>configure({display:shown.filter(k=>k!==id)})}>Remove · {cardNames[id]}</button>)}
+            {shown.length<capacity&&<><label>Search collection<input type="search" value={cardFilter} onChange={e=>searchCards(e.target.value)}/></label>
+              <div className="shop-list">{Object.keys(cardNames).filter(id=>!shown.includes(id)&&cardNames[id].toLowerCase().includes(cardFilter.toLowerCase())).slice(0,20).map(id=>
+                <button key={id} onClick={()=>configure({display:[...shown,id]})}>Add · {cardNames[id]}</button>)}</div></>}
+          </>:<><small>Labels for decorative models only. These do not add inventory.</small>
+            {Array.from({length:selected.kind==="boxcase"?6:4},(_,i)=><label key={i}>{selected.kind==="boxcase"?"Box":"Deck"} {i+1}
+              <input maxLength={48} value={selected.products?.[i]??""} onChange={e=>{
+                const products=Array.from({length:Math.max(i+1,selected.products?.length??0)},(_,j)=>selected.products?.[j]??"");
+                products[i]=e.target.value;configure({products});
+              }}/></label>)}</>}
+        </div>}
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
         {(kind||selected)&&<strong role="status">{footprint.join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
         <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>

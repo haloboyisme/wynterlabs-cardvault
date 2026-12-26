@@ -12,6 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.room_finishes import FINISHES
+from app.skills import refresh as refresh_skills
 from app.solo import anchor_links, check_passage, check_showcase, command, identities, progress
 from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
@@ -189,7 +190,7 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "showcase", "entry", "project", "sample",
+    action: Literal["deal", "pairs", "place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "showcase", "entry", "project", "sample",
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
@@ -206,7 +207,14 @@ def room_view(data, owned):
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
     room = dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
                 theme=saved.get("theme", 0 if saved else 4), events=saved.get("events", []))
+    for wing in (room, room["solo"]["other"]):
+        if wing:
+            wing["layout"] = [
+                dict(piece, display=[key for key in piece["display"] if key in owned])
+                if piece.get("display") else piece for piece in wing["layout"]
+            ]
     anchor_links(room)
+    refresh_skills(room)
     return room
 
 
@@ -276,6 +284,12 @@ def apply_room(data, owned, edit):
                 flags["packedSurfaces"] = flags.get("surfaces", {})
             flags["surfaces"] = bare
             edit = edit.model_copy(update={"layout": []})
+        for piece in edit.layout or []:
+            capacity = {"cardshelf": 6, "cardstand": 1}.get(piece.kind, 0)
+            if len(piece.display) > capacity or len(set(piece.display)) != len(piece.display):
+                raise AppError(422, "invalid", "Choose distinct cards that fit this fixture.")
+            if any(key not in owned for key in piece.display):
+                raise AppError(409, "unavailable", "Choose cards from your own collection.")
         before = room["layout"]
         if edit.action != "dress":
             event["previous_pocket"] = room["pocket"]
@@ -326,6 +340,7 @@ def apply_room(data, owned, edit):
         command(room, edit, event)
     if edit.action in ("link", "relocate", "expand", "build", "reset", "entry", "showcase", "travel"):
         check_passage(room)
+    refresh_skills(room, event)
     room["events"] = [event, *room["events"][:49]]
     room.pop("revision")
     return {**data, "room": room, "revision": edit.revision + 1}
@@ -353,6 +368,11 @@ async def update_room(edit: RoomEdit, auth: CurrentAuth = Depends(require_ready_
                            .execution_options(populate_existing=True))
     data = state(user)
     ids = [UUID(key) for key in data.get("room", {}).get("slots", []) if key]
+    saved = data.get("room", {})
+    for wing in (saved, saved.get("solo", {}).get("other")):
+        if wing:
+            ids.extend(UUID(key) for p in wing.get("layout", []) for key in p.get("display", []))
+    ids.extend(UUID(key) for p in edit.layout or [] for key in p.display)
     if edit.card:
         ids.append(edit.card)
     owned = {str(key) for key in await db.scalars(select(CollectionItem.id).where(

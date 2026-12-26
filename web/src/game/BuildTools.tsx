@@ -5,6 +5,7 @@ import {cells,type Piece,type Point,type Addons} from "./world";
 
 export const categories:Record<string,string[]>={
   Seating:["chair","sofa","stool","bed","longbed"],
+  "Card store":["cardshelf","cardstand","boxcase","deckrack","case"],
   Storage:["case","drawer","books","wardrobe"],
   Electronics:["computer","laptop","console","speaker"],
   Tables:["desk","table"],
@@ -42,7 +43,7 @@ export const Thumbnail=memo(function Thumbnail({kind,addons}:{kind:string;addons
     m.outline();
     const tmp=document.createElement("canvas");tmp.width=960;tmp.height=640;
     tmp.getContext("2d")?.putImageData(m.image,0,0);
-    const wide=["sofa","table","desk","wardrobe"].includes(addons[kind]?.model??kind);
+    const wide=["sofa","table","desk","wardrobe","cardshelf","boxcase"].includes(addons[kind]?.model??kind);
     ref.current.getContext("2d")?.drawImage(tmp,wide?420:370,68,220,255,0,0,88,102);
   },[kind,addons]);
   return <canvas aria-hidden="true" width={88} height={102} ref={ref}/>;

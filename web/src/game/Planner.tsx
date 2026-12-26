@@ -1,3 +1,4 @@
+import {level,total,needed,threshold} from "./Skills";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {garden,landing,legacy,sizes,type Solo,type TaskFn,type Port} from "./solo";
 import {cells,route,type Piece} from "./world";
@@ -17,14 +18,21 @@ function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];po
   </svg>;
 }
 export function Expansion({solo:s,layout,task}:Props){
-  const ref=useRef<HTMLDetailsElement>(null),r=s.room,a=sizes[r.size-1],b=sizes[r.rank-1];
+  const ref=useRef<HTMLDetailsElement>(null),r=s.room,a=sizes[r.size-1],b=sizes[r.size];
+  const required=needed(s),xp=total(s),eligible=r.rank>r.size&&level(xp)>=required;
   const port=s.ports?.[s.here];
-  return <details ref={ref}><summary>Preview larger floor</summary>
+  return <section className="growth-goal">
+    <strong>Next floor · {b.join(" × ")}</strong>
+    <p>{r.done.length>=r.size?"✓": "○"} Complete {r.size===1?"one project":"both projects"} here · {r.done.length}/2</p>
+    {r.size===2&&<p>{s.other?"✓":"○"} Connect the greenhouse</p>}
+    <p>{level(xp)>=required?"✓":"○"} Player level {required} · {level(xp)>=required?"Reached":(threshold(required)-xp)+" XP left"}</p>
+    {!eligible&&level(xp)<required&&<small>Try Games → Play for XP or open Skills for more ways to level up.</small>}
+    {eligible&&<details ref={ref}><summary>Preview larger floor</summary>
     <MapView items={layout} size={a} expanded={b} port={port}/>
     <p>{a.join(" × ")} → {b.join(" × ")} tiles · Free. Mint marks new space. Furniture stays in place.</p>
     <button onClick={()=>task("expand")}>Expand floor</button>
     <button onClick={()=>{ref.current!.open=false;}}>Cancel</button>
-  </details>;
+  </details>}</section>;
 }
 export function Planner({solo:s,layout,task}:Props){
   const [kind,set]=useState("");

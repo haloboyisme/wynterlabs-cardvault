@@ -1,3 +1,4 @@
+import {guestSkills,total,level} from "../game/Skills";
 import {Devices,Dock,hasInternet,type Device} from "../game/Devices";
 import {Finishes,type FinishSet} from "../game/Finishes";
 import {useMoments} from "../game/Moments";
@@ -29,7 +30,7 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 }
 
 function Shop({demo}:{demo:boolean}){
-  const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:initial(),avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
+  const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:{...initial(),xp:{cards:25}},avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
   const [art,setArt]=useState<Art>({});
   const [panel,setPanel]=useState<HTMLDivElement|null>(null);
@@ -73,13 +74,18 @@ function Shop({demo}:{demo:boolean}){
     }
     return data;
   }
-  const query=room?.slots.filter(Boolean).join("&ids=");
+  const query=room?[...new Set([...room.slots,...room.layout.flatMap(p=>p.display??[])].filter(Boolean))].join("&ids="):"";
   useEffect(()=>{
     if(demo||!query)return;
     const controller=new AbortController();
     const ids=query.split("&ids=");
     const page=(chunk:string[])=>apiRequest<Art>(base+"/page?ids="+chunk.join("&ids="),{signal:controller.signal});
-    Promise.all([page(ids.slice(0,9)),...(ids.length>9?[page(ids.slice(9))]:[])])
+    async function loadArt(){
+      const parts:Art[]=[];
+      for(let i=0;i<ids.length;i+=9)parts.push(await page(ids.slice(i,i+9)));
+      return parts;
+    }
+    loadArt()
       .then(parts=>{if(!controller.signal.aborted)setArt(Object.assign({},...parts));})
       .catch(()=>{if(!controller.signal.aborted)say("Artwork unavailable. Your cards are still on display.");});
     return ()=>controller.abort();
@@ -119,6 +125,7 @@ function Shop({demo}:{demo:boolean}){
           const name=change.value?.trim();
           if(name)next.solo.presets=[{name,surfaces:change.surfaces!},...(next.solo.presets??[]).filter(p=>p.name!==name)];
         }
+        guestSkills(next.solo,next.slots,next.layout);
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,layout:change.layout?.map(({model,...p})=>p),revision:current.revision})});
       if(!demo)decorate(next,addons);
       latest.current=next;
@@ -134,7 +141,8 @@ function Shop({demo}:{demo:boolean}){
         if(free>=0)select(free);
         filter("");
       }
-      say(change.action==="upgrade"?"New shelf unlocked!":demo?"Preview updated.":"Saved to your room.");
+      const gain=total(next.solo)-total(current.solo);
+      say(gain>0?"+"+gain+" XP · Player level "+level(total(next.solo)):change.action==="upgrade"?"New shelf unlocked!":demo?"Preview updated.":"Saved to your room.");
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
@@ -148,7 +156,7 @@ function Shop({demo}:{demo:boolean}){
   const style=room.theme===4?"arcade":"gallery";
   return <section className={"fox-shop night-house studio33 "+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {!device&&moments.scene}
-    {device&&<Devices achievements={<section className="room-awards">
+    {device&&<Devices solo={solo} task={task} achievements={<section className="room-awards">
       {[
         ["Moon reader",local.done.includes("nook")||solo.other?.room.done.includes("nook")],
         ["Gallery curator",local.done.includes("gallery")||solo.other?.room.done.includes("gallery")],
@@ -180,7 +188,7 @@ function Shop({demo}:{demo:boolean}){
       <h1>{solo.here==="shop"?"Starlight Card Shop":"Starlight Greenhouse"}</h1></div>
       <nav>{demo?<Link to="/play">Sign in to play</Link>:<><Link to="/scan">Scan a card</Link><Link to="/collection">Collection</Link></>}</nav></div>
     <div className="house-bar">
-      <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
+      <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>Player level {level(total(solo))} / 99</small><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
       <button disabled={busy} onClick={()=>{
         focusRoom(false);gate.current?.("Phone");
       }}>Phone · Quests</button>
@@ -200,7 +208,8 @@ function Shop({demo}:{demo:boolean}){
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name==="Cards"&&mode==="Cards"?"Walk":name)}>{name}</button>)}</div>
-        <World openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+        <World cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
 

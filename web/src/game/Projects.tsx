@@ -77,8 +77,8 @@ export function Projects({solo:s,lamp,task,layout,filled,read,travel,build}:{sol
     </>}
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}
-      {r.rank>r.size&&<Expansion solo={s} task={task} layout={layout}/>}
     </>}
+    {r.size<3?<Expansion solo={s} task={task} layout={layout}/>:<p>★ Largest available floor · 40 × 40</p>}
     {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}
     {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>task("seed",k)}>Plant {k}</button>)}</div>}

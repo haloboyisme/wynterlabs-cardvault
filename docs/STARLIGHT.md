@@ -2,6 +2,21 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Player skills and shop displays · 2.7.48
+
+Player and skill levels run from 1 to 99. Each next level costs 25 times the current level in XP. Both rooms share the player total. The phone and connected computer show Skills. Only Phone → Quests shows project guidance. A room keeps its own completed projects and expands one step at a time.
+
+| Floor | Local goal | Shop level | Greenhouse level |
+|---|---|---|---|
+| 20 × 20 | One project | 3 | 6 |
+| 40 × 40 | Both projects and a connection | 5 | 8 |
+
+Projects, Cards, Design, Building and Gardening reward milestones. Games supports repeatable solo Cosmic Pairs rounds. A round ID and matching permutation are checked once under the account lock. This client-visible solo board is unsuitable for ranked rewards. Keep XP separate from money and competitive eligibility. Existing milestones count when loaded. Changes are logged in the recent room events.
+
+Place multiple store fixtures within the 32-piece room budget. Shelves hold six owned card references and stands hold one. A sealed case has six decorative box models and a deck rack has four. Their labels are private décor. A new personal best for distinct cards on display across both rooms earns Cards XP. Repeating a card never duplicates inventory.
+
+**Next progression work.** Add repeatable skill-specific challenges, server-controlled competitive game sessions, persistent XP history, advanced floor tiers and additional room types. Tie Trading to settled exchanges and Friendship to mutually accepted cooperative milestones after multiplayer safety testing. Neither is required to expand. Add verified sealed products and deck inventory before enabling trade or valuation.
+
 ## Phase 4 closeout and Phase 5 — Living World & Avatar Interactions
 
 **2.7.47 · Phase 4 playtest.** Check mouse release, touch placement, wall snapping in each corner and the dotted avatar silhouette. In Build try Arcade lounge and the new furniture trims. In Customize room preview three Designer rooms. Automated input tests cover a scaled touch canvas and standard controller wall controls. Physical phones, tablets and controllers still need hands-on testing.

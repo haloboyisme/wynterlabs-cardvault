@@ -712,3 +712,46 @@ it("previews the lounge and applies a room palette with undo",()=>{
   click("Exit Build");click("Customize room");click("Designer rooms");click("Winter observatory");
   expect(screen.getByDisplayValue("Glacier")).toBeVisible();
 });
+
+import {level,threshold,guestSkills,needed} from "../game/Skills";
+it("shares levels across rooms and caps progress at 99",()=>{
+  for(let i=2;i<=99;i++){
+    expect(level(threshold(i)-1)).toBe(i-1);
+    expect(level(threshold(i))).toBe(i);
+  }
+  expect(level(9999999)).toBe(99);
+  const s=initial();
+  expect(needed(s)).toBe(3);
+  s.here="garden";expect(needed(s)).toBe(6);
+  guestSkills(s,["moon"],[{display:["moon","sun"]}]);
+  guestSkills(s,[],[]);
+  expect(s.xp?.cards).toBe(50);
+});
+it("keeps fixture cards and product labels separate through saving",()=>{
+  cleanup();localStorage.clear();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Build");
+  function add(kind:string){
+    fireEvent.change(screen.getByLabelText("Add furniture"),{target:{value:kind}});
+    click("Place here");
+  }
+  add("cardshelf");click("Add · Moon hare");click("Add · Solar flare");
+  click("Save layout");click("Exit Build");click("Build");
+  fireEvent.change(screen.getByLabelText(/Move existing/),{target:{value:"12"}});
+  expect(screen.getByText("Remove · Solar flare")).toBeVisible();
+  fireEvent.keyDown(window,{key:"ArrowLeft"});fireEvent.keyDown(window,{key:"ArrowLeft"});
+  add("deckrack");
+  fireEvent.change(screen.getByLabelText("Deck 1"),{target:{value:"Winter starter"}});
+  click("Save layout");click("Exit Build");click("Build");
+  fireEvent.change(screen.getByLabelText(/Move existing/),{target:{value:"13"}});
+  expect(screen.getByDisplayValue("Winter starter")).toBeVisible();
+});
+it("offers games and a separate skills app on the phone",()=>{
+  cleanup();render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Phone");click("Skills");
+  expect(screen.getByLabelText("Cards level progress")).toBeVisible();
+  click("← All apps");click("Games");click("Play for XP");
+  expect(screen.getByText(/XP round · Match/)).toBeVisible();
+});
