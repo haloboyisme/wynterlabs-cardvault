@@ -13,7 +13,7 @@ export function landing([wall,n]:Port,w:number){
 export function legacy(layout:Piece[]):Port{
   return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];
 }
-export type Solo={drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
+export type Solo={presets?:{name:string;surfaces:FinishSet}[];drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
 export function initial():Solo{
   return {here:"shop",other:null,link:"",favorites:[],outfits:[],journal:[],room:{done:[],rank:1,size:1,light:false,project:"",finish:"",seed:"",snapshot:null,cards:[],seated:false,sample:""}};
 }

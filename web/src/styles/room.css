@@ -213,3 +213,29 @@
 .finish-bar div{display:flex;flex-wrap:wrap;gap:.3rem}
 .studio33 .finish-bar button{background:var(--tile);color:white;font-size:.87rem;padding:.5rem}
 .studio33 .finish-bar .apply{background:var(--tint);color:#211436;font-weight:800}
+
+.finish-bar .finish-tools{flex:1 0 100%;min-width:0;padding:.4rem;border-top:1px solid var(--edge)}
+.finish-tools summary{cursor:pointer;font-weight:700;padding:.35rem}
+.finish-bar .finish-tools label{display:inline-flex;align-items:center;gap:.5rem;margin:.4rem;flex-wrap:wrap}
+.finish-tools input{max-width:100%;min-height:32px}
+.finish-tools small{display:block}
+.finish-bar .paint-map{display:grid;overflow:auto;max-height:240px;gap:2px;margin:.5rem 0}
+.finish-bar .paint-map button{min-height:32px;padding:0;border-radius:4px;text-shadow:0 1px 3px black}
+.studio33 .world-view.lit-custom canvas{filter:brightness(var(--lum)) saturate(var(--sat))}
+.studio33 .lamp-glow{background:radial-gradient(color-mix(in srgb,var(--glow) 60%,transparent),transparent 69%)}
+.piece-tray canvas{width:56px;height:65px;justify-self:center}
+.pickup-tag{position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:#19112eee;color:#fff;border-radius:18px;font-weight:700;font-size:clamp(10px,1vw,14px);padding:5px 8px;z-index:5;white-space:nowrap}
+.pickup-tag b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-size:20px;background:radial-gradient(#181235 56%,transparent 58%),conic-gradient(#5effdf var(--progress),#665779 0);animation:pickup 5s linear forwards}
+@property --progress{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes pickup{to{--progress:360deg}}
+.shadow-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.9rem 0;background:#241d41;border:1px solid #60efd4;color:white;border-radius:16px;padding:.6rem}
+.shadow-tools strong{margin-right:auto}
+@media(prefers-reduced-motion:no-preference){
+  .shadow-tools,.pickup-tag{animation:arrive .17s ease-out}
+  .piece-tray button:hover canvas{transform:translateY(-3px)}
+}
+@keyframes arrive{from{opacity:.2}}
+@media(prefers-reduced-motion:no-preference){
+ .place-pulse{position:absolute;pointer-events:none;border:4px solid #82ffcd;width:10%;aspect-ratio:2;animation:placed .45s ease-out forwards;border-radius:50%}
+}
+@keyframes placed{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1.7);opacity:0}}

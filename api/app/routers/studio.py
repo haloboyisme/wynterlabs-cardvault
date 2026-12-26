@@ -1,6 +1,7 @@
 """Account-owned layouts and set checklists. Price mail is off by default."""
 import asyncio
 import logging
+import re
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
@@ -192,7 +193,7 @@ class RoomEdit(BaseModel):
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
-    surfaces: dict[str, str] | None = Field(default=None, max_length=len(FINISHES))
+    surfaces: dict[str, str] | None = Field(default=None, max_length=1720)
     look: dict[str, str] | None = Field(default=None, max_length=9)
     layout: list[Piece] | None = Field(default=None, max_length=32)
     slot: int = Field(default=0, ge=0, le=5)
@@ -205,6 +206,43 @@ def room_view(data, owned):
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
     return dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
                 theme=saved.get("theme", 0 if saved else 4), events=saved.get("events", []))
+
+
+def validate_surfaces(values, before, size):
+    width, height = [(11, 8), (20, 20), (40, 40)][size - 1]
+    invalid = AppError(422, "invalid", "Choose a valid finish and location.")
+    if values is None:
+        raise invalid
+    for group, key in values.items():
+        if group in ("door", "ceiling", "glow"):
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", key):
+                raise invalid
+            continue
+        if group in ("brightness", "saturation"):
+            if not re.fullmatch(r"[0-9]{1,3}", key) or not 0 <= int(key) <= 160 or (group == "brightness" and int(key) < 50):
+                raise invalid
+            continue
+        if group == "manual" and key == "yes":
+            continue
+        if group == "roof" and key in ("beams", "stars", "plain"):
+            continue
+        if group == "doorStyle" and key in ("round", "slats", "glass"):
+            continue
+        if group == "rug" and key == "off":
+            continue
+        category = group
+        if group in ("left", "right"):
+            category = "wall"
+        elif match := re.fullmatch(r"tile:(0|[1-9][0-9]?):(0|[1-9][0-9]?)", group):
+            if int(match[1]) >= width or int(match[2]) >= height:
+                raise invalid
+            category = "floor"
+        elif match := re.fullmatch(r"(panel|pane):(0|[1-9][0-9]?)", group):
+            if int(match[2]) >= width:
+                raise invalid
+            category = "wall" if match[1] == "panel" else "windows"
+        if category not in FINISHES or (key not in FINISHES[category] and key != before.get(group)):
+            raise invalid
 
 
 def apply_room(data, owned, edit):
@@ -235,12 +273,15 @@ def apply_room(data, owned, edit):
     elif edit.action == "surfaces":
         local = room["solo"]["room"]
         before = local.get("surfaces", {})
-        if edit.surfaces is None or any(
-            group not in FINISHES or (key not in FINISHES[group] and key != before.get(group))
-            for group, key in edit.surfaces.items()
-        ):
-            raise AppError(422, "invalid", "Choose a finish from the catalog.")
-        event.update(location=room["solo"]["here"], before=before, after=edit.surfaces)
+        validate_surfaces(edit.surfaces, before, local["size"])
+        name = edit.value.strip()
+        if name:
+            presets = room["solo"].setdefault("presets", [])
+            presets[:] = [dict(name=name, surfaces=edit.surfaces), *[
+                item for item in presets if item["name"] != name]]
+            if len(presets) > 12:
+                raise AppError(422, "limit", "Use an existing name to replace one of your 12 presets.")
+        event.update(location=room["solo"]["here"], before=before, after=edit.surfaces, preset=name)
         local["surfaces"] = edit.surfaces
     elif edit.action in ("avatar", "theme"):
         if edit.action == "avatar" and edit.style > 2:

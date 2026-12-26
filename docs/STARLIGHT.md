@@ -141,12 +141,12 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 
 ### Build mode — hold to move
 
-**Planned.** Make it obvious which piece is selected, where it will land and how to rotate it.
+**Phase 4 · 2.7.35.** Make it obvious which piece is selected, where it will land and how to rotate it.
 
 1. **Highlight immediately.** In Build, outline the entire movable item and its floor tiles on hover, touch or controller focus. Show its name and “Hold 5 seconds to move”. Only allow owned, movable items. Keep the existing Move menu and select-and-place controls for players who prefer a quicker alternative.
 2. **Count down above the item.** Hold the primary mouse button, touch the item or hold the controller’s select action. Show a high-contrast circular progress ring with 5 → 4 → 3 → 2 → 1 directly above the piece. Keep it visible near screen edges. Tolerate slight finger movement. Releasing early, leaving the item or losing focus cancels the countdown without moving anything. In Build, prevent the touch menu or drag from interrupting the hold. Keep right-click available.
 3. **Enter shadow mode at five seconds.** Show a translucent, full-size copy that follows the mouse, finger or controller cursor. Keep a faint outline at the original location. Allow release after pickup without dropping the item. Snap the preview to the grid and scroll the view near the edges so players can reach the whole room.
-4. **Rotate while moving.** Proposed controls are **R**, an on-screen **Rotate** button and the controller’s **right bumper**. Turn 90° per press around the grabbed tile. Update the footprint and approach arrows immediately. Keep the item in shadow mode.
+4. **Rotate while moving.** Use **R**, an on-screen **Rotate** button and the controller’s **right bumper**. Turn 90° per press around the grabbed tile. Update the footprint and approach arrows immediately. Keep the item in shadow mode.
 5. **Place or cancel.** Mark valid positions with a check and blocked positions with an X and a short reason. Keep the preview active after an invalid attempt. Click, tap Place or press controller A to place in the Build draft. Esc, Cancel or controller B restores the original position and rotation before any Build exit shortcut runs. Support Undo and the existing Save layout flow.
 
 **Acceptance check.** Test a lamp, a three-tile bed and a loaded drawer. Release just before five seconds, complete a full hold, rotate beside a doorway, try a blocked drop, cancel, then place and reload. Verify timing, visibility, ownership, clear paths, item IDs and drawer contents across mouse, touch and controller.
@@ -170,7 +170,9 @@ Use Neon Arcade as the starting preset for new rooms. Preserve existing room sty
 
 **Adding designs.** Add a stable lowercase ID to the appropriate group in `web/src/game/finishes.json`. Each row starts with a display name. Floors take three tile colors and a seam color, with optional `check`. Walls take paint, panel and trim colors. Windows take sky, frame and sun colors plus skyline, panorama, cross or none. Colors use six hex digits. Run `python3 scripts/room_finishes.py` and commit the generated API allowlist alongside the catalog. Verify with `python3 scripts/room_finishes.py --check`. Keep IDs stable across renames. Missing IDs fall back to the preset and stay saved until explicitly replaced or reset.
 
-**Longer term.** Let players start with a preset or build a room one choice at a time. A player could keep Neon Arcade lighting, lay a Gallery House oak floor, add arched windows and paint one wall plum. Changing the windows should leave everything else alone.
+**Phase 4 · 2.7.35.** Save up to 12 finish presets. Reuse a name to replace it. Larger designs are cropped to fit smaller rooms. Furniture stays in place. The ceiling is a cutaway, doors require room links and the display board can obscure center windows on the front wall. Keep physical touch and controller playtests on the checklist.
+
+Let players start with a preset or build a room one choice at a time. A player could keep Neon Arcade lighting, lay a Gallery House oak floor, add arched windows and paint one wall plum. Changing the windows should leave everything else alone.
 
 - **Floors** — Choose material, color and pattern. Apply to a whole room or paint individual tiles and sections.
 - **Walls and ceilings** — Change each wall independently, including accent panels, wallpaper, trim, baseboards and ceiling finishes.

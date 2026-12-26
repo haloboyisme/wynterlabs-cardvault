@@ -223,3 +223,17 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(home["solo"]["other"]["room"]["surfaces"], {"windows": "solid"})
         self.edit("surfaces", surfaces={})
         self.assertEqual(self.data["room"]["events"][0]["before"], combo)
+
+    def test_phase_four_designs(self):
+        values = {"tile:10:7": "oak", "panel:2": "plum", "pane:1": "city", "left": "sea",
+                  "ceiling": "#abc123", "roof": "stars", "doorStyle": "round", "brightness": "105"}
+        self.edit("surfaces", surfaces=values, value="Home")
+        self.edit("surfaces", surfaces={"right": "sea"})
+        self.assertEqual(self.data["room"]["solo"]["presets"][0]["surfaces"], values)
+        for bad in ({"tile:11:0": "oak"}, {"pane:2": "oak"}, {"panel:12": "sea"},
+                    {"brightness": "999"}, {"glow": "url(bad)"}, {"roof": "bad"}):
+            with self.assertRaises(AppError):
+                self.edit("surfaces", surfaces=bad)
+        self.edit("build", layout=[dict(x=i, z=2, turn=0, kind=k, tint="#11abcd")
+                                   for i,k in enumerate(("vase","console","bonsai","clock"))])
+        self.assertEqual(room_view(self.data, [])["layout"][0]["tint"], "#11abcd")

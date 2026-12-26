@@ -243,3 +243,64 @@ it("previews, undoes and saves independent finishes without changing the preset"
   expect(button("Neon Arcade")).toHaveAttribute("aria-pressed","true");
   expect(screen.getByText("Recent changes (1)")).toBeInTheDocument();
 });
+
+import {act,renderHook} from "@testing-library/react";
+import {anchored,usePickup} from "../game/BuildTools";
+it("requires a full five seconds and cancels early release",()=>{
+  vi.useFakeTimers();
+  try{
+    const lift=vi.fn(),hook=renderHook(()=>usePickup(lift));
+    hook.result.current.begin(7,2);
+    vi.advanceTimersByTime(4999);hook.result.current.stop();vi.advanceTimersByTime(100);
+    expect(lift).not.toHaveBeenCalled();
+    hook.result.current.begin(7,2);vi.advanceTimersByTime(5000);
+    expect(lift).toHaveBeenCalledWith(7,2);
+    hook.unmount();
+  }finally{vi.useRealTimers();}
+});
+it("keeps the grabbed corner under the cursor through all rotations",()=>{
+  const item={x:3,z:2,kind:"table",turn:0,uid:"keep",tint:"#ff7700"};
+  for(let turn=0;turn<4;turn++)for(let i=0;i<6;i++){
+    const p=anchored(item,{x:6,z:4},turn,i);
+    expect(cells(p)[i]).toEqual({x:6,z:4});
+    expect(p.uid).toBe("keep");
+    expect(p.tint).toBe(item.tint);
+  }
+});
+it("uses the controller to pick up and cancel without changing the layout",()=>{
+  cleanup();
+  vi.useFakeTimers();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  const original=Object.getOwnPropertyDescriptor(navigator,"getGamepads");
+  Object.defineProperty(navigator,"getGamepads",{configurable:true,value:()=>[{mapping:"standard",buttons,axes:[0,0]}]});
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));
+    for(let i=0;i<3;i++)fireEvent.keyDown(window,{key:"ArrowLeft"});
+    buttons[0].pressed=true;
+    act(()=>vi.advanceTimersByTime(70));
+    act(()=>vi.advanceTimersByTime(5000));
+    expect(screen.getByText("Cancel move")).toBeVisible();
+    buttons[0].pressed=false;buttons[5].pressed=true;
+    act(()=>vi.advanceTimersByTime(70));
+    buttons[1].pressed=true;act(()=>vi.advanceTimersByTime(70));
+    expect(screen.queryByText("Cancel move")).toBeNull();
+    expect(screen.getByText("Save layout")).toBeDisabled();
+  }finally{
+    cleanup();vi.useRealTimers();
+    if(original)Object.defineProperty(navigator,"getGamepads",original);
+    else Reflect.deleteProperty(navigator,"getGamepads");
+  }
+});
+it("paints a tile, saves a preset and reapplies it",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByText(name));
+  click("Customize room");click("Paint tiles, walls & windows");
+  const tile=()=>screen.getByLabelText("tile 3 2");
+  fireEvent.click(tile());expect(tile()).toHaveAttribute("aria-pressed","true");
+  click("My presets · 0/12");
+  fireEvent.change(screen.getByLabelText("Preset name"),{target:{value:"Loft"}});
+  click("Save design");click("Customize room");click("My presets · 1/12");
+  click("Apply Loft");expect(tile()).toHaveAttribute("aria-pressed","true");
+});

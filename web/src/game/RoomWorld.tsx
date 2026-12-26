@@ -1,3 +1,4 @@
+import {anchored,categories,Thumbnail,usePickup} from "./BuildTools";
 import {useCamera} from "./camera";
 import {clearPath} from "./Planner";
 import {objective,readingSeat,seatPath} from "./quest";
@@ -35,6 +36,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
 
   function tab(next:Mode|"Travel"){
     if(busy||next===mode)return;
+    if(moving){cancelMove();return;}
     posePhoto(false);
     if(dirty&&(build||mode==="Character")){ask(next);return;}
     proceed(next);
@@ -44,7 +46,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     if(next==="Travel"){void task("travel");return;}
     setMode(next);
   }
-  function reset(){arrange(design.layout);dress(design.look);remember([]);pick(-1);choose("");tell("");}
+  function reset(){arrange(design.layout);dress(design.look);redo([]);remember([]);pick(-1);choose("");tell("");}
   useEffect(()=>{gate.current=tab;return ()=>{gate.current=null;};});
   useEffect(()=>{if(pending)dialog.current?.showModal?.();else dialog.current?.close?.();},[pending]);
   function photograph(){
@@ -57,6 +59,16 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   const [look,dress]=useState(design.look),[layout,arrange]=useState(design.layout);
   const [picked,pick]=useState(-1),[kind,choose]=useState(""),[hint,tell]=useState("");
   const [turn,rotate]=useState(0);
+  const [category,filterCategory]=useState("All");
+  const [future,redo]=useState<Piece[][]>([]);
+  const [shadow,lift]=useState<number|null>(null);
+  const [hover,highlight]=useState(-1);
+  const [held,holding]=useState(-1);
+  const [seconds,count]=useState(5);
+  const skipRelease=useRef(false);
+  const edge=useRef([0,0]);
+  const touchHold=useRef(false);
+  const [placed,flash]=useState<Point|null>(null);
   const [history,remember]=useState<Piece[][]>([]);
   const [pos,move]=useState(arrival);
   const [cursor,point]=useState({x:4,z:4});
@@ -87,7 +99,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     return ()=>el.removeEventListener("wheel",wheel);
   },[mode,bounds]);
   const dirty=build?layout.length!==design.layout.length||layout.some((p,i)=>{
-    const q=design.layout[i];return !!p.compact!==!!q.compact||p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
+    const q=design.layout[i];return (p.tint??"")!==(q.tint??"")||!!p.compact!==!!q.compact||p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
   }):mode==="Character"&&Object.keys(choices).some(k=>look[k as keyof Look]!==design.look[k as keyof Look]);
   useEffect(()=>{tell("");if(mode!=="Walk"){sit(null);openDrawer(-1);}},[mode]);
   useEffect(()=>{
@@ -95,19 +107,80 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
     window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);
   },[dirty]);
-  const candidate={...(layout[picked]??{kind,turn,model:addons[kind]?.model}),...cursor,compact:false};
+  const moving=shadow!==null&&!!layout[picked];
+  useEffect(()=>{
+    edge.current=[0,0];
+    if(!moving||!follow)return;
+    const tick=window.setInterval(()=>{
+      const [dx,dz]=edge.current;
+      if(dx||dz)point(p=>({x:Math.max(0,Math.min(bounds[0]-1,p.x+dx)),z:Math.max(0,Math.min(bounds[1]-1,p.z+dz))}));
+    },180);
+    return ()=>clearInterval(tick);
+  },[moving,follow,bounds]);
+  const pickup=usePickup((id,index)=>{
+    holding(-1);if(!build||!layout[id]||busy)return;
+    pick(id);choose("");rotate(layout[id].turn);lift(index);
+    point(cells(layout[id])[index]);skipRelease.current=true;drag.current=-1;
+    tell("Shadow mode · R rotates · Esc cancels");
+  });
+  function stopPickup(){pickup.stop();holding(-1);}
+  function beginPickup(id:number,p:Point){
+    const index=cells(layout[id]).findIndex(t=>t.x===p.x&&t.z===p.z);
+    count(5);holding(id);pickup.begin(id,Math.max(0,index));
+  }
+  function cancelMove(){stopPickup();lift(null);pick(-1);rotate(0);highlight(-1);tell("");}
+  useEffect(()=>{
+    if(held<0)return;
+    const timer=setInterval(()=>count(n=>Math.max(1,n-1)),1000);
+    const abort=()=>{stopPickup();drag.current=-1;};
+    window.addEventListener("blur",abort);document.addEventListener("visibilitychange",abort);
+    return ()=>{clearInterval(timer);window.removeEventListener("blur",abort);document.removeEventListener("visibilitychange",abort);};
+  },[held]);
+  useEffect(()=>{stopPickup();lift(null);highlight(-1);},[mode,layout,busy]);
+  const candidate=moving?anchored(layout[picked],cursor,turn,shadow!):{...(layout[picked]??{kind,turn,model:addons[kind]?.model}),...cursor,compact:false};
   const others=layout.filter((_,i)=>i!==picked);
-  const valid=fits([...others,candidate],bounds)&&(!port||clearPath([...others,candidate],port,bounds));
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season),[view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const reason=!fits([...others,candidate],bounds)?"Clear the footprint and entrance":port&&!clearPath([...others,candidate],port,bounds)?"Keep the doorway accessible":"";
+  const valid=!reason;
+  function drop(){
+    if(!moving||busy)return;
+    if(!valid){tell(reason);return;}
+    update(layout.map((v,i)=>i===picked?candidate:v));lift(null);highlight(-1);
+  }
+  const cursorId=layout.findIndex(p=>cells(p).some(t=>t.x===cursor.x&&t.z===cursor.z));
+  const activeId=held>=0?held:hover>=0?hover:picked>=0?picked:cursorId;
+  const highlightItem=layout[activeId];
+  const highlightTile=highlightItem&&cells(highlightItem)[0];
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season,moving?picked:-1),[moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
   function paint(x:number,z:number,yaw:number,phase:number){
     if(!ground||!scene||!canvas.current)return;
     scene.copy(cameraGround.current??ground);
     if(build){
+      if(highlightItem&&!moving){
+        scene.id=-1;
+        for(const p of cells(highlightItem)){
+          scene.at(p.x,p.z);
+          for(const j of [-1,1]){
+            scene.box(.47*j,.05,0,.046,.045,.95,0xffdd72);
+            scene.box(0,.05,.47*j,.95,.045,.046,0xffdd72);
+          }
+        }
+      }
       scene.at(cursor.x,cursor.z);scene.id=-1;
       const color=valid?0x5df1ba:0xff7479;
-      if(valid&&(kind||layout[picked]))furniture(scene,candidate,addons,local.light,local.finish,local.seed);
+      if(moving){
+        for(const p of cells(layout[picked])){
+          scene.at(p.x,p.z);
+          for(const j of [-1,1]){
+            scene.box(.46*j,.04,0,.025,.02,.92,0x897bc2);
+            scene.box(0,.04,.46*j,.92,.02,.025,0x897bc2);
+          }
+        }
+        scene.id=-4;
+        furniture(scene,candidate,addons,local.light,local.finish,local.seed);
+        scene.id=-1;
+      }else if(valid&&(kind||layout[picked]))furniture(scene,candidate,addons,local.light,local.finish,local.seed);
       for(const tile of cells(candidate)){
         scene.at(tile.x,tile.z);
         for(const sign of [-1,1]){
@@ -136,6 +209,14 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       scene.mattress=0;
     }else actor(scene,look,addons,x,z,yaw,phase,emote);
     scene.outline();
+    if(build&&(moving||highlightItem)){
+      const id=moving?-4:activeId;
+      for(let i=width;i<scene.ids.length-width;i++){
+        if(scene.ids[i]!==id)continue;
+        if([i-1,i+1,i-width,i+width].some(j=>scene.ids[j]!==id))scene.rgb[i]=moving&&!valid?0xff6666ff:0xffaaff57;
+        else if(moving)scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+((ground.rgb[i]>>>1)&0x7f7f7f);
+      }
+    }
     canvas.current.getContext("2d")?.putImageData(scene.image,0,0);
     // Only foreground pixels occlude the interactive wall cards.
     const layer=foreground.current?.getContext("2d");
@@ -152,7 +233,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     if(!build&&!open(layout,position.current.x,position.current.z)){position.current=spawn;move(spawn);}
     paint(position.current.x,position.current.z,0,0);
     return ()=>cancelAnimationFrame(frame.current);
-  },[layout,theme,addons,local.light,local.size,local.finish,local.seed,solo.link,look,mode,cursor,seat,emote,kind,picked,turn]);
+  },[layout,theme,addons,local.light,local.size,local.finish,local.seed,solo.link,look,mode,cursor,seat,emote,kind,picked,turn,moving,activeId]);
   const cameraGround=useRef(ground);
   cameraGround.current=ground;
   useEffect(()=>{
@@ -248,6 +329,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     frame.current=requestAnimationFrame(tick);
   }
   function step(dir:string){
+    if(build)highlight(-1);
     const [dx,dz]=dirs[dir],p=build?cursor:position.current,x=p.x+dx,z=p.z+dz;
     if(build){if(x>=0&&x<bounds[0]&&z>=0&&z<bounds[1])point({x,z});}
     else if(!path.current.length&&mode!=="Character"&&open(layout,x,z))walk([{x,z}]);
@@ -266,6 +348,12 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         if(seat)sit(null);else if(near)interact(near);
         return;
       }
+      if(held>=0&&k==="escape"){stopPickup();return;}
+      if(moving&&["r","escape","enter"].includes(k)){
+        e.preventDefault();if(e.repeat)return;
+        if(k==="escape")cancelMove();else if(k==="r")rotate((turn+1)%4);else drop();
+        return;
+      }
       if(k==="b"||k==="escape"&&build){e.preventDefault();tab(build?"Walk":"Build");return;}
       if(Object.hasOwn(dirs,dir)&&mode!=="Character"){e.preventDefault();step(dir);}
     }
@@ -273,13 +361,27 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   });
   const lastButtons=useRef<boolean[]>([]);
   useEffect(()=>{
-    if(!navigator.getGamepads||mode!=="Walk"||menu||pending||busy||photo)return;
+    if(!navigator.getGamepads||(!build&&mode!=="Walk")||menu||pending||busy||photo)return;
     const timer=setInterval(()=>{
       if(document.hidden)return;
       const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==="standard");
-      if(!pad)return;
+      if(!pad){if(held>=0&&drag.current<0)stopPickup();return;}
       const buttons=pad.buttons.map(b=>b.pressed),[x,y]=pad.axes;
       const pressed=(i:number)=>buttons[i]&&!lastButtons.current[i];
+      if(build){
+        const id=layout.findIndex(p=>cells(p).some(q=>q.x===cursor.x&&q.z===cursor.z));
+        if(pressed(1))cancelMove();
+        else if(moving&&pressed(5))rotate((turn+1)%4);
+        else if(moving&&pressed(0))drop();
+        else if(!moving&&pressed(0)&&id>=0)beginPickup(id,cursor);
+        else if(!buttons[0]&&held>=0&&drag.current<0)stopPickup();
+        if(held<0&&!buttons[0]){
+          const dir=buttons[14]||x<-.5?"arrowleft":buttons[15]||x>.5?"arrowright":buttons[12]||y<-.5?"arrowup":buttons[13]||y>.5?"arrowdown":"";
+          if(dir){step(dir);highlight(-1);}
+          else if(!moving&&id>=0&&hover<0)highlight(id);
+        }
+        lastButtons.current=buttons;return;
+      }
       if(pressed(4)||pressed(5))adjust(pressed(4)?-.2:.2);
       if(pressed(0)){
         const p=position.current;
@@ -301,7 +403,9 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       tell("Clear the entire outline, including the gold entrance, or rotate the piece.");return;
     }
     if(port&&!clearPath(next,port,bounds)){tell("Keep the doorway and its path clear.");return;}
-    remember([...history.slice(-29),layout]);arrange(next);pick(keep);choose("");rotate(0);tell("Preview · Save layout to keep changes.");
+    const changed=next.find((p,i)=>p!==layout[i]);
+    if(changed)flash(changed);
+    redo([]);remember([...history.slice(-29),layout]);arrange(next);pick(keep);choose("");rotate(0);tell("Preview · Save layout to keep changes.");
   }
   function put(p:Point,index=picked){
     if(!kind&&index<0){tell("Select furniture or choose an item to add.");return;}
@@ -372,7 +476,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
       const model=addons[item.kind]?.model??item.kind;
       const pose=model.endsWith("bed")?"Rest":["chair","stool","sofa"].includes(model)?"Sit":"";
-      const info:Record<string,string>={drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
+      const info:Record<string,string>={clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+size(item).join(" × ")+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>{if(!dirty){tab("Walk");openDrawer(id);}else inspect("Save the layout first.");}]);
       if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
@@ -439,21 +543,21 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
     {pending&&<dialog open={!HTMLDialogElement.prototype.showModal} ref={dialog} className="leave-game" aria-label="Unsaved changes" onCancel={e=>{e.preventDefault();ask(null);}}>
       <h2>Keep your changes?</h2>
       <button disabled={busy} onClick={async()=>{
-        if(await save(build?{layout}:{look})){remember([]);proceed(pending);}
+        if(await save(build?{layout}:{look})){redo([]);remember([]);proceed(pending);}
         else ask(null);
       }}>Save and exit</button>
       <button disabled={busy} onClick={()=>{reset();proceed(pending);}}>Discard and exit</button>
       <button disabled={busy} onClick={()=>ask(null)}>Keep building</button>
     </dialog>}
-    <div className={"world-view "+quality+(camera.night?" night":" day")+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor} as React.CSSProperties}
+    <div className={"world-view "+(local.surfaces?.brightness||local.surfaces?.saturation?"lit-custom ":"")+quality+(camera.night?" night":" day")+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor,"--glow":local.surfaces?.glow??"#ffe185","--lum":(+(local.surfaces?.brightness??100))/100,"--sat":(+(local.surfaces?.saturation??100))/100} as React.CSSProperties}
       onContextMenu={e=>{
-        e.preventDefault();stopHold();drag.current=-1;
+        e.preventDefault();if(moving||held>=0&&touchHold.current)return;stopPickup();stopHold();drag.current=-1;
         if(!consumed.current||!menu)actions(e.clientX,e.clientY,e.target as Element);
         consumed.current=true;
       }}
       onPointerDownCapture={e=>{
-        stopHold();consumed.current=!!menu&&e.button===0;
-        if(e.pointerType!=="touch"||!e.isPrimary)return;
+        origin.current=[e.clientX,e.clientY];stopHold();consumed.current=!!menu&&e.button===0;
+        if(build||e.pointerType!=="touch"||!e.isPrimary)return;
         const {clientX:x,clientY:y,target}=e;
         origin.current=[x,y];
         hold.current=window.setTimeout(()=>{
@@ -475,12 +579,32 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         }}}
         onPointerDown={e=>{
           if(menu||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
-          const {id}=hit(e);
           if(!build)return;
-          drag.current=id;e.currentTarget.setPointerCapture(e.pointerId);
-          if(e.pointerType!=="touch"&&id>=0){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});tell("Tap a free tile to move this item.");}
+          touchHold.current=e.pointerType==="touch";skipRelease.current=false;
+          const {id,p}=hit(e);
+          e.currentTarget.setPointerCapture(e.pointerId);
+          if(moving){
+            if(p.x>=0&&p.z>=0&&p.x<bounds[0]&&p.z<bounds[1])point(p);
+            return;
+          }
+          drag.current=id;
+          if(layout[id]){highlight(id);beginPickup(id,p);}
         }}
-        onPointerCancel={()=>{drag.current=-1;}}
+        onPointerMove={e=>{
+          if(!build||busy||menu)return;
+          const {id,p}=hit(e);
+          if(moving){
+            const box=e.currentTarget.getBoundingClientRect();
+            edge.current=[e.clientX<box.left+18?-1:e.clientX>box.right-18?1:0,e.clientY<box.top+18?-1:e.clientY>box.bottom-18?1:0];
+            const x=Math.max(0,Math.min(bounds[0]-1,p.x)),z=Math.max(0,Math.min(bounds[1]-1,p.z));
+            if(x!==cursor.x||z!==cursor.z)point({x,z});
+          }else{
+            highlight(id);
+            if(held>=0&&id!==held&&Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopPickup();
+          }
+        }}
+        onPointerLeave={()=>{edge.current=[0,0];highlight(-1);stopPickup();}}
+        onPointerCancel={()=>{stopPickup();drag.current=-1;}}
         onPointerUp={e=>{
           if(photo||menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
           if(!build){
@@ -489,15 +613,23 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
             if(mode==="Walk"&&layout[target.id]){interact(layout[target.id]);return;}
             walk(route(layout,position.current,target.p,bounds));return;
           }
+          edge.current=[0,0];stopPickup();
+          if(skipRelease.current){skipRelease.current=false;return;}
+          if(moving){if(e.pointerType!=="touch")drop();return;}
           if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
           const {p,id}=hit(e),old=drag.current;drag.current=-1;
+          if(old>=0&&old!==id)return;
           if(old>=0&&old===id){pick(id);choose("");point({x:layout[id].x,z:layout[id].z});return;}
           if(p.x<0||p.z<0||p.x>=bounds[0]||p.z>=bounds[1])return;
           point(p);put(p,old>=0?old:picked);
         }}/>
       {!photo&&mode!=="Character"&&<>
         <div style={{position:"absolute",inset:0,transform:"translate("+((480*(1-factor)-left*80*factor)/960*100)+"%,"+(-top*factor*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>
-        {build&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
+        {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(placed.x-left-5)*80*factor)/9.6+"%",top:(277+(placed.z-top)*42.39)*factor/6.4+"%"}}/>}
+        {build&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(highlightTile.x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((highlightTile.z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
+          {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 5s"}
+        </span>}
+        {build&&!moving&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
         {solo.other&&<button className="travel-door" onClick={goDoor}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
         {local.sample&&<span className="window-print">{prints[local.sample]}</span>}
         {local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
@@ -511,6 +643,9 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       </div>}
       <canvas className="scene-front" ref={foreground} width={width} height={200} aria-hidden="true"/>
     </div>
+    {moving&&<div className="shadow-tools"><strong role="status">{label(candidate.kind)} · {valid?"✓ Fits":"× "+reason}</strong>
+      <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={drop}>Place</button><button onClick={cancelMove}>Cancel move</button>
+    </div>}
     {mode==="Walk"&&!seat&&drawer<0&&layout.map((p,i)=>p.kind==="drawer"&&<button key={i} onClick={()=>interact(p)}>Open drawer · {p.x+1}, {p.z+1}</button>)}
     {mode==="Walk"&&!seat&&layout.some(p=>(p.model??p.kind).endsWith("bed"))&&<button className="rest-action" onClick={()=>interact(layout.find(p=>(p.model??p.kind).endsWith("bed")&&!p.compact&&seatPath(layout,pos,p,bounds))??layout.find(p=>(p.model??p.kind).endsWith("bed"))!)}>Rest in bed</button>}
     {seat&&<button onClick={()=>sit(null)}>{seat.pose==="Rest"?"Resting":"Seated"} · Stand up</button>}
@@ -539,16 +674,21 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
       {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · E to use · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
     </div>
-    {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy}>
-      {build?<><p>Drag furniture, or select it and tap an empty tile. Gold arrows mark usable space.</p>
+    {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy||moving}>
+      {build?<><p>Hold for five seconds to move, or select a piece and tap a tile. Gold arrows mark usable space.</p>
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
         {(kind||selected)&&<strong role="status">{size(candidate).join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
         <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>
         <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.filter(([key])=>key.includes(query.toLowerCase())).map(([key,n])=>
           <button key={key} onClick={()=>{choose(key);pick(-1);tell("Choose a free tile to place this piece.");}}>{label(key)} × {n}</button>)}</div>
+        <label>Category<select value={category} onChange={e=>filterCategory(e.target.value)}>
+          {["All","Favorites",...Object.keys(categories)].map(c=><option key={c}>{c}</option>)}
+        </select></label>
+        {selected&&<label>Furniture color<input type="color" value={selected.tint||"#42c6b7"} onChange={e=>update(layout.map((p,i)=>i===picked?{...p,tint:e.target.value}:p),picked)}/></label>}
+        {selected?.tint&&<button onClick={()=>update(layout.map((p,i)=>i===picked?{...p,tint:""}:p),picked)}>Original color</button>}
         <div className="piece-tray" aria-label="Furniture tray">
-          {items.filter(k=>label(k).toLowerCase().includes(query.toLowerCase())).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{choose(k);pick(-1);rotate(0);tell("Choose a tile or use Place here.");}}>
-            <span>{label(k)}</span><small>{size({kind:k,x:0,z:0,turn:0}).join(" × ")}</small>
+          {items.filter(k=>category==="All"||(category==="Favorites"?solo.favorites:categories[category]).includes(k)).filter(k=>label(k).toLowerCase().includes(query.toLowerCase())).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{choose(k);pick(-1);rotate(0);tell("Choose a tile or use Place here.");}}>
+            <Thumbnail kind={k} addons={addons}/><span>{label(k)}</span><small>{size({kind:k,x:0,z:0,turn:0}).join(" × ")}</small>
           </button>)}
         </div>
         <label>Add furniture<select value={kind} onChange={e=>{choose(e.target.value);pick(-1);tell("Tap an empty floor tile.");}}>
@@ -564,7 +704,8 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         <button disabled={!selected&&!kind} onClick={()=>selected?update(layout.map((v,j)=>j===picked?{...v,compact:false,turn:(v.turn+1)%4}:v),picked):rotate((turn+1)%4)}>Rotate</button>
         {selected?.compact&&<button onClick={()=>update(layout.map((p,j)=>j===picked?{...p,compact:false}:p),picked)}>Full size</button>}
         <button disabled={!selected} onClick={()=>update(layout.filter((_,j)=>j!==picked))}>Pocket</button>
-        <button disabled={!history.length} onClick={()=>{arrange(history[history.length-1]);remember(history.slice(0,-1));pick(-1);tell("");}}>Undo</button>
+        <button disabled={!history.length} onClick={()=>{redo([...future,layout]);arrange(history[history.length-1]);remember(history.slice(0,-1));pick(-1);tell("");}}>Undo</button>
+        <button disabled={!future.length} onClick={()=>{remember([...history,layout]);arrange(future.at(-1)!);redo(future.slice(0,-1));pick(-1);choose("");}}>Redo build</button>
         </div><div className="room-templates"><button onClick={()=>update(bedroom())}>Bedroom layout</button>
         <button onClick={()=>update(starter().layout.map(p=>({...p,x:11-p.x-size(p)[0],turn:0})))}>Mirror studio</button>
         <button onClick={()=>update(starter().layout)}>Starter layout</button></div>
@@ -575,7 +716,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
         </select></label>)}</div>}
       {!build&&<div><button disabled={dirty} onClick={()=>task("outfit")}>Store outfit preset</button>{solo.outfits.map((v,i)=><button key={i} onClick={()=>dress(v)}>Look {i+1}</button>)}</div>}
       <div className="save-dock"><button className="commit-design" disabled={!dirty} onClick={async()=>{
-        if(await save(build?{layout}:{look})){remember([]);tell("Changes applied.");}
+        if(await save(build?{layout}:{look})){redo([]);remember([]);tell("Changes applied.");}
       }}>{build?"Save layout":"Save outfit"}</button>
       <button disabled={!dirty} onClick={reset}>Discard</button></div>
       <small role="status">{dirty?"Unsaved preview. ":""}{hint}</small>

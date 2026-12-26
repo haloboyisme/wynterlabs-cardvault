@@ -1,15 +1,31 @@
 import {useState} from "react";
 import catalog from "./finishes.json";
 
-export type FinishSet=Partial<Record<keyof typeof catalog,string>>;
-const groups=Object.keys(catalog) as (keyof FinishSet)[];
-export function material(group:keyof FinishSet,id?:string){
+export type FinishSet=Record<string,string>;
+const groups=Object.keys(catalog) as (keyof typeof catalog)[];
+export function material(group:keyof typeof catalog,id?:string){
   if(!id||!Object.hasOwn(catalog[group],id))return;
   const row=(catalog[group] as Record<string,string[]>)[id];
   return {colors:row.slice(1,group==="floor"?5:4).map(c=>parseInt(c,16)),pattern:row[group==="floor"?5:4]};
 }
 
-export function Finishes({value,change,cancel,save,busy}:{value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:()=>void;busy:boolean}){
+export function Finishes({value,change,cancel,save,busy,bounds,presets}:{bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
+  const [name,rename]=useState(""),[tool,select]=useState("tile"),[brush,color]=useState("oak");
+  const [w,h]=bounds;
+  const group=tool==="tile"?"floor":tool==="panel"?"wall":"windows";
+  function set(key:string,v:string){
+    const next={...value};
+    if(v)next[key]=v;else delete next[key];
+    pick(next);
+  }
+  function load(data:FinishSet){
+    const next={...data};
+    for(const key of Object.keys(next)){
+      const [k,x,z]=key.split(":");
+      if(+x>=w||k==="tile"&&+z>=h)delete next[key];
+    }
+    pick(next);
+  }
   const [past,undo]=useState<FinishSet[]>([]),[future,redo]=useState<FinishSet[]>([]);
   function pick(next:FinishSet){undo([...past.slice(-29),value]);redo([]);change(next);}
   return <fieldset className="finish-bar" disabled={busy}>
@@ -30,11 +46,47 @@ export function Finishes({value,change,cancel,save,busy}:{value:FinishSet;change
         </select>
       </label>;
     })}
+    <details className="finish-tools"><summary>Paint tiles, walls &amp; windows</summary>
+      <label>Surface<select value={tool} onChange={e=>{select(e.target.value);color("");}}>
+        <option value="tile">Floor tiles</option><option value="panel">Front wall panels</option><option value="pane">Window positions</option>
+      </select></label>
+      <label>Brush<select value={brush} onChange={e=>color(e.target.value)}>
+        <option value="">Erase override</option>
+        {Object.entries(catalog[group]).map(([id,row])=><option key={id} value={id}>{row[0]}</option>)}
+      </select></label>
+      {tool==="pane"&&<label><input type="checkbox" checked={value.manual==="yes"} onChange={e=>set("manual",e.target.checked?"":"yes")}/>Hide preset windows</label>}
+      <small>Tap a square to paint. The card display covers the center of the front wall. Erase a window and paint it in another position to move it.</small>
+      <div className="paint-map" style={{gridTemplateColumns:"repeat("+w+", minmax(32px,1fr))"}}>
+        {Array.from({length:w*(tool==="tile"?h:1)},(_,i)=>{
+          const x=i%w,z=Math.floor(i/w),key=tool+":"+x+(tool==="tile"?":"+z:"");
+          const swatch=material(group,value[key]||value[group]);
+          return <button key={key} aria-label={tool+" "+(x+1)+" "+(z+1)} aria-pressed={!!value[key]}
+            style={{background:swatch?"#"+swatch.colors[0].toString(16).padStart(6,"0"):undefined}}
+            onClick={()=>set(key,brush)}>{value[key]?"●":x+1}</button>;
+        })}
+      </div>
+      <label><input type="checkbox" checked={value.rug==="off"} onChange={e=>set("rug",e.target.checked?"off":"")}/>Hide rug</label>
+      {["left","right"].map(k=><label key={k}>{k} wall<select value={value[k]??""} onChange={e=>set(k,e.target.value)}>
+        <option value="">Default</option>{Object.entries(catalog.wall).map(([id,row])=><option key={id} value={id}>{row[0]}</option>)}
+      </select></label>)}
+    </details>
+    <details className="finish-tools"><summary>Doors, ceiling &amp; lighting</summary>
+      {Object.entries({doorStyle:["glass","round","slats"],roof:["plain","beams","stars"]}).map(([k,options])=><label key={k}>{k==="roof"?"Ceiling":"Door style"}
+        <select value={value[k]??""} onChange={e=>set(k,e.target.value)}><option value="">Default</option>{options.map(o=><option key={o}>{o}</option>)}</select></label>)}
+      {Object.entries({door:"#42c6b7",ceiling:"#35243f",glow:"#ffda79"}).map(([k,v])=><label key={k}>{k} color<input type="color" value={value[k]??v} onChange={e=>set(k,e.target.value)}/></label>)}
+      {["brightness","saturation"].map(k=><label key={k}>{k} {value[k]??100}%<input type="range" min={k==="brightness"?50:0} max="160" value={value[k]??100} onChange={e=>set(k,e.target.value)}/></label>)}
+      <small>Door styling appears when rooms are linked. The ceiling is shown in cutaway.</small>
+    </details>
+    <details className="finish-tools"><summary>My presets · {presets.length}/12</summary>
+      <label>Preset name<input maxLength={40} value={name} onChange={e=>rename(e.target.value)}/></label>
+      <small>Save design with a name to store or replace a preset. Applying one crops tiles outside this room.</small>
+      {presets.map(p=><button key={p.name} onClick={()=>{rename("");load(p.surfaces);}}>Apply {p.name}</button>)}
+    </details>
     <div>
       <button disabled={!past.length} onClick={()=>{redo([...future,value]);change(past.at(-1)!);undo(past.slice(0,-1));}}>Undo finish</button>
       <button disabled={!future.length} onClick={()=>{undo([...past,value]);change(future.at(-1)!);redo(future.slice(0,-1));}}>Redo</button>
       <button onClick={cancel}>Cancel preview</button>
-      <button className="apply" onClick={save}>Save design</button>
+      <button className="apply" disabled={!!name.trim()&&presets.length>=12&&!presets.some(p=>p.name===name.trim())} onClick={()=>save(name.trim())}>Save design</button>
     </div>
   </fieldset>;
 }

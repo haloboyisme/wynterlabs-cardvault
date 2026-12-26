@@ -5,7 +5,7 @@ export const choices={
   legs:["jeans","shorts","skirt","cargo"],shoes:["cream","berry","black","aqua"],eyes:["indigo","jade","amber"]
 };
 export type Look=Record<keyof typeof choices,string>;
-export type Piece={uid?:string;compact?:boolean;model?:string;kind:string;x:number;z:number;turn:number};
+export type Piece={uid?:string;tint?:string;compact?:boolean;model?:string;kind:string;x:number;z:number;turn:number};
 export type Addons=Record<string,{category:string;tint:string;model:string}>;
 export function pocketAfter(design:Design,layout:Piece[]){
   const counts={...design.pocket};
@@ -14,7 +14,7 @@ export function pocketAfter(design:Design,layout:Piece[]){
   return Object.entries(counts).filter(([,n])=>n>0);
 }
 export type Design={pocket?:Record<string,number>;look:Look;layout:Piece[]};
-export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer"];
+export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer","vase","bonsai","clock","console"];
 export function starter():Design{
   const layout:Piece[]=[];
   function add(kind:string,x:number,z:number){layout.push({kind,x,z,turn:0});}

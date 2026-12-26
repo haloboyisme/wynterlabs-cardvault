@@ -20,7 +20,7 @@ OPTIONS = {
     "shoes": ("cream", "berry", "black", "aqua"),
     "eyes": ("indigo", "jade", "amber"),
 }
-FURNITURE = ("chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer")
+FURNITURE = ("chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer", "clock", "bonsai", "vase", "console")
 START = [("plant",0,0),("books",1,0),("books",2,0),("desk",4,1),("desk",6,1),
          ("lamp",7,0),("plant",10,0),("case",9,1),("chair",1,4),("stool",2,5),
          ("speaker",9,5),("plant",10,6)]
@@ -51,6 +51,7 @@ def host_items():
 
 class Piece(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    tint: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")
     compact: bool = False
     kind: str = Field(max_length=40)
     uid: str | None = Field(default=None, max_length=36)

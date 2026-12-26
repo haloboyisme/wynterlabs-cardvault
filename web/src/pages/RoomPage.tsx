@@ -96,7 +96,11 @@ function Shop({demo}:{demo:boolean}){
         }
         if(change.action==="avatar"||change.action==="theme")next[change.action]=change.style??0;
         preview(next,change.action,change.value);
-        if(change.action==="surfaces")next.solo.room.surfaces=change.surfaces;
+        if(change.action==="surfaces"){
+          next.solo.room.surfaces=change.surfaces;
+          const name=change.value?.trim();
+          if(name)next.solo.presets=[{name,surfaces:change.surfaces!},...(next.solo.presets??[]).filter(p=>p.name!==name)];
+        }
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,layout:change.layout?.map(({model,...p})=>p),revision:current.revision})});
       if(!demo)decorate(next,addons);
       latest.current=next;
@@ -136,7 +140,7 @@ function Shop({demo}:{demo:boolean}){
       <button aria-pressed={wide} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
     {draft&&<Finishes value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
-      save={()=>void edit({action:"surfaces",surfaces:draft})}/>}
+      bounds={sizes[local.size-1]} presets={solo.presets??[]} save={name=>void edit({action:"surfaces",surfaces:draft,value:name})}/>}
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>

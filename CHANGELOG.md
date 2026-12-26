@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.35 — Phase 4 · Build your way
+
+- Hold a highlighted piece for five seconds to pick it up. Rotate the translucent preview around the grabbed tile, then place or cancel.
+- Search the illustrated furniture catalog, filter by category, favorite pieces, change colors and undo or redo layout changes. New pieces include a bonsai, clock, vase and console.
+- Paint individual floor tiles and wall sections, position windows, customize doors and ceiling trim, and adjust lighting. Save up to 12 named finish presets without moving furniture.
+
 ## 2.7.34 — Make it yours
 
 New rooms start in Neon Arcade. Customize room previews independent floor, wall and window finishes with undo, redo and cancellation. Save design records the active room’s changes under its existing revision lock. Existing theme IDs remain intact. No database migration. The shared finish catalog generates the server allowlist.
