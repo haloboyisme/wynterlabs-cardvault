@@ -12,6 +12,7 @@ export class Scene{
   ids=new Int16Array(width*height).fill(-1);
   id=-1;
   origin:V=[0,0,0];
+  mattress=0;
   factor=1;center=5;front=0;
   co=1;si=0;zoom=1;
   at(x:number,z:number,yaw=0){
@@ -19,6 +20,10 @@ export class Scene{
   }
   project(x:number,y:number,z:number):V{
     x*=this.zoom;y*=this.zoom;z*=this.zoom;
+    if(this.mattress){
+      const scale=this.mattress===2?.8:1;
+      [x,y,z]=[x*scale,.68+.44*scale+z*scale,this.mattress===2?1.46-y*scale:1.96-y];
+    }
     const X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
     return [480+(X-this.center)*scale*this.factor,(277+((Z-this.front)*s-y*c)*scale)*this.factor,Z*c+y*s];
   }

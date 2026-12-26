@@ -1,5 +1,5 @@
 import type {Local} from "./solo";
-import {route,type Piece,type Point} from "./world";
+import {approaches,route,type Piece,type Point} from "./world";
 
 export const projectNames:Record<string,string>={nook:"Reading nook",gallery:"Mini gallery"};
 export const titles:Record<string,string>={nook:"Moon reader",gallery:"Gallery curator"};
@@ -26,8 +26,7 @@ export function objective(room:Local,layout:Piece[],filled:number){
 }
 
 export function seatPath(layout:Piece[],start:Point,item:Piece,bounds:number[]){
-  return [[0,1],[1,0],[-1,0],[0,-1]]
-    .map(([dx,dz])=>({x:item.x+dx,z:item.z+dz}))
+  return approaches(item)
     .map(p=>({p,steps:route(layout,start,p,bounds)}))
     .filter(({p,steps})=>steps.length||p.x===start.x&&p.z===start.z)
     .sort((a,b)=>a.steps.length-b.steps.length)[0]?.steps;

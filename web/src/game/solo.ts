@@ -1,18 +1,18 @@
 import type {Design,Look,Piece} from "./world";
-export type Task="project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
 export type Local={done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
 type Wing={room:Local;layout:Piece[];pocket:Record<string,number>;theme:number};
 export type Port=[string,number];
-export const garden:Piece[]=["plant","plant","lamp","stool","books","case","desk"].map((kind,i)=>({kind,x:[1,8,3,6,2,9,7][i],z:[1,2,1,3,1,1,1][i],turn:0}));
+export const garden:Piece[]=["plant","plant","lamp","stool","books","case","desk"].map((kind,i)=>({kind,x:[1,8,3,6,2,9,6][i],z:[1,2,1,3,1,1,1][i],turn:0}));
 export function landing([wall,n]:Port,w:number){
   return wall==="front"?{x:n,z:0}:{x:wall==="left"?0:w-1,z:n};
 }
 export function legacy(layout:Piece[]):Port{
   return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];
 }
-export type Solo={ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
+export type Solo={drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
 export function initial():Solo{
   return {here:"shop",other:null,link:"",favorites:[],outfits:[],journal:[],room:{done:[],rank:1,size:1,light:false,project:"",finish:"",seed:"",snapshot:null,cards:[],seated:false,sample:""}};
 }
@@ -52,6 +52,16 @@ export function preview(next:Design & {solo:Solo;theme:number},action:string,val
     case "favorite":s.favorites=s.favorites.includes(value)?s.favorites.filter(k=>k!==value):[...s.favorites,value];break;
     case "snapshot":r.snapshot=next.layout;break;
     case "outfit":s.outfits=[next.look,...s.outfits.slice(0,3)];break;
+    case "deposit":
+    case "retrieve":{
+      const split=value.indexOf(":"),k=value.slice(split+1),uid=next.layout[Number(value.slice(0,split))].uid!;
+      const storage=(s.drawers??={})[uid]??={};
+      const ids=storage[k]??=[];
+      const pocket=next.pocket={...next.pocket};
+      if(action==="deposit"&&pocket[k]>0){pocket[k]--;ids.push(crypto.randomUUID());}
+      if(action==="retrieve"&&ids.length){ids.pop();pocket[k]=(pocket[k]??0)+1;}
+      break;
+    }
     case "build":
       if(!next.layout.some(p=>p.kind==="lamp"))r.light=false;
       if(!next.layout.some(p=>["chair","stool"].includes(p.kind)))r.seated=false;

@@ -33,6 +33,7 @@ function Shop({demo}:{demo:boolean}){
   const [panel,setPanel]=useState<HTMLDivElement|null>(null);
   const gate:Gate=useRef(null);
   const latest=useRef<Room|null>(null);
+  const [wide,focusRoom]=useState(false);
   const [mode,tab]=useState<Mode>("Cards");
   const [addons,extensions]=useState<Addons>({});
   const [slot,select]=useState(demo?1:0);
@@ -43,10 +44,19 @@ function Shop({demo}:{demo:boolean}){
     if(demo)return;
     const controller=new AbortController();
     apiRequest<Room & {cards:Cards;addons:Addons}>(base+"/room",{signal:controller.signal})
-      .then(({cards,addons,...data})=>{extensions(addons);setRoom(data);setCards(cards);})
+      .then(({cards,addons,...data})=>{extensions(addons);setRoom(decorate(data,addons));setCards(cards);})
       .catch(e=>{if(!controller.signal.aborted)say(errorText(e));});
     return ()=>controller.abort();
   },[demo]);
+  function decorate(data:Room,models:Addons){
+    for(const wing of [data,data.solo.other]){
+      if(!wing)continue;
+      for(const piece of [...wing.layout,...((wing===data?data.solo.room:data.solo.other!.room).snapshot??[])]){
+        if(models[piece.kind])piece.model=models[piece.kind].model;
+      }
+    }
+    return data;
+  }
   const query=room?.slots.filter(Boolean).join("&ids=");
   useEffect(()=>{
     if(demo||!query)return;
@@ -77,11 +87,15 @@ function Shop({demo}:{demo:boolean}){
         if(change.look)next.look=change.look;
         if(change.layout){
           next.pocket=Object.fromEntries(pocketAfter(current,change.layout));
-          next.layout=change.layout;
+          const spares=Object.keys(current.solo.drawers??{}).filter(id=>
+            !change.layout!.some(p=>p.uid===id)&&!current.solo.other?.layout.some(p=>p.uid===id)&&id.startsWith(current.solo.here+"/"));
+          next.layout=change.layout.map(p=>p.kind==="drawer"&&!p.uid?
+            {...p,uid:spares.shift()??current.solo.here+"/"+crypto.randomUUID()}:p);
         }
         if(change.action==="avatar"||change.action==="theme")next[change.action]=change.style??0;
         preview(next,change.action,change.value);
-      }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,revision:current.revision})});
+      }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,layout:change.layout?.map(({model,...p})=>p),revision:current.revision})});
+      if(!demo)decorate(next,addons);
       latest.current=next;
       setRoom(next);
       moments.saved(change.action,current.solo,next.solo);
@@ -95,7 +109,8 @@ function Shop({demo}:{demo:boolean}){
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
-  return <section className={"fox-shop night-house sky-"+room.theme+" fur-"+room.avatar}>
+  const style=room.theme===4?"arcade":"gallery";
+  return <section className={"fox-shop night-house studio33 "+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {moments.scene}
     <div className="shop-top"><div><strong>{demo?"Guest preview · Changes reset on exit":"Private room · Only you can see it"}</strong>
       <h1>{solo.here==="shop"?"Starlight Card Shop":"Starlight Greenhouse"}</h1></div>
@@ -103,18 +118,23 @@ function Shop({demo}:{demo:boolean}){
     <div className="house-bar">
       <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
       <button disabled={busy} onClick={()=>{
-        gate.current?.("Walk");
+        focusRoom(false);gate.current?.("Walk");
         requestAnimationFrame(()=>panel?.querySelector(".project")?.scrollIntoView?.({block:"nearest"}));
       }}>{local.done.includes(local.project)?"View rewards":local.project?"Continue project":"Start a project"} →</button>
       <details><summary>Floor plan</summary><p>★ Card shop {solo.other?" — "+solo.link+" — Greenhouse":" · Earn a permit to connect a greenhouse"}</p>
         {solo.other&&<button disabled={busy} onClick={()=>gate.current?.("Travel")}>{solo.here==="shop"?"Enter greenhouse":"Go home"}</button>}
       </details>
     </div>
+    <div className="style-dock">
+      <span>Art direction</span>
+      {[3,4].map(n=><button key={n} disabled={busy} aria-pressed={room.theme===n} onClick={()=>edit({action:"theme",style:n})}>{themes[n]}</button>)}
+      <button aria-pressed={wide} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
+    </div>
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>gate.current?.(name)}>{name}</button>)}</div>
-        <World key={solo.here} gate={gate} solo={solo} task={task} filled={filled} tab={tab} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
+        <World key={solo.here} gate={gate} solo={solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
           <div className="shop-rank">★ Shelf {size/2} / 3</div>
           <div className="shop-shelves">

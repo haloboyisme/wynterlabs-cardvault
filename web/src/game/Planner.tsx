@@ -1,6 +1,6 @@
 import {useMemo,useRef,useState} from "react";
 import {garden,landing,legacy,sizes,type Solo,type TaskFn,type Port} from "./solo";
-import {route,type Piece} from "./world";
+import {cells,route,type Piece} from "./world";
 
 type Props={solo:Solo;layout:Piece[];task:TaskFn};
 export function clearPath(items:Piece[],port:Port,bounds:number[]){
@@ -11,7 +11,7 @@ function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];po
   return <svg className="floor-map" viewBox={[-.3,-.3,w+.6,h+.6].join(" ")} aria-label="Floor plan with furniture and entrance">
     <rect width={w} height={h} fill="#216463" stroke="#76ffdb" strokeWidth=".15" strokeDasharray=".45 .2"/>
     <rect width={size[0]} height={size[1]} fill="#463b70" stroke="#bfafff" strokeWidth=".1"/>
-    {items.map((p,i)=><rect key={i} x={p.x} y={p.z} width="1" height="1" rx=".17" fill="#dfd4ff"/>)}
+    {items.flatMap(cells).map((p,i)=><rect key={i} x={p.x} y={p.z} width="1" height="1" rx=".17" fill="#dfd4ff"/>)}
     <circle cx="5.5" cy="5.5" r=".5" fill="#ffc65b"/>
     {exit&&<circle cx={exit.x+.5} cy={exit.z+.5} r=".59" fill="#ff759f"/>}
   </svg>;

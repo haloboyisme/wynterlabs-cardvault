@@ -3,14 +3,17 @@ from copy import deepcopy
 from uuid import uuid4
 
 from app.errors import AppError
-from app.room_catalog import allowed
+from app.room_catalog import allowed, cells, legacy_layout
 
 
 def progress(saved):
-    return deepcopy(saved.get("solo") or dict(
+    state = deepcopy(saved.get("solo") or dict(
         here="shop", other=None, link="", favorites=[], outfits=[], journal=[],
         room=dict(done=[], rank=1, size=1, light=False, project="", finish="",
                   seed="", snapshot=None, cards=[], seated=False, sample="")))
+    if state["other"]:
+        state["other"]["layout"] = legacy_layout(state["other"]["layout"])
+    return state
 
 
 def require(ok, message="This action is not available here."):
@@ -49,7 +52,31 @@ def command(room, edit, event):
     key, value = edit.action, edit.value
     kinds = {p["kind"] for p in room["layout"]}
     event.update(location=s["here"], value=value)
-    if key == "project":
+    if key in ("deposit", "retrieve"):
+        index, sep, kind = value.partition(":")
+        require(sep and index.isascii() and index.isdigit() and int(index) < len(room["layout"]))
+        drawer = room["layout"][int(index)]
+        require(drawer["kind"] == "drawer" and drawer.get("uid"))
+        require(kind != "drawer" and allowed("furniture", kind))
+        container = drawer["uid"]
+        contents = s.setdefault("drawers", {}).setdefault(container, {})
+        pocket = room["pocket"]
+        stock = room.setdefault("stock", {}).setdefault(kind, [])
+        stock.extend(str(uuid4()) for _ in range(pocket.get(kind, 0) - len(stock)))
+        stored = contents.setdefault(kind, [])
+        depositing = key == "deposit"
+        source, destination = (stock, stored) if depositing else (stored, stock)
+        require(source and (not depositing or pocket.get(kind, 0)), "Item unavailable.")
+        uid = source.pop()
+        destination.append(uid)
+        pocket[kind] = len(stock)
+        if not stock:
+            del pocket[kind]
+        if not stored:
+            del contents[kind]
+        event.update(item=uid, source="pocket" if depositing else container,
+                     destination=container if depositing else "pocket")
+    elif key == "project":
         require(value in ("", "nook", "gallery"))
         r["project"] = value
     elif key == "sample":
@@ -106,9 +133,9 @@ def command(room, edit, event):
         require(not s["other"] and r["rank"] >= 2 and value in ("door", "stairs"))
         garden = progress({})["room"]
         s["other"] = dict(room=garden, layout=[
-            dict(kind=k, x=x, z=z, turn=0, uid=str(uuid4()))
+            dict(kind=k, x=x, z=z, turn=0, compact=False, uid=str(uuid4()))
             for k, x, z in [("plant", 1, 1), ("plant", 8, 2), ("lamp", 3, 1),
-                            ("stool", 6, 3), ("books", 2, 1), ("case", 9, 1), ("desk", 7, 1)]],
+                            ("stool", 6, 3), ("books", 2, 1), ("case", 9, 1), ("desk", 6, 1)]],
             stock={}, pocket={}, theme=1)
         s["link"] = value
         if len(parts) == 1:
@@ -158,7 +185,7 @@ def check_passage(room):
         wall, n = port
         require(wall in ("left", "front", "right") and 0 <= n < (w if wall == "front" else h))
         goal = (n, 0) if wall == "front" else (0 if wall == "left" else w - 1, n)
-        seen = {(p["x"], p["z"]) for p in wing["layout"]}
+        seen = {cell for p in wing["layout"] for cell in cells(p)}
         queue = [(5, 5)]
         seen.add(queue[0])
         for x, z in queue:
@@ -179,7 +206,7 @@ def anchor_links(room):
     ports = {}
     for name in ("shop", "garden"):
         layout = (room if name == s["here"] else s["other"])["layout"]
-        occupied = {p["x"] for p in layout if p["z"] == 0}
+        occupied = {x for p in layout for x,z in cells(p) if z == 0}
         ports[name] = ["front", next((x for x in (8,9,3,6,10,1,0) if x not in occupied), 8)]
     s["ports"] = ports
     try:

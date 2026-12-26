@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.33 — Room to rest
+
+- Build a bedroom with two bed lengths, a sofa, a wardrobe, a dining table and a drawer. Rest horizontally, choose a sofa position by approach, or use a wardrobe to change clothes.
+- Rotate full footprints and preview access points. Existing compact pieces keep their original positions until moved or resized. Server checks cover occupied tiles, entrances and linked paths.
+- Store pocket furniture in drawers, search and retrieve it. Signed-in transfers use the existing revision check and log both endpoints. No schema migration.
+- Compare Gallery House and Neon Arcade. Focus room hides the tools. Home, Studio and Scanner share updated typography and controls.
+
 ## 2.7.32 — Beyond the window
 
 Phase 2 combines the 2.7.29–32 milestones in one release.

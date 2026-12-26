@@ -16,7 +16,7 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
   m.at(x,z,yaw);m.id=-2;
   if(!pose)o(0,.022,0,.48,.016,.36,0x8a5266);
-  const seated=["Sit","Rest","Read"].includes(pose);
+  const seated=["Sit","Read"].includes(pose);
   const h=seated ? .23 : .05*Math.abs(phase),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
   for(const j of [-1,1]){
     const step=j*phase;
@@ -61,7 +61,11 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   if(look.top==="sailor"){b(0,h+1,.255,.48,.115,.06,white);b(0,h+.877,.28,.105,.21,.065,0xf54965);}
   if(look.top==="tee")o(0,h+.85,.28,.115,.115,.035,gold);
   o(0,1.61+h,-.08,.538,.549,.48,hair);
-  o(0,1.49+h,.045,.486,.468,.435,skin);
+  o(0,1.49+h,.045,.466,.452,.425,skin);
+  for(const side of [-1,1]){
+    b(side*.19,1.71+h,.418,.14,.025,.034,dark);
+    if(pose!=="Rest")o(side*.26,1.4+h,.406,.067,.026,.012,0xff836e);
+  }
   for(const j of [-1,1]){
     o(.468*j,1.47+h,.02,.091,.116,.09,skin);
     if(pose==="Rest"||pose==="Cheer")b(.19*j,1.52+h,.45,.16,.034,.04,dark);
@@ -77,7 +81,7 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   if(pose==="Wave"||pose==="Cheer"){
     for(let j=-2;j<=2;j++)o(j*.037,1.38+h+j*j*.009,.48,.024,.018,.012,dark);
     if(pose==="Cheer")for(let j=-2;j<=2;j++)o(j*.32,2.55-.3*Math.abs(j),0,.056,.108,.056,gold);
-  }else o(0,1.382+h,.48,.066,.018,.008,dark);
+  }else for(let i=-2;i<=2;i++)o(i*.025,1.365+h+.005*i*i,.47,.017,.012,.014,dark);
   b(0,.91+h,.27,.055,.067,.045,gold);
   for(let i=-2;i<=2;i++)o(i*.164,1.894+h-.023*Math.abs(i),.307-Math.abs(i)*.035,.165,.17+(i===-1?.086:0),.152,hair);
   if(look.hair==="spikes")for(let i=-2;i<=2;i++)r(i*.165,h+1.92,0,[[.18,0],[0,.41-.04*Math.abs(i)]],hair);
@@ -94,7 +98,51 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
   const custom=a[p.kind],kind=custom?.model??p.kind,accent=custom?tint(p.kind,a):teal;
   m.at(p.x,p.z,p.turn*Math.PI/2);
   o(0,.022,0,.53,.017,.48,0xa36669);
-  if(kind==="desk"||kind==="chair"||kind==="stool"||kind==="bed"){
+  if((kind==="bed"||kind==="longbed")&&!p.compact){
+    const n=kind==="bed"?2:3,mid=(n-1)/2;
+    b(0,.25,mid,.98,.39,n-.04,wood);
+    b(0,.52,mid,.97,.3,n-.09,white);
+    b(0,.79,-.44,.99,1.28,.1,dark);
+    b(0,1,-.37,.85,.58,.09,accent);
+    for(const i of [-1,0,1])o(.26*i,1,-.31,.037,.037,.022,gold);
+    o(0,.74,.18,.44,.13,.39,white);
+    b(0,.68,mid+.54,.99,.1,n-1.07,custom?accent:0x6862bc);
+    for(let i=0;i<n-1;i++){
+      b(0,.74,.73+i,.98,.02,.09,teal);
+      for(const x of [-.29,0,.29])o(x,.747,1+i,.066,.012,.066,gold);
+    }
+  }else if(kind==="sofa"){
+    b(1,.31,0,2.95,.35,.89,wood);
+    for(let i=0;i<3;i++){
+      b(i,.5,0,.94,.17,.85,accent);b(i,.91,-.32,.96,.94,.29,accent);
+      o(i,1.12,-.15,.06,.06,.03,gold);
+    }
+    for(const i of [-.43,2.43])b(i,.65,0,.14,.63,.91,dark);
+  }else if(kind==="drawer"){
+    b(0,.57,0,.95,1.12,.85,wood);
+    for(const y of [.23,.56,.89]){
+      b(0,y,.43,.86,.29,.08,oak);o(0,y,.5,.07,.07,.06,gold);
+    }
+    b(0,1.16,0,1,.12,.96,accent);
+  }else if(kind==="wardrobe"){
+    b(.5,1.15,0,1.98,2.3,.89,dark);
+    for(const i of [0,1]){
+      b(i,1.15,.44,.9,2.1,.08,wood);b(i,1.4,.49,.71,1.36,.04,0x91cde2);
+      o(.36+i*.28,1,.55,.063,.063,.06,gold);
+    }
+    b(.5,2.34,0,2,.12,.97,oak);
+  }else if(kind==="table"||kind==="desk"&&!p.compact){
+    const table=kind==="table",w=table?3:2,d=table?2:1;
+    for(const x of [-.34,w-.66])for(const z of [-.34,d-.66])b(x,.43,z,.14,.86,.14,wood);
+    b((w-1)/2,.85,(d-1)/2,w-.03,.15,d-.03,custom?accent:oak);
+    if(table){
+      b(1,.938,.5,.63,.024,1.98,teal);
+      for(const x of [0,2])for(const z of [0,1])o(x,.96,z,.31,.04,.31,white);
+    }else{
+      b(0,.62,.21,.68,.27,.47,wood);b(0,.62,.46,.25,.05,.04,gold);
+      b(.91,.96,.05,.68,.06,.5,white);b(.91,1,.05,.03,.03,.5,wood);
+    }
+  }else if(kind==="desk"||kind==="chair"||kind==="stool"||kind==="bed"){
     const y=kind==="desk"?.81:.44;
     for(const j of [-1,1])for(const k of [-1,1])b(j*.34,y/2,k*.3,.1,y,.105,wood);
     b(0,y,0,.96,.15,.83,custom?accent:oak);
@@ -156,6 +204,14 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   for(let j=0;j<11;j++)b(j,1.7,-.495,.033,3.29,.03,0x674877);
   b(5,.19,-.446,11.13,.38,.133,wood);b(5,.397,-.413,11.14,.07,.18,oak);
   b(5,3.447,-.51,11.26,.132,.53,dark);
+  for(let i=0;i<cols;i++){
+    b(i,.57,-.43,.94,.69,.07,arcade?0x433478:house?0x7b4053:0x5e4989);
+    b(i,.95,-.4,1,.07,.1,arcade?teal:gold);
+    if(arcade||house){
+      b(i,3.18,-.41,.92,.09,.12,arcade?0xff70bc:oak);
+      if(i%2===0)o(i,2.98,-.34,.09,.14,.08,arcade?teal:gold);
+    }
+  }
   for(const x of [1,9]){
     b(x,2,-.442,2.28,2.326,.144,white);
     b(x,2,-.345,2.085,2.137,.067,greenhouse?0x8ae5ed:arcade?0x33259a:house?0x5c416b:0x393881);
@@ -195,8 +251,8 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   }
   for(let z=top;z<end;z++)for(let x=left;x<right;x++){
     b(x,0,z,.99,.012,.99,floor[(3*z+x*7+z*x)%3]);
-    if(!build&&quality==="High"){
-      b(x,.008,z,.98,.003,.022,wood);
+    if(!build&&quality!=="Low"&&(house||arcade||quality==="High")){
+      b(x,.008,z,.98,.003,.022,arcade?teal:wood);
       b(x+.21,.009,z+.34,.28,.003,.024,white);
     }
     if(build)b(x,.013,z,.934,.01,.935,x===5&&z===5?gold:0xcbb8e7);

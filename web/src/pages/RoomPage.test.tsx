@@ -191,3 +191,36 @@ it("remembers zoom and replays an earned scene without expanding again",()=>{
   fireEvent.click(screen.getByText("Hide objective"));
   expect(screen.queryByText("Mini gallery")).toBeNull();
 });
+
+import {bedroom,cells,fits,approaches,free} from "../game/world";
+import {seatPath} from "../game/quest";
+it("reserves every tile and finds a usable side for both rotated beds",()=>{
+  for(const kind of ["bed","longbed"])for(const turn of [0,1,2,3]){
+    const bed={kind,turn,x:3,z:3};
+    const tiles=cells(bed);
+    expect(tiles).toHaveLength(kind==="bed"?2:3);
+    expect(fits([bed],[11,8])).toBe(true);
+    for(const p of tiles)expect(free([bed],p.x,p.z)).toBe(false);
+    expect(seatPath([bed],{x:5,z:5},bed,[11,8])).toBeDefined();
+    const blocked=approaches(bed).map(p=>({...p,kind:"plant",turn:0}));
+    expect(seatPath([bed,...blocked],{x:5,z:5},bed,[11,8])).toBeUndefined();
+  }
+  expect(fits(bedroom(),[11,8])).toBe(true);
+  expect(fits(starter().layout,[11,8])).toBe(true);
+});
+it("previews a bedroom, saves it and stands up on the approach tile",async()=>{
+  cleanup();
+  const media=vi.spyOn(window,"matchMedia").mockReturnValue({matches:true} as MediaQueryList);
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Build");click("Bedroom layout");click("Save layout");click("Exit Build");
+  click("Rest in bed");
+  fireEvent.click(await screen.findByText(/Resting · Stand up/));
+  expect(screen.getByText("Rest in bed")).toBeVisible();
+  click("Open drawer · 3, 2");
+  await screen.findByLabelText("Search drawer");
+  fireEvent.click(screen.getAllByText(/Store ·/)[0]);
+  fireEvent.click(screen.getByText("Retrieve · 1"));
+  expect(screen.queryByText("Retrieve · 1")).toBeNull();
+  media.mockRestore();
+});

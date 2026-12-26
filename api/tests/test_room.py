@@ -149,3 +149,47 @@ class RoomTests(unittest.TestCase):
         self.edit("travel")
         self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["right", 12])
         self.assertEqual(self.data["room"]["solo"]["link"], "stairs")
+
+    def test_rotated_footprints_and_legacy(self):
+        for kind, length in (("bed", 2), ("longbed", 3)):
+            for turn, (dx, dz) in enumerate(((0,1), (1,0), (0,-1), (-1,0))):
+                bed = dict(kind=kind, x=3, z=3, turn=turn)
+                self.edit("build", layout=[bed])
+                other = dict(kind="lamp", x=3+dx*(length-1), z=3+dz*(length-1), turn=0)
+                with self.assertRaises(AppError):
+                    self.edit("build", layout=[bed, other])
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="table", x=9, z=2, turn=0)])
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="bed", x=5, z=4, turn=0)])
+        with self.assertRaises(AppError):
+            self.edit("build", layout=[dict(kind="bed", x=1, z=1, turn=0, compact=True)])
+        legacy = dict(kind="bed", x=1, z=7, turn=0, uid=str(uuid4()))
+        self.data["room"]["layout"] = [legacy]
+        old = room_view(self.data, [])["layout"][0]
+        self.assertTrue(old["compact"])
+        self.edit("build", layout=[old])
+        self.edit("build", layout=[dict(old, z=4, compact=False)])
+        self.assertEqual(self.data["room"]["layout"][0]["uid"], legacy["uid"])
+
+    def test_drawer_keeps_identity_and_inventory(self):
+        drawer = dict(kind="drawer", x=2, z=3, turn=0)
+        self.edit("build", layout=[drawer])
+        room = self.data["room"]
+        uid = room["layout"][0]["uid"]
+        item = room["stock"]["lamp"][0]
+        revision = self.data["revision"]
+        self.edit("deposit", value="0:lamp")
+        with self.assertRaises(AppError):
+            apply_room(self.data, [], RoomEdit(action="deposit", value="0:lamp", revision=revision))
+        for kind in ("drawer", "lamp", "food"):
+            with self.assertRaises(AppError):
+                self.edit("deposit", value="0:"+kind)
+        self.edit("build", layout=[])
+        self.edit("build", layout=[dict(drawer, x=7)])
+        self.assertEqual(self.data["room"]["layout"][0]["uid"], uid)
+        self.edit("retrieve", value="0:lamp")
+        self.assertEqual(self.data["room"]["stock"]["lamp"], [item])
+        self.assertEqual(self.data["room"]["events"][0]["source"], uid)
+        with self.assertRaises(AppError):
+            self.edit("retrieve", value="0:lamp")

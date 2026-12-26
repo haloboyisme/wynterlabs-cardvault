@@ -20,8 +20,8 @@ OPTIONS = {
     "shoes": ("cream", "berry", "black", "aqua"),
     "eyes": ("indigo", "jade", "amber"),
 }
-FURNITURE = ("chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker")
-START = [("plant",0,0),("books",1,0),("books",2,0),("desk",4,1),("desk",5,1),
+FURNITURE = ("chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer")
+START = [("plant",0,0),("books",1,0),("books",2,0),("desk",4,1),("desk",6,1),
          ("lamp",7,0),("plant",10,0),("case",9,1),("chair",1,4),("stool",2,5),
          ("speaker",9,5),("plant",10,6)]
 
@@ -51,6 +51,7 @@ def host_items():
 
 class Piece(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    compact: bool = False
     kind: str = Field(max_length=40)
     uid: str | None = Field(default=None, max_length=36)
     x: int = Field(ge=0, le=39)
@@ -63,13 +64,31 @@ def allowed(category, key):
         host_items().get(key, {}).get("category") == category)
 
 
+SIZES = {"bed": (1, 2), "longbed": (1, 3), "desk": (2, 1),
+         "sofa": (3, 1), "wardrobe": (2, 1), "table": (3, 2)}
+
+
+def cells(piece):
+    model = host_items().get(piece["kind"], {}).get("model", piece["kind"])
+    w, h = (1, 1) if piece.get("compact") else SIZES.get(model, (1, 1))
+    c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[piece["turn"]]
+    for i in range(w):
+        for j in range(h):
+            yield piece["x"] + i*c + j*s, piece["z"] + j*c - i*s
+
+
+def legacy_layout(layout):
+    return [dict(p, compact=True) if "compact" not in p and len(list(cells(p))) > 1 else p
+            for p in layout]
+
+
 def design(saved):
     look = {cat: saved.get("look", {}).get(cat, values[0]) for cat, values in OPTIONS.items()}
     for cat, key in look.items():
         if not allowed(cat, key):
             look[cat] = OPTIONS[cat][0]
-    defaults = [dict(kind=k, x=x, z=z, turn=0) for k,x,z in START]
-    layout = [p for p in saved.get("layout", defaults) if allowed("furniture", p["kind"])]
+    defaults = [dict(kind=k, x=x, z=z, turn=0, compact=False) for k,x,z in START]
+    layout = [p for p in (legacy_layout(saved["layout"]) if "layout" in saved else defaults) if allowed("furniture", p["kind"])]
     pocket = {k: n for k, n in saved.get("pocket", {}).items() if allowed("furniture", k)}
     return dict(look=look, layout=layout, pocket=pocket)
 
@@ -87,11 +106,17 @@ def customize(room, edit, event):
         used = {(5, 5)}
         width, height = [(11, 8), (20, 20), (40, 40)][room["solo"]["room"]["size"] - 1]
         for p in edit.layout:
-            if p.x >= width or p.z >= height:
-                raise AppError(422, "bounds", "Expand this room first.")
-            if not allowed("furniture", p.kind) or (p.x, p.z) in used:
-                raise AppError(422, "invalid", "Check furniture, overlaps and the entrance.")
-            used.add((p.x, p.z))
+            if not allowed("furniture", p.kind):
+                raise AppError(422, "invalid", "Unknown furniture.")
+            if p.compact and not any(q.get("compact") and all(q.get(k) == getattr(p, k)
+                    for k in ("uid", "kind", "x", "z", "turn")) for q in room["layout"]):
+                raise AppError(422, "invalid", "Only unchanged legacy furniture can stay compact.")
+            for x, z in cells(p.model_dump()):
+                if not (0 <= x < width and 0 <= z < height):
+                    raise AppError(422, "bounds", "The entire piece must fit inside the room.")
+                if (x, z) in used:
+                    raise AppError(422, "invalid", "Keep furniture and the entrance clear.")
+                used.add((x, z))
         layout = [p.model_dump() for p in edit.layout]
         event.update(removed=[p for p in room["layout"] if p not in layout],
                      added=[p for p in layout if p not in room["layout"]])

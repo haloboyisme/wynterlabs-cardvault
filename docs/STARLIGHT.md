@@ -4,7 +4,9 @@ The first visit should take a minute. Pick an avatar, place a favorite card, fil
 
 ## Phase 3 priority — furniture scale and visual redesign
 
-**Planned.** Start with one furnished bedroom before expanding the catalog or adding rooms. Use it to test how objects fit the player and how the game looks and feels on a phone and desktop.
+**2.7.33 · Room to rest.** Open Build, preview Bedroom layout and save, then Exit Build. Compare Gallery House and Neon Arcade with the same layout. Use Focus room for a larger view. Tap a bed or choose Rest in bed. E uses adjacent furniture. Open the drawer to store pocket furniture. Legacy furniture keeps its compact size until moved or resized. Review the following criteria on real devices and with first-time players before settling the art direction.
+
+**Playtest guide.** Start with one furnished bedroom before expanding the catalog or adding rooms. Use it to test how objects fit the player and how the game looks and feels on a phone and desktop.
 
 ### Furniture that fits the player
 
@@ -49,7 +51,9 @@ The existing Close view follows the player or Build cursor on expanded floors. E
 
 Replace automatic doorway positioning with a choice of **left, right or front wall**. Show valid positions on both room plans and preview the destination name. Keep each door anchored when furniture moves or a floor grows. Reserve a walkable landing on both sides, reject blocked connections and let players walk to the door to travel. Keep stairs, the floor plan and Return home available. Preserve existing links when upgrading a save.
 
-### Later — drawers and food
+### Drawer inventory and future food storage
+
+The first release supports pocket furniture. Broader inventory categories, trade and food remain future work.
 
 Treat a **drawer as inventory for any owned, storable non-food item**. Open it from the object menu to search, sort, deposit or retrieve items. Show contents before moving furniture. Keep contents attached to the drawer's stable ID when moved or pocketed. Prevent nested storage loops and require an empty drawer before trading or deleting it. Validate ownership and item category on the server and log both ends of each transfer. Test interrupted moves, retries and restore without lost or duplicated items.
 
@@ -200,7 +204,7 @@ Each catalog entry defines footprint, usable sides, interaction range, poses, ow
 
 Use the [single-player plan](#single-player-first) to schedule work through Progression. Keep security, backups and accessibility active throughout. Safety before visitors through Optional funding form the later roadmap.
 
-The private preview is implemented through 2.7.32. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
+The private preview is implemented through 2.7.33. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
 
 | Stage | Player experience | Exit check |
 |---|---|---|

@@ -188,7 +188,7 @@ async def watch(settings, factory):
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
     action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "project", "sample",
-                    "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate",
+                    "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
     look: dict[str, str] | None = Field(default=None, max_length=9)
@@ -279,7 +279,11 @@ async def update_room(edit: RoomEdit, auth: CurrentAuth = Depends(require_ready_
     owned = {str(key) for key in await db.scalars(select(CollectionItem.id).where(
         CollectionItem.user_id == uid, CollectionItem.quantity > 0,
         CollectionItem.id.in_(ids)).with_for_update())}
-    user.studio = apply_room(data, owned, edit)
+    try:
+        user.studio = apply_room(data, owned, edit)
+    except AppError:
+        log.warning("room_rejected actor=%s action=%s revision=%s", uid, edit.action, edit.revision)
+        raise
     result = room_view(user.studio, owned)
     await db.commit()
     log.info("room_change actor=%s action=%s revision=%s", uid, edit.action, result["revision"])

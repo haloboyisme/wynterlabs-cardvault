@@ -7,6 +7,8 @@ import "./styles/global.css";
 import "./styles/workspace.css";
 import "./styles/collector-workspace.css";
 
+import "./styles/starlight.css";
+
 applyAppearance(readAppearance());
 watchSystemTheme();
 
