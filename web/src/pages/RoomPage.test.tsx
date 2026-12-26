@@ -613,8 +613,8 @@ it("toggles the selected display and switches other spots without removing cards
   expect(screen.getByRole("button",{name:"Spot 1: Moon hare"})).toBeVisible();
 });
 
-it("opens both the wall frame and freestanding case and closes on the room",async()=>{
-  cleanup();localStorage.clear();
+it("opens both the wall frame and freestanding case and closes on the room",()=>{
+  cleanup();localStorage.clear();vi.useFakeTimers();
   vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
   vi.stubGlobal("PointerEvent",MouseEvent);
   const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
@@ -629,11 +629,13 @@ it("opens both the wall frame and freestanding case and closes on the room",asyn
     };
     for(const [x,y] of [[340,125],[800,280]]){
       tap(x,y);
-      expect(await screen.findByLabelText("Find a card",{}, {timeout:3500})).toBeVisible();
+      expect(screen.queryByLabelText("Find a card")).toBeNull();
+      act(()=>{vi.advanceTimersByTime(3000);});
+      expect(screen.getByLabelText("Find a card")).toBeVisible();
       tap(500,490);
       expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
     }
-  }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
+  }finally{cleanup();vi.useRealTimers();ctx.mockRestore();vi.unstubAllGlobals();}
 },10000);
 
 import {nearestRoute} from "../game/world";
