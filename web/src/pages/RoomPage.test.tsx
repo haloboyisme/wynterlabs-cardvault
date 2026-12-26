@@ -224,3 +224,22 @@ it("previews a bedroom, saves it and stands up on the approach tile",async()=>{
   expect(screen.queryByText("Retrieve · 1")).toBeNull();
   media.mockRestore();
 });
+
+it("previews, undoes and saves independent finishes without changing the preset",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const button=(name:string)=>screen.getByRole("button",{name});
+  const click=(name:string)=>fireEvent.click(button(name));
+  const choose=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+  click("Customize room");
+  choose("Floor","oak");choose("Walls","plum");choose("Windows","solid");
+  click("Undo finish");
+  expect(screen.getByLabelText("Windows")).toHaveValue("");
+  click("Redo");click("Save design");click("Customize room");
+  expect(screen.getByLabelText("Windows")).toHaveValue("solid");
+  choose("Walls","sea");click("Cancel preview");click("Customize room");
+  expect(screen.getByLabelText("Walls")).toHaveValue("plum");
+  expect(screen.getByLabelText("Floor")).toHaveValue("oak");
+  expect(button("Neon Arcade")).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByText("Recent changes (1)")).toBeInTheDocument();
+});

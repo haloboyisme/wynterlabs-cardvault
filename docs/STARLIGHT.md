@@ -154,7 +154,11 @@ Use Neon Arcade as the starting preset for new rooms. Preserve existing room sty
 
 ### Make each room your own
 
-**Planned.** Let players start with a preset or build a room one choice at a time. A player could keep Neon Arcade lighting, lay a Gallery House oak floor, add arched windows and paint one wall plum. Changing the windows should leave everything else alone.
+**2.7.34 · Make it yours.** Choose Customize room, preview finishes, then Save design or Cancel preview. Undo and redo apply to the current preview. Use room style clears a single override. New shops and greenhouses start in Neon Arcade. Each room stores its own overrides across theme changes, expansion and travel. The guest preview resets on reload.
+
+**Adding designs.** Add a stable lowercase ID to the appropriate group in `web/src/game/finishes.json`. Each row starts with a display name. Floors take three tile colors and a seam color, with optional `check`. Walls take paint, panel and trim colors. Windows take sky, frame and sun colors plus skyline, panorama, cross or none. Colors use six hex digits. Run `python3 scripts/room_finishes.py` and commit the generated API allowlist alongside the catalog. Verify with `python3 scripts/room_finishes.py --check`. Keep IDs stable across renames. Missing IDs fall back to the preset and stay saved until explicitly replaced or reset.
+
+**Longer term.** Let players start with a preset or build a room one choice at a time. A player could keep Neon Arcade lighting, lay a Gallery House oak floor, add arched windows and paint one wall plum. Changing the windows should leave everything else alone.
 
 - **Floors** — Choose material, color and pattern. Apply to a whole room or paint individual tiles and sections.
 - **Walls and ceilings** — Change each wall independently, including accent panels, wallpaper, trim, baseboards and ceiling finishes.

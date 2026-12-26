@@ -98,7 +98,7 @@ export function World({panel,design,addons,theme,busy,mode,tab:setMode,save,chil
   const candidate={...(layout[picked]??{kind,turn,model:addons[kind]?.model}),...cursor,compact:false};
   const others=layout.filter((_,i)=>i!==picked);
   const valid=fits([...others,candidate],bounds)&&(!port||clearPath([...others,candidate],port,bounds));
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season),[view,quality,camera.season,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,solo,view,quality,camera.season),[view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
   function paint(x:number,z:number,yaw:number,phase:number){

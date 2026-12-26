@@ -1,3 +1,4 @@
+import {Finishes,type FinishSet} from "../game/Finishes";
 import {useMoments} from "../game/Moments";
 import {initial,preview,sizes,type Solo,type Task} from "../game/solo";
 import {World,type Gate,type Mode} from "../game/RoomWorld";
@@ -12,7 +13,7 @@ import "../styles/room.css";
 type Entry = {action:string;at:string;revision:number;slot?:number};
 type Room = Design & {solo:Solo;revision:number;slots:(string|null)[];avatar:number;theme:number;events:Entry[]};
 type Cards = Record<string,string>;
-type Edit = Partial<Design> & {value?:string;action:Task|"dress"|"build"|"place"|"clear"|"avatar"|"theme"|"upgrade";card?:string;slot?:number;style?:number};
+type Edit = Partial<Design> & {value?:string;surfaces?:FinishSet;action:Task|"surfaces"|"dress"|"build"|"place"|"clear"|"avatar"|"theme"|"upgrade";card?:string;slot?:number;style?:number};
 type Art = Record<string,{images:Record<string,string>}>;
 const base="/api/v1/studio";
 const samples:Cards={moon:"Moon hare",sun:"Solar flare",rain:"Cloud skater",ice:"Frost gem",bloom:"Star bloom",leaf:"Fern spirit"};
@@ -27,12 +28,13 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 }
 
 function Shop({demo}:{demo:boolean}){
-  const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:initial(),avatar:0,theme:0,slots:["moon",null],events:[],revision:0}:null);
+  const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:initial(),avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
   const [art,setArt]=useState<Art>({});
   const [panel,setPanel]=useState<HTMLDivElement|null>(null);
   const gate:Gate=useRef(null);
   const latest=useRef<Room|null>(null);
+  const [draft,previewDesign]=useState<FinishSet|null>(null);
   const [wide,focusRoom]=useState(false);
   const [mode,tab]=useState<Mode>("Cards");
   const [addons,extensions]=useState<Addons>({});
@@ -94,12 +96,14 @@ function Shop({demo}:{demo:boolean}){
         }
         if(change.action==="avatar"||change.action==="theme")next[change.action]=change.style??0;
         preview(next,change.action,change.value);
+        if(change.action==="surfaces")next.solo.room.surfaces=change.surfaces;
       }else next=await apiRequest<Room>(base+"/room",{method:"PUT",body:JSON.stringify({...change,layout:change.layout?.map(({model,...p})=>p),revision:current.revision})});
       if(!demo)decorate(next,addons);
       latest.current=next;
       setRoom(next);
+      if(change.action==="surfaces")previewDesign(null);
       moments.saved(change.action,current.solo,next.solo);
-      if(change.action==="travel")tab("Walk");
+      if(change.action==="travel"){previewDesign(null);tab("Walk");}
       if(change.action==="place"||change.action==="upgrade"){
         const free=next.slots.indexOf(null);
         if(free>=0)select(free);
@@ -127,14 +131,17 @@ function Shop({demo}:{demo:boolean}){
     </div>
     <div className="style-dock">
       <span>Art direction</span>
-      {[3,4].map(n=><button key={n} disabled={busy} aria-pressed={room.theme===n} onClick={()=>edit({action:"theme",style:n})}>{themes[n]}</button>)}
+      {[3,4].map(n=><button key={n} disabled={busy||!!draft} aria-pressed={room.theme===n} onClick={()=>edit({action:"theme",style:n})}>{themes[n]}</button>)}
+      <button disabled={busy} aria-expanded={!!draft} onClick={()=>previewDesign(draft?null:local.surfaces??{})}>Customize room</button>
       <button aria-pressed={wide} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
+    {draft&&<Finishes value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
+      save={()=>void edit({action:"surfaces",surfaces:draft})}/>}
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>gate.current?.(name)}>{name}</button>)}</div>
-        <World key={solo.here} gate={gate} solo={solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
+        <World key={solo.here} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
           <div className="shop-rank">★ Shelf {size/2} / 3</div>
           <div className="shop-shelves">
@@ -166,7 +173,7 @@ function Shop({demo}:{demo:boolean}){
         <details><summary>Studio lighting &amp; style</summary>
           <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
           {(["theme"] as const).map(action=><label key={action}>Room style
-            <select value={room[action]} onChange={e=>edit({action,style:Number(e.target.value)})}>
+            <select disabled={!!draft} value={room[action]} onChange={e=>edit({action,style:Number(e.target.value)})}>
               {themes.map((name,n)=><option key={name} value={n}>{name}</option>)}
             </select></label>)}
         </details>

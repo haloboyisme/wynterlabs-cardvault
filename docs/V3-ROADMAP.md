@@ -2,7 +2,7 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
-[Make each room your own](STARLIGHT.md#make-each-room-your-own). Neon Arcade is the starting direction for new rooms. Keep Gallery House and future styles available as optional presets. Let players mix floors, individual walls, windows, ceilings, doors, lighting and furniture finishes across styles.
+[Make each room your own](STARLIGHT.md#make-each-room-your-own). Neon Arcade is the starting direction for new rooms. Keep Gallery House and future styles available as optional presets. Room-wide floors, walls and windows can be mixed in 2.7.34. Individual tiles and wall sections, ceilings, doors, lighting and furniture finishes follow later.
 
 Playtest the new [Phase 3 furniture scale and visual redesign](STARLIGHT.md#phase-3-priority--furniture-scale-and-visual-redesign). Start with beds two or three tiles long and a full lying-down pose. Apply appropriate sizes and usable space to every object. Compare new room art and simpler controls on phone and desktop before expanding the catalog.
 
@@ -10,7 +10,7 @@ Continue to [polish the solo experience](STARLIGHT.md#polish-the-solo-experience
 
 Longer term — [house designs, interactive furniture and room ranks](STARLIGHT.md#house-design-and-room-ranks). Grow up to 250 rooms per player, each up to 500 × 500 tiles.
 
-Updated for V2.7.33. Starlight now includes a walkable 3D room, avatar editor and furniture placement. See the [Starlight game roadmap](STARLIGHT.md) for the two web experiences, room progression, item records, moderation, hosting and rollout order. Home, Collection and binder controls now use expandable sections. Versions below are planning targets. The changelog tracks
+Updated for V2.7.34. Starlight now includes a walkable 3D room, avatar editor and furniture placement. See the [Starlight game roadmap](STARLIGHT.md) for the two web experiences, room progression, item records, moderation, hosting and rollout order. Home, Collection and binder controls now use expandable sections. Versions below are planning targets. The changelog tracks
 shipped releases. V2.7.9 through V2.7.16 delivered collection organization,
 visual binders, set checklists, wishlists, price history, opt-in email alerts,
 maintenance tools and continuous review scanning. V2.7.17 improves binder

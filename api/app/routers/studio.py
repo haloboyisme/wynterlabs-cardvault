@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.room_finishes import FINISHES
 from app.solo import anchor_links, check_passage, command, identities, progress
 from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
@@ -189,8 +190,9 @@ class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
     action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "project", "sample",
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
-                    "travel", "seed", "favorite", "outfit", "snapshot"]
+                    "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
+    surfaces: dict[str, str] | None = Field(default=None, max_length=len(FINISHES))
     look: dict[str, str] | None = Field(default=None, max_length=9)
     layout: list[Piece] | None = Field(default=None, max_length=32)
     slot: int = Field(default=0, ge=0, le=5)
@@ -202,7 +204,7 @@ def room_view(data, owned):
     saved = data.get("room", {})
     slots = [key if key in owned else None for key in saved.get("slots", [None, None])]
     return dict(**design(saved), solo=progress(saved), stock=saved.get("stock", {}), revision=data["revision"], slots=slots, avatar=saved.get("avatar", 0),
-                theme=saved.get("theme", 0), events=saved.get("events", []))
+                theme=saved.get("theme", 0 if saved else 4), events=saved.get("events", []))
 
 
 def apply_room(data, owned, edit):
@@ -230,6 +232,16 @@ def apply_room(data, owned, edit):
             raise AppError(409, "locked", "Fill every spot before expanding. Six is the limit.")
         slots.extend([None, None])
         event["size"] = len(slots)
+    elif edit.action == "surfaces":
+        local = room["solo"]["room"]
+        before = local.get("surfaces", {})
+        if edit.surfaces is None or any(
+            group not in FINISHES or (key not in FINISHES[group] and key != before.get(group))
+            for group, key in edit.surfaces.items()
+        ):
+            raise AppError(422, "invalid", "Choose a finish from the catalog.")
+        event.update(location=room["solo"]["here"], before=before, after=edit.surfaces)
+        local["surfaces"] = edit.surfaces
     elif edit.action in ("avatar", "theme"):
         if edit.action == "avatar" and edit.style > 2:
             raise AppError(422, "invalid", "Choose a valid avatar.")

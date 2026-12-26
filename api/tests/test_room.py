@@ -193,3 +193,33 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.data["room"]["events"][0]["source"], uid)
         with self.assertRaises(AppError):
             self.edit("retrieve", value="0:lamp")
+
+    def test_surfaces_are_validated_and_room_local(self):
+        self.assertEqual(room_view(self.data, [])["theme"], 4)
+        self.edit("theme", style=0)
+        self.edit("sample", value="sun")
+        self.edit("project", value="nook")
+        self.edit("seat")
+        self.edit("light")
+        self.edit("complete", value="moon")
+        self.edit("link", value="door")
+        original = self.data["room"]["layout"]
+        for bad in ({"floor": "city"}, {"wall": "unknown"}, {"layout": "oak"}):
+            with self.assertRaises(AppError):
+                self.edit("surfaces", surfaces=bad)
+        combo = {"floor": "oak", "wall": "plum", "windows": "city"}
+        self.edit("surfaces", surfaces=combo)
+        with self.assertRaises(AppError):
+            apply_room(self.data, [], RoomEdit(action="surfaces", surfaces={}, revision=0))
+        self.edit("expand")
+        self.edit("travel")
+        self.assertNotIn("surfaces", self.data["room"]["solo"]["room"])
+        self.edit("surfaces", surfaces={"windows": "solid"})
+        self.edit("travel")
+        home = room_view(self.data, [])
+        self.assertEqual(home["theme"], 0)
+        self.assertEqual(home["layout"], original)
+        self.assertEqual(home["solo"]["room"]["surfaces"], combo)
+        self.assertEqual(home["solo"]["other"]["room"]["surfaces"], {"windows": "solid"})
+        self.edit("surfaces", surfaces={})
+        self.assertEqual(self.data["room"]["events"][0]["before"], combo)

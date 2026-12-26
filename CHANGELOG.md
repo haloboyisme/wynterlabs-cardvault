@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.34 — Make it yours
+
+New rooms start in Neon Arcade. Customize room previews independent floor, wall and window finishes with undo, redo and cancellation. Save design records the active room’s changes under its existing revision lock. Existing theme IDs remain intact. No database migration. The shared finish catalog generates the server allowlist.
+
 ## 2.7.33 — Room to rest
 
 - Build a bedroom with two bed lengths, a sofa, a wardrobe, a dining table and a drawer. Rest horizontally, choose a sofa position by approach, or use a wardrobe to change clothes.

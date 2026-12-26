@@ -204,3 +204,12 @@
 .studio33 .drawer-panel{margin:1rem 0;padding:1rem;border:1px solid var(--edge);border-radius:var(--round);background:var(--base);color:white;min-width:0}
 .drawer-panel input{width:min(100%,18rem);padding:.7rem;border-radius:10px}
 .studio33 .drawer-panel button{margin:.25rem;background:var(--tile);color:white}
+
+.studio33 .finish-bar{display:flex;align-items:end;flex-wrap:wrap;gap:.6rem;min-width:0;background:var(--base);color:#fff;border:1px solid var(--edge);border-radius:var(--round);margin:0 0 1rem;padding:.8rem}
+.finish-bar legend{color:var(--tint);font-weight:700}
+.finish-bar label{display:grid;grid-template-columns:1fr auto;gap:.3rem;flex:1 1 145px;font-weight:bold;min-width:0}
+.finish-bar i{width:1.25rem;border:1px solid #ffffff80;border-radius:6px}
+.finish-bar select{grid-column:1/-1;min-width:0;width:100%;padding:.5rem;background:var(--tile);color:white;font-size:1rem;border:1px solid var(--edge);border-radius:9px;min-height:44px}
+.finish-bar div{display:flex;flex-wrap:wrap;gap:.3rem}
+.studio33 .finish-bar button{background:var(--tile);color:white;font-size:.87rem;padding:.5rem}
+.studio33 .finish-bar .apply{background:var(--tint);color:#211436;font-weight:800}

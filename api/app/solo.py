@@ -136,7 +136,7 @@ def command(room, edit, event):
             dict(kind=k, x=x, z=z, turn=0, compact=False, uid=str(uuid4()))
             for k, x, z in [("plant", 1, 1), ("plant", 8, 2), ("lamp", 3, 1),
                             ("stool", 6, 3), ("books", 2, 1), ("case", 9, 1), ("desk", 6, 1)]],
-            stock={}, pocket={}, theme=1)
+            stock={}, pocket={}, theme=4)
         s["link"] = value
         if len(parts) == 1:
             anchor_links(room)
