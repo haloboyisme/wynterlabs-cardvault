@@ -2,6 +2,8 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
+[Make each room your own](STARLIGHT.md#make-each-room-your-own). Neon Arcade is the starting direction for new rooms. Keep Gallery House and future styles available as optional presets. Let players mix floors, individual walls, windows, ceilings, doors, lighting and furniture finishes across styles.
+
 Playtest the new [Phase 3 furniture scale and visual redesign](STARLIGHT.md#phase-3-priority--furniture-scale-and-visual-redesign). Start with beds two or three tiles long and a full lying-down pose. Apply appropriate sizes and usable space to every object. Compare new room art and simpler controls on phone and desktop before expanding the catalog.
 
 Continue to [polish the solo experience](STARLIGHT.md#polish-the-solo-experience). Playtest the Phase 2 quests, expansion, reveals, zoom and three-wall door planner on desktop, mobile and controllers. Drawers now accept pocket furniture. Other item categories and food follow later.

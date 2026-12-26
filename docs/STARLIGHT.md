@@ -4,7 +4,7 @@ The first visit should take a minute. Pick an avatar, place a favorite card, fil
 
 ## Phase 3 priority — furniture scale and visual redesign
 
-**2.7.33 · Room to rest.** Open Build, preview Bedroom layout and save, then Exit Build. Compare Gallery House and Neon Arcade with the same layout. Use Focus room for a larger view. Tap a bed or choose Rest in bed. E uses adjacent furniture. Open the drawer to store pocket furniture. Legacy furniture keeps its compact size until moved or resized. Review the following criteria on real devices and with first-time players before settling the art direction.
+**2.7.33 · Room to rest.** Open Build, preview Bedroom layout and save, then Exit Build. Compare Gallery House and Neon Arcade with the same layout. Use Focus room for a larger view. Tap a bed or choose Rest in bed. E uses adjacent furniture. Open the drawer to store pocket furniture. Legacy furniture keeps its compact size until moved or resized. Review the following criteria on real devices and with first-time players to check readability and ease of use.
 
 **Playtest guide.** Start with one furnished bedroom before expanding the catalog or adding rooms. Use it to test how objects fit the player and how the game looks and feels on a phone and desktop.
 
@@ -18,7 +18,7 @@ The first visit should take a minute. Pick an avatar, place a favorite card, fil
 
 ### New art and interface direction
 
-Rework the room art and the controls together. Compare two original, polished 90s cartoon MMO concepts using the same bedroom, avatar and card display. Show Walk and Build on desktop and phone before choosing a default. Keep [Gallery House and Neon Arcade](#commercial-visual-direction) as references and leave the final look open for review.
+[Neon Arcade](#commercial-visual-direction) is the chosen visual direction for Starlight. Keep Gallery House available and let players [mix individual finishes](#make-each-room-your-own). Test both Walk and Build on desktop and phone with the same bedroom, avatar and card display.
 
 - Redesign avatar proportions, faces, furniture silhouettes, wall and floor detail, lighting and shadows. Keep the locked 32° view and make the player, usable objects and collectible cards easy to spot.
 - Give the room most of the screen. Replace stacked panels with one compact goal, a small action bar and contextual right-click or long-press menus. Keep advanced settings tucked away. Open a furniture tray only in Build, with Rotate, Undo and Exit always reachable.
@@ -145,12 +145,28 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 
 ### Commercial visual direction
 
-Prototype two looks on the same furnished room before expanding the asset library. Keep the locked 32° camera, visible doors, readable cards and current cartoon option.
+Use Neon Arcade as the starting preset for new rooms. Preserve existing room styles and player choices. Keep the locked 32° camera, visible doors, readable cards and current cartoon option.
 
-- **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Compare this option during the Phase 3 design review.
+- **Gallery House** uses warm oak, plum upholstery, brushed metal, soft pools of light and museum-style card labels. Large windows change with the time of day. Keep this as an optional preset.
 - **Neon Arcade** uses midnight blue, luminous edge trim, cel-shaded props, animated marquees and bold illustrated signs. Offer a still version for reduced motion.
 - Give each collection coordinated walls, floors, trim, windows, doors, stairs and furniture in several finishes. Let players preview a complete set, mix individual pieces and undo changes without spending currency.
 - Keep play centered on the room. Show the room name, rank and next goal in one compact strip. Open the full goal list on demand. In Build, show a searchable furniture tray, placement preview, rotation, cost and a persistent exit button. Test a furnished scene on a phone and a desktop for legibility, occlusion and responsiveness.
+
+### Make each room your own
+
+**Planned.** Let players start with a preset or build a room one choice at a time. A player could keep Neon Arcade lighting, lay a Gallery House oak floor, add arched windows and paint one wall plum. Changing the windows should leave everything else alone.
+
+- **Floors** — Choose material, color and pattern. Apply to a whole room or paint individual tiles and sections.
+- **Walls and ceilings** — Change each wall independently, including accent panels, wallpaper, trim, baseboards and ceiling finishes.
+- **Windows and views** — Pick placement, size, shape, frames, glass, curtains, blinds and outdoor scenery. Offer solid walls too.
+- **Doors and stairs** — Mix styles, hardware and railings while keeping destinations, clearances and paths intact.
+- **Lighting and decor** — Customize light color, brightness, neon effects, signs, rugs, furniture upholstery, shelving and card display frames independently.
+
+In Build, select a surface and preview swatches directly in the room. Offer advanced adjustments on demand. Show the affected area before applying a change. Include undo, redo, cancel and reset for just the selected part. Let players save a personal preset and reuse selected parts in other rooms.
+
+Store choices per room using stable catalog IDs. Support additional style collections without locking parts to a theme. Keep the previous design recoverable and log edits. If a local add-on is missing, show a safe fallback and retain the original choice.
+
+**Acceptance test.** Mix pieces from two presets, change one window, undo it, save, reload and expand the room. Verify the other finishes, furniture, cards, door links and neighboring rooms stay intact. Check desktop and touch controls.
 
 ### How a room grows
 
