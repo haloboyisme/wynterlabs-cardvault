@@ -20,6 +20,13 @@ The social game is for adults (18+). Aim for a lively late-1990s cartoon MMO. Ke
 
 Record durable changes with actor, target, world, revision, time, before/after, outcome and request ID. Keep security and moderation records access-controlled with retention limits. Test reconciliation, isolated restore and audited reversals before shared inventories. The current 50-entry room history is only a preview.
 
+## Build mode shortcuts (planned next)
+
+- **Enter from your area.** Right-click or long-press inside your own room or plot to see **Enter Build Mode** at the top level. Keep **Build here** on free tiles to start at that spot. Hide build options outside your area, including public spaces and other players’ rooms. Check both the player’s location and the target.
+- **Leave in one step.** Keep a large **Exit Build** button visible over the game on desktop and touch screens. Press **B** to toggle Build and Walk. Ignore shortcuts while typing, using a form or holding a modifier. **Esc** closes the current menu first, then exits Build when no menu is open.
+- **Protect edits.** If changes are pending, offer **Save and exit**, **Discard and exit** or **Keep building** before exiting or crossing a doorway. A failed save keeps the draft open. Close stale menus on area changes. Recheck ownership on the server for every edit.
+- **Acceptance checks.** Test both sides of a plot boundary, visits, touch controls, keyboard-only play, chat typing, unsaved edits and lost permissions. Neither the toolbar nor a shortcut can bypass area restrictions.
+
 ## Delivery order
 
 The private preview is implemented through 2.7.22. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
