@@ -4,7 +4,7 @@ export const width=960,height=640,scale=80;
 const angle=32*Math.PI/180, s=Math.sin(angle),c=Math.cos(angle);
 export const floorPoint=(u:number,v:number)=>({x:Math.round((u-480)/scale+5),z:Math.round((v-277)/(scale*s))});
 type V=[number,number,number];
-const ink=0xff412339;
+const ink=0xff291524;
 export class Scene{
   image=new ImageData(width,height);
   rgb=new Uint32Array(this.image.data.buffer);
@@ -35,9 +35,15 @@ export class Scene{
     const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],d[1]))),y1=Math.min(height-1,Math.floor(Math.max(a[1],b[1],d[1])));
     const az=b[2]-a[2],bz=d[2]-a[2];
     const nx=ay*bz-az*by,ny=az*bx-ax*bz;
-    const light=(det*.57+(nx*40-ny*53))*Math.sign(det)/Math.hypot(det,nx*80,ny*80);
-    const k=light>.78?1.1:light>.34?1:.78;
-    const fill=0xff000000 | Math.min(255,(color>>16)*k) | (Math.min(255,((color>>8)&255)*k)<<8) | (Math.min(255,(color&255)*k)<<16);
+    // Keep the cel bands fixed in world space as the camera zooms.
+    const unit=scale*this.factor;
+    const light=(det*.57+unit*(nx*.5-ny*.66))*Math.sign(det)/Math.hypot(det,nx*unit,ny*unit);
+    const shade=light<(this.id===-2?-.04:.32), shine=light>.81;
+    const red=color>>16,green=(color>>8)&255,blue=color&255;
+    // Cool violet shadow, flat midtone, warm molded-plastic highlight.
+    const fill=0xff000000 | (shade?red*.61:shine?red*.78+56:red)
+      | ((shade?green*.59:shine?green*.8+50:green)<<8)
+      | ((shade?blue*.76+9:shine?blue*.85+37:blue)<<16);
     for(let y=y0;y<=y1;y++){
       const dy=y-a[1];
       for(let x=x0,i=y*width+x0;x<=x1;x++,i++){
@@ -80,10 +86,24 @@ export class Scene{
   }
   copy(other:Scene){this.center=other.center;this.front=other.front;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
   outline(){
-    const d=this.depth;
-    for(let j=width;j<d.length-width;j++){
-      if(d[j]===-100)continue;
-      if(d[j]-Math.min(d[j-1],d[j+1],d[j-width],d[j+width])>.13)this.rgb[j]=ink;
+    const d=this.depth, rgb=this.rgb;
+    // Thicken major depth breaks on the far side, preserving faces and hit IDs.
+    for(let j=width+1;j<d.length-width-1;j++){
+      const z=d[j];
+      if(z===-100)continue;
+      const left=d[j-1],right=d[j+1],up=d[j-width],down=d[j+width];
+      if(z-Math.min(left,right,up,down)<=.115)continue;
+      rgb[j]=ink;
+      if(z-left>.29)rgb[j-1]=ink;
+      if(z-right>.29)rgb[j+1]=ink;
+      if(z-up>.29)rgb[j-width]=ink;
+      if(z-down>.29)rgb[j+width]=ink;
+      if(z-Math.min(left,right,up,down)>.55){
+        if(z-left>.55)rgb[j+1]=ink;
+        if(z-right>.55)rgb[j-1]=ink;
+        if(z-up>.55)rgb[j+width]=ink;
+        if(z-down>.55)rgb[j-width]=ink;
+      }
     }
   }
 }

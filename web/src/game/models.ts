@@ -27,18 +27,20 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
       o(j*.16,.39,.59,.16,.14,.22,shoe);
     }else{
     const lift=Math.max(0,step)*.13;
-    o(j*.153,.37+lift,step*.135,.14,.3,.14,look.legs==="shorts"?skin:pants);
+    b(j*.158,.37+lift,step*.135,.288,.54,.31,look.legs==="shorts"?skin:pants);
     if(look.legs==="shorts")b(j*.153,.53,step*.1,.28,.24,.3,pants);
     if(look.legs==="cargo")b(j*.28,.42,step*.1,.09,.17,.24,0x758465);
-    o(j*.16,.137+lift,.07+step*.21,.159,.139,.222,shoe);
-    o(j*.16,.068+lift,.07+step*.21,.163,.056,.23,white);
+    b(j*.165,.148+lift,.07+step*.21,.316,.196,.442,shoe);
+    b(j*.165,.211+lift,.242+step*.21,.22,.048,.108,white);
+    b(j*.165,.053+lift,.07+step*.21,.323,.082,.46,white);
     }
     if(pose==="Wave"&&j===1){
       o(.53,1.06,0,.23,.13,.14,coat);
       o(.73,1.32,0,.115,.17,.11,skin);
     }else{
-    o(j*.37,.85+h,-step*.17,.14,look.top==="tee"?.15:.25,.144,coat);
-    o(j*.39,.645+h,-step*.235,.113,.136,.115,skin);
+    b(j*.406,.87+h,-step*.17,.235,look.top==="tee"?.27:.414,.316,coat);
+    b(j*.406,.732+h,-step*.17,.249,.071,.333,white);
+    o(j*.414,.618+h,-step*.235,.132,.143,.144,skin);
     }
   }
   if(pose==="Read"){
@@ -49,7 +51,8 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
     }
   }
   if(look.legs==="skirt")r(0,.42,0,[[.41,0],[.27,.28],[0,.28]],0x4b336c,.84);
-  r(0,h,0,[[.35,.59],[.34,.83],[.31,1.03],[.18,1.13],[0,1.13]],coat,.83);
+  b(0,h+.856,0,.642,.519,.51,coat);
+  b(0,h+.636,0,.66,.076,.53,dark);
   if(look.top==="hoodie"){
     o(0,h+1.03,-.13,.414,.18,.32,coat);
     b(0,h+.72,.27,.36,.13,.045,0x512f87);
@@ -62,7 +65,7 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
   if(look.top==="sailor"){b(0,h+1,.255,.48,.115,.06,white);b(0,h+.877,.28,.105,.21,.065,0xf54965);}
   if(look.top==="tee")o(0,h+.85,.28,.115,.115,.035,gold);
   o(0,1.61+h,-.08,.538,.549,.48,hair);
-  o(0,1.49+h,.045,.466,.452,.425,skin);
+  r(0,1.49+h,.045,[[0,-.403],[.315,-.403],[.456,-.296],[.479,.207],[.375,.366],[0,.4]],skin,.89,20);
   for(const side of [-1,1]){
     b(side*.19,1.71+h,.418,.14,.025,.034,dark);
     if(pose!=="Rest")o(side*.26,1.4+h,.406,.067,.026,.012,0xff836e);
@@ -71,18 +74,21 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
     o(.468*j,1.47+h,.02,.091,.116,.09,skin);
     if(pose==="Rest"||pose==="Cheer")b(.19*j,1.52+h,.45,.16,.034,.04,dark);
     else{
-    o(.19*j,1.555+h,.436,.085,.133,.05,dark);
-    o(.19*j,1.54+h,.468,.058,.091,.035,palette[look.eyes]);
-    o(.19*j-.018,1.594+h,.5,.025,.036,.012,0xffffff);
+    o(.169*j,1.57+h,.443,.148,.187,.069,dark);
+    o(.169*j,1.565+h,.458,.128,.155,.069,0xfff9ec);
+    o(.151*j,1.576+h,.506,.081,.127,.04,dark);
+    o(.151*j,1.54+h,.536,.061,.076,.023,palette[look.eyes]);
+    o(.151*j-.022,1.622+h,.551,.034,.041,.018,0xffffff);
+    o(.151*j+.027,1.529+h,.559,.015,.017,.01,white);
     }
-    o(.30*j,1.414+h,.386,.055,.026,.02,0xf18b80);
+    o(.31*j,1.374+h,.39,.055,.026,.02,0xf18b80);
     o(.428*j,1.71+h,.16,.1,look.hair==="bob"?.45:.23,.21,hair);
     if(look.hair==="buns")o(.47*j,1.97+h,-.085,.235,.245,.23,hair);
   }
   if(pose==="Wave"||pose==="Cheer"){
-    for(let j=-2;j<=2;j++)o(j*.037,1.38+h+j*j*.009,.48,.024,.018,.012,dark);
+    for(let j=-2;j<=2;j++)o(j*.037,1.304+h+j*j*.009,.48,.024,.018,.012,dark);
     if(pose==="Cheer")for(let j=-2;j<=2;j++)o(j*.32,2.55-.3*Math.abs(j),0,.056,.108,.056,gold);
-  }else for(let i=-2;i<=2;i++)o(i*.025,1.365+h+.005*i*i,.47,.017,.012,.014,dark);
+  }else for(let i=-2;i<=2;i++)o(i*.025,1.295+h+.009*i*i,.461,.022,.019,.021,dark);
   b(0,.91+h,.27,.055,.067,.045,gold);
   for(let i=-2;i<=2;i++)o(i*.164,1.894+h-.023*Math.abs(i),.307-Math.abs(i)*.035,.165,.17+(i===-1?.086:0),.152,hair);
   if(look.hair==="spikes")for(let i=-2;i<=2;i++)r(i*.165,h+1.92,0,[[.18,0],[0,.41-.04*Math.abs(i)]],hair);
@@ -151,6 +157,8 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
       o(.36+i*.28,1,.55,.063,.063,.06,gold);
     }
     b(.5,2.34,0,2,.12,.97,oak);
+    for(const x of [-.22,.22,.78,1.22])for(const z of [-.22,.22])
+      r(x,2.4,z,[[.14,0],[.14,.09],[0,.09]],oak);
   }else if(kind==="table"||kind==="desk"&&!p.compact){
     const table=kind==="table",w=table?3:2,d=table?2:1;
     for(const x of [-.34,w-.66])for(const z of [-.34,d-.66])b(x,.43,z,.14,.86,.14,wood);
@@ -234,6 +242,8 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     if(surfaces?.roof==="beams")b(i,3.5,-.28,.18,.2,.82,color("ceiling",oak));
     if(surfaces?.roof==="stars")for(const d of [-.3,0,.3])o(i+d,3.54,-.22,.056,.07,.05,color("glow",gold));
     b(i,.57,-.43,.94,.69,.07,panel?.[1]??paint?.[1]??(arcade?0x433478:house?0x7b4053:0x5e4989));
+    // Paired studs on the modular wall panels.
+    for(const dx of [-.29,.29])m.spin(i+dx,3.51,-.51,[[.104,0],[.104,.083],[.085,.101],[0,.101]],color("ceiling",arcade?0x9861fc:oak),1,10);
     b(i,.95,-.4,1,.07,.1,panel?.[2]??paint?.[2]??(arcade?teal:gold));
     if(arcade||house){
       b(i,3.18,-.41,.92,.09,.12,arcade?0xff70bc:oak);
@@ -253,6 +263,12 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     b(x,y,-.345,w,2.137,.067,sky);
     for(let k=0;k<10;k++)o(x+Math.sin(k*23)*w*.4,y-.5+(k*37%9)*.154,-.29,.029,.03,.013,white);
     o(x+w*.17,y+.52,-.283,w*.13,w*.13,.014,view?.colors[2]??0xffda79);
+    if(arcade&&skyline&&w>1){
+      // A tiny commuter saucer over the skyline.
+      o(x-.23*w,y+.44,-.24,.122,.14,.032,0x6ffff1);
+      o(x-.23*w,y+.371,-.204,.277,.064,.041,0xff518d);
+      for(const d of [-.148,0,.148])o(x-.23*w+d,y+.373,-.16,.029,.026,.014,gold);
+    }
     if(skyline){
       for(let k=-3;k<=3;k++){
         b(x+k*w/7,y-.78,-.253,w/7,.56+.25*Math.cos(k*4),.04,0x6954b3);

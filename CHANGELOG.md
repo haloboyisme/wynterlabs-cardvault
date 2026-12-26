@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.36 — Orbit Pop
+
+Starlight now uses bold plum contours and three-tone cel shading in rooms and furniture previews. Avatars have blocky outfits, oversized eyes and bright catchlights. Studded trim and tiny flying saucers bring a toy space city to Neon Arcade.
+
 ## 2.7.35 — Phase 4 · Build your way
 
 - Hold a highlighted piece for five seconds to pick it up. Rotate the translucent preview around the grabbed tile, then place or cancel.
