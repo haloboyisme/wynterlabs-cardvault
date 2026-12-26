@@ -140,6 +140,24 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
       const d=kind==="bonsai"?.31:.16;
       o(j*.24,1.26-.24*Math.abs(j),0,d,.17,d,kind==="bonsai"?0x55bf79:j?0xff7da6:gold);
     }
+  }else if(kind==="computer"||kind==="laptop"){
+    const portable=kind==="laptop",frame=dyed??(portable?0xab89ff:0xffc775);
+    // Each workstation includes its own single-tile stand.
+    b(0,.43,0,.86,.78,.67,0x352754);
+    b(0,.41,.34,.74,.62,.055,frame);
+    for(const y of [.26,.55]){b(0,y,.38,.68,.24,.045,0x574383);b(0,y+.04,.42,.23,.04,.04,teal);}
+    b(0,.84,0,.99,.12,.93,frame);
+    const y=portable?1.21:1.42,w=portable?.77:.93;
+    if(!portable){b(0,1.03,-.21,.14,.29,.14,white);b(0,.93,-.21,.49,.06,.26,dark);}
+    b(0,y,-.2,w,portable?.54:.68,portable?.075:.21,dark);
+    b(0,y,-.093,w-.08,portable?.45:.57,.04,frame);
+    b(0,y,-.06,w-.15,portable?.38:.49,.035,0x303171);
+    b(-.12,y+.044,-.035,.28,.215,.022,teal);
+    b(-.12,y+.105,-.018,.22,.024,.014,white);
+    for(const h of [-.08,0,.08])b(.165,y+h,-.035,.153,.033,.023,h===0?gold:0xff80ba);
+    b(0,.933,.19,portable?.77:.62,.068,.37,dark);
+    for(let j=0;j<3;j++)for(let i=-3;i<=3;i++)b(i*.076,.975,.09+j*.085,.061,.022,.058,j===2?teal:white);
+    if(!portable)o(.394,.949,.22,.065,.05,.106,white);
   }else if(kind==="console"){
     b(0,.84,0,.88,1.66,.76,dark);b(0,1.13,.4,.74,.58,.06,0x183253);
     b(0,1.64,.41,.77,.17,.04,accent);b(0,.72,.41,.89,.13,.21,oak);

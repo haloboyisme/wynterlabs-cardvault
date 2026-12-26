@@ -6,6 +6,7 @@ import {cells,type Piece,type Point,type Addons} from "./world";
 export const categories:Record<string,string[]>={
   Seating:["chair","sofa","stool","bed","longbed"],
   Storage:["case","drawer","books","wardrobe"],
+  Electronics:["computer","laptop","console","speaker"],
   Tables:["desk","table"],
   Decor:["clock","bonsai","plant","speaker","lamp","console","vase"]
 };

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.40 — Home internet
+
+The phone is the only device in the dock. Save a computer or laptop from Build → Electronics, then right-click or long-press the device in Walk and choose Use. The home shop has internet. The greenhouse is offline. Ordinary desks still support reading.
+
 ## 2.7.39 — Pocket arcade
 
 - Rooms open in Walk with matching controls. Cards and Character no longer show walking controls. Opening a device pauses room keyboard and controller shortcuts.

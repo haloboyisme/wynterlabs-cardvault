@@ -17,9 +17,14 @@ function Icon({name}:{name:keyof typeof icons}){
   return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={icons[name]}/></svg>;
 }
 
-export function Dock({open}:{open:(d:Device)=>void}){
-  return <div className="device-dock">{(["Phone","Computer"] as const).map(d=>
-    <button key={d} aria-label={d} title={d} aria-haspopup="dialog" onClick={()=>open(d)}><Icon name={d}/><span>{d}</span></button>)}</div>;
+// Location IDs determine connectivity independently of the room theme.
+export function hasInternet(place:string){
+  return ["shop","house","cafe","arcade"].includes(place);
+}
+export function Dock({open}:{open:(d:"Phone")=>void}){
+  return <div className="device-dock">
+    <button aria-label="Phone" title="Phone" aria-haspopup="dialog" onClick={()=>open("Phone")}><Icon name="Phone"/><span>Phone</span></button>
+  </div>;
 }
 
 function shuffle(){

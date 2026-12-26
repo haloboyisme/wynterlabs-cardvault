@@ -39,10 +39,7 @@ it("mixes outfits and edits furniture in a guest room",()=>{
   fireEvent.change(screen.getByLabelText(/Add furniture/),{target:{value:"plant"}});
   click("Place here");
   click("Save layout");
-  fireEvent.click(screen.getByText("Computer"));
-  fireEvent.click(screen.getByText("Activity"));
-  expect(screen.getByText("Recent changes (2)")).toBeInTheDocument();
-  click("Close Computer");
+  expect(screen.queryByRole("button",{name:"Computer"})).toBeNull();
   click("Character");
   expect(screen.getByLabelText("Hat")).toHaveValue("crown");
   expect(screen.getByLabelText("Top")).toHaveValue("varsity");
@@ -248,9 +245,7 @@ it("previews, undoes and saves independent finishes without changing the preset"
   expect(screen.getByLabelText("Walls")).toHaveValue("plum");
   expect(screen.getByLabelText("Floor")).toHaveValue("oak");
   expect(button("Neon Arcade")).toHaveAttribute("aria-pressed","true");
-  fireEvent.click(screen.getByText("Computer"));
-  fireEvent.click(screen.getByText("Activity"));
-  expect(screen.getByText("Recent changes (1)")).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"Computer"})).toBeNull();
 });
 
 import {act,renderHook} from "@testing-library/react";
@@ -396,9 +391,39 @@ it("loads Walk controls, opens apps and isolates room input while playing",()=>{
   click("Tile 1");click("Tile 2");expect(screen.getByText(/1 turn/)).toBeVisible();
   click("← All apps");click("Quests");
   expect(screen.getByRole("dialog",{name:"Phone"})).toContainElement(screen.getByText("Mini gallery"));
-  click("Close Phone");click("Computer");click("Lighting");
-  expect(screen.getByText("Studio lighting & style")).toBeVisible();
-  click("Close Computer");click("Cards");
+  click("Close Phone");click("Cards");
   expect(screen.queryByLabelText("Walk left")).toBeNull();
   expect(screen.getByLabelText("Find a card")).toBeVisible();
+});
+
+import {hasInternet} from "../game/Devices";
+it("uses the location for internet, independent of the room theme",()=>{
+  for(const place of ["house","shop","cafe","arcade"])expect(hasInternet(place)).toBe(true);
+  for(const place of ["garden","road","unknown"])expect(hasInternet(place)).toBe(false);
+});
+it.each(["computer","laptop"])("opens the saved %s by context menu only",kind=>{
+  cleanup();vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    localStorage.clear();
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    fireEvent.contextMenu(canvas,{clientX:420,clientY:260});
+    fireEvent.click(screen.getByRole("menuitem",{name:"Actions"}));
+    expect(screen.queryByText("Use computer")).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem",{name:"Cancel"}));
+    click("Build");
+    fireEvent.change(screen.getByLabelText(/Add furniture/),{target:{value:kind}});
+    click("Place here");click("Save layout");click("Exit Build");
+    fireEvent.contextMenu(canvas,{clientX:400,clientY:358});
+    fireEvent.click(screen.getByRole("menuitem",{name:"Use "+kind}));
+    click("Activity");
+    expect(screen.getByText("Recent changes (1)")).toBeVisible();
+    click("← All apps");click("Lighting");
+    expect(screen.getByText("Studio lighting & style")).toBeVisible();
+    click("Close Computer");
+    expect(screen.queryByRole("button",{name:"Computer"})).toBeNull();
+  }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
 });

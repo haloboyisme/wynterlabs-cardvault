@@ -1,6 +1,6 @@
 import {faces,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
-import type {Device} from "./Devices";
+import {hasInternet,type Device} from "./Devices";
 import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
 import {useCamera} from "./camera";
 import {clearPath} from "./Planner";
@@ -360,6 +360,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       else if(model==="case")tab("Cards");
       else if(model==="wardrobe")tab("Character");
       else if(model==="desk")read();
+      else if(item.kind==="computer"||item.kind==="laptop")inspect("Right-click or press and hold the "+item.kind+", then choose Use "+item.kind+".");
       else if(model==="table"){gesture("Wave");inspect("The table is set for four.");}
       else inspect(label(item.kind)+" · Right-click or hold for actions.");
     }
@@ -535,12 +536,18 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
       const model=addons[item.kind]?.model??item.kind;
       const pose=model.endsWith("bed")?"Rest":["chair","stool","sofa"].includes(model)?"Sit":"";
-      const info:Record<string,string>={clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
+      const info:Record<string,string>={computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+size(item).join(" × ")+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>{if(!dirty){tab("Walk");openDrawer(id);}else inspect("Save the layout first.");}]);
       if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
       if(["desk","wardrobe","table"].includes(model))use.unshift([model==="wardrobe"?"Change outfit":model==="desk"?"Read":"Check place settings",()=>interact(item)]);
-      if(model==="desk")use.unshift(["Use computer",()=>openApps("Computer")]);
+      if(item.kind==="computer"||item.kind==="laptop"){
+        options.push(["Use "+item.kind,()=>{
+          if(!hasInternet(solo.here)){inspect("No internet here. Use a computer at home, in a café or at an arcade.");return;}
+          if(mode!=="Walk"||dirty){inspect("Save your layout and switch to Walk to use this device.");return;}
+          openApps("Computer");
+        }]);
+      }
       if(model==="books")use.unshift(["Read",read]);
       if(item.kind==="lamp"&&!dirty)use.unshift([local.light?"Turn off":"Turn on",()=>void task("light")]);
       if(model==="case")use.push(["View displays",()=>tab("Cards")]);
@@ -778,6 +785,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     </div>}
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy||moving}>
       {build?<><p>Hold furniture, a window or a door for 3 seconds to move it. Gold arrows mark usable space.</p>
+        {["computer","laptop"].includes(kind)&&<small>Save your layout, then right-click or hold the device in Walk. {hasInternet(solo.here)?"Internet available.":"No internet in this room."}</small>}
         {port&&<button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-3)}>Move {solo.link}</button>}
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
         {(kind||selected)&&<strong role="status">{size(candidate).join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}

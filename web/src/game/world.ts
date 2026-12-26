@@ -14,7 +14,7 @@ export function pocketAfter(design:Design,layout:Piece[]){
   return Object.entries(counts).filter(([,n])=>n>0);
 }
 export type Design={pocket?:Record<string,number>;look:Look;layout:Piece[]};
-export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer","vase","bonsai","clock","console"];
+export const items=["chair","desk","plant","lamp","books","stool","case","bed","speaker","longbed","sofa","wardrobe","table","drawer","vase","bonsai","clock","console","computer","laptop"];
 export function starter():Design{
   const layout:Piece[]=[];
   function add(kind:string,x:number,z:number){layout.push({kind,x,z,turn:0});}

@@ -141,7 +141,7 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 
 ### In-game devices · 2.7.39
 
-Walk is the starting mode. Use the phone and computer buttons on the room view, or the Actions menu on the avatar and desk respectively. Shared apps include Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
+Walk is the starting mode. Open the phone from the dock or the avatar menu. Since 2.7.40, desktop apps require a saved computer or laptop in a connected location. Place one under Electronics in Build, save, then right-click or long-press it in Walk. The starting shop is home. The greenhouse is offline. Future cafés and arcades will have internet regardless of the visual theme. Shared apps include Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
 
 ### Four walls · 2.7.37
 

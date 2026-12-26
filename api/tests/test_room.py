@@ -231,6 +231,13 @@ class RoomTests(unittest.TestCase):
         self.edit("surfaces", surfaces={})
         self.assertEqual(self.data["room"]["events"][0]["before"], combo)
 
+    def test_workstations(self):
+        self.edit("build", layout=[dict(kind=k, x=i, z=1, turn=0) for i,k in enumerate(("computer","laptop"))])
+        self.assertEqual([p["kind"] for p in self.data["room"]["layout"]], ["computer", "laptop"])
+        self.edit("build", layout=[])
+        for kind in ("computer", "laptop"):
+            self.assertEqual(self.data["room"]["pocket"][kind], 1)
+
     def test_wall_decor(self):
         walls = {"hang:left:7": "city", "hang:bottom:10": "light", "hang:top:0": "picture",
                  "hang:right:3": "shelf", "hang:left:1": "card0", "pane:1": "solid"}

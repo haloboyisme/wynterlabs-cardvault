@@ -1,4 +1,4 @@
-import {Devices,Dock,type Device} from "../game/Devices";
+import {Devices,Dock,hasInternet,type Device} from "../game/Devices";
 import {Finishes,type FinishSet} from "../game/Finishes";
 import {useMoments} from "../game/Moments";
 import {initial,preview,sizes,type Solo,type Task} from "../game/solo";
@@ -41,7 +41,10 @@ function Shop({demo}:{demo:boolean}){
   const [mode,tab]=useState<Mode>("Walk");
   const [device,openDevice]=useState<Device|null>(null);
   const [startQuests,startApp]=useState(false);
-  function openApps(d:Device,quests=false){startApp(quests);openDevice(d);}
+  function openApps(d:Device,quests=false){
+    if(d==="Computer"&&(!room||!hasInternet(room.solo.here)||!room.layout.some(p=>p.kind==="computer"||p.kind==="laptop")))return;
+    startApp(quests);openDevice(d);
+  }
   const [questPanel,showQuests]=useState<HTMLDivElement|null>(null);
   const closeDevice=()=>openDevice(null);
   function switchMode(next:Mode|"Travel"|Device){
