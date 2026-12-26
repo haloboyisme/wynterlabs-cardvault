@@ -5,7 +5,7 @@ import {type Solo,type TaskFn} from "./solo";
 import type {Piece} from "./world";
 
 export const prints:Record<string,string>={moon:"☾ Moon hare",sun:"☀ Solar flare",leaf:"♣ Fern spirit",ice:"◆ Frost gem",rain:"☁ Cloud skater"};
-export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Solo;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
+export function Projects({solo:s,lamp,task,layout,filled,read,travel,build}:{solo:Solo;lamp:()=>void;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
   const r=s.room,nook=r.project==="nook";
   const {steps,next,count,missing,done}=objective(r,layout,filled);
   const [hidden,hide]=useState(false);
@@ -46,7 +46,7 @@ export function Projects({solo:s,task,layout,filled,read,travel,build}:{solo:Sol
           <button className="quest-primary" onClick={()=>build(missing[0])}>Place {missing[0]}</button>
         </>}
         {next.key==="light"&&<><p>{nook?"A bookmark glints beside the lamp.":"Light up your worktable to begin."}</p>
-          <button className="quest-primary" onClick={()=>task("light")}>Turn on the lamp</button></>}
+          <button className="quest-primary" onClick={lamp}>Turn on the lamp</button></>}
         {next.key==="read"&&<><p>Follow the gold marker to read the hidden message.</p>
           <button className="quest-primary" onClick={read}>Walk to a seat and read</button></>}
         {next.key==="clue"&&<>

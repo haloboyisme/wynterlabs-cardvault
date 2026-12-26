@@ -97,14 +97,17 @@ it("guards a build draft and ignores shortcuts in search",()=>{
   fireEvent.click(screen.getByText("Keep building"));
   fireEvent.click(screen.getByText("Exit Build"));
   fireEvent.click(screen.getByText("Discard and exit"));
+  fireEvent.click(screen.getByText("Phone · Quests"));
   expect(screen.getByText("A light in the window")).toBeVisible();
 });
 
-it("earns a room through the sample gallery and returns home",()=>{
+it("earns a room through the sample gallery and returns home",async()=>{
+  const media=vi.spyOn(window,"matchMedia").mockReturnValue({matches:true} as MediaQueryList);
+  try{
   cleanup();
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
-  click(/Start a project/);click(/Mini gallery/);click(/Turn on the lamp/);
+  click(/^Phone · Quests$/);click(/Mini gallery/);click(/Turn on the lamp/);await screen.findByRole("button",{name:"Close Phone"},{timeout:3200});
   click(/^☾ Moon hare$/);
   click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
   click(/Amber lamp/);
@@ -113,12 +116,14 @@ it("earns a room through the sample gallery and returns home",()=>{
   click(/Whole floor/);click(/Close view/);
   expect(screen.getByText("Whole floor")).toBeVisible();
   click(/Add stairs/);click(/Confirm connection/);
-  click(/^Build$/);click(/^Move stairs$/);
+  click(/^Close Phone$/);click(/^Build$/);click(/^Move stairs$/);
   fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"right"}});
-  click(/^Save position$/);click(/^Exit Build$/);click(/Visit greenhouse/);
-  expect(screen.getByText("Starlight Greenhouse")).toBeVisible();
+  click(/^Save position$/);click(/^Exit Build$/);click(/^Phone · Quests$/);click(/Visit greenhouse/);
+  expect(await screen.findByText("Starlight Greenhouse",{}, {timeout:4000})).toBeVisible();click(/^Phone · Quests$/);
   click(/Plant iris/);click(/Return home/);
+  await screen.findByText("Starlight Card Shop",{}, {timeout:4000});click(/^Phone · Quests$/);
   expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
+  }finally{media.mockRestore();}
 });
 
 import {objective,readingSeat} from "../game/quest";
@@ -140,12 +145,15 @@ it("uses an accessible stool when the chair is boxed in",()=>{
 });
 
 it("walks to read, offers an optional hint and lets the player retry",async()=>{
+  const media=vi.spyOn(window,"matchMedia").mockReturnValue({matches:true} as MediaQueryList);
+  try{
   cleanup();
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
-  click(/Start a project/);click(/Reading nook/);
+  click(/^Phone · Quests$/);click(/Reading nook/);
   expect(screen.getByRole("progressbar",{name:"Project progress"})).toHaveAttribute("value","2");
-  click(/Turn on the lamp/);click(/Walk to a seat/);
+  click(/Turn on the lamp/);await screen.findByRole("button",{name:"Close Phone"},{timeout:3200});click(/Walk to a seat/);
+  await screen.findByText(/Seated · Stand up/,{}, {timeout:4000});click(/^Phone · Quests$/);
   const hint=await screen.findByText("Show a hint",{}, {timeout:4000});
   fireEvent.click(hint);
   expect(screen.getByText(/Look at the crescent/)).toBeVisible();
@@ -154,13 +162,14 @@ it("walks to read, offers an optional hint and lets the player retry",async()=>{
   click(/^☾ Moon hare$/);
   expect(screen.getByText(/Moon reader unlocked/)).toBeVisible();
   expect(screen.getByText("Add doorway")).toBeVisible();
+  }finally{media.mockRestore();}
 });
 
 it("retains partial gallery selections across a project switch",async()=>{
   cleanup();
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:RegExp)=>fireEvent.click(screen.getByRole("button",{name}));
-  click(/Start a project/);click(/Mini gallery/);click(/Turn on the lamp/);click(/^☀ Solar flare$/);
+  click(/^Phone · Quests$/);click(/Mini gallery/);click(/Turn on the lamp/);await screen.findByRole("button",{name:"Close Phone"},{timeout:3200});click(/^☀ Solar flare$/);
   click(/Switch project/);click(/Reading nook/);
   await screen.findByText("Take a seat");
   click(/Switch project/);click(/Mini gallery/);
@@ -195,6 +204,7 @@ it("remembers zoom and replays an earned scene without expanding again",()=>{
   expect(localStorage.getItem("starlight.zoom")).toBe("1.2");
   fireEvent.keyDown(window,{key:"0"});
   expect(screen.getByText("Close view")).toBeVisible();
+  fireEvent.click(screen.getByText("Phone · Quests"));
   fireEvent.click(screen.getByText("Hide objective"));
   expect(screen.queryByText("Mini gallery")).toBeNull();
 });
@@ -394,7 +404,8 @@ it("loads Walk controls, opens apps and isolates room input while playing",()=>{
   expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
   expect(screen.getByLabelText("Walk left")).toBeVisible();
   expect(screen.queryByLabelText("Find a card")).toBeNull();
-  click("Phone");
+  expect(screen.queryByLabelText("Project guide")).toBeNull();
+  click("Phone");click("Achievements");expect(screen.getByText(/☆ Growing collection/)).toBeVisible();click("← All apps");
   expect(screen.queryByText("Activity")).toBeNull();
   click("Games");fireEvent.keyDown(window,{key:"b"});
   expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
@@ -411,7 +422,7 @@ it("uses the location for internet, independent of the room theme",()=>{
   for(const place of ["house","shop","cafe","arcade"])expect(hasInternet(place)).toBe(true);
   for(const place of ["garden","road","unknown"])expect(hasInternet(place)).toBe(false);
 });
-it.each(["computer","laptop"])("opens the saved %s by context menu only",kind=>{
+it.each(["computer","laptop"])("opens the saved %s by context menu only",async kind=>{
   cleanup();vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
   const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
   try{
@@ -429,7 +440,10 @@ it.each(["computer","laptop"])("opens the saved %s by context menu only",kind=>{
     click("Place here");click("Save layout");click("Exit Build");
     fireEvent.contextMenu(canvas,{clientX:400,clientY:358});
     fireEvent.click(screen.getByRole("menuitem",{name:"Use "+kind}));
-    click("Activity");
+    await screen.findByText("Activity",{}, {timeout:3500});
+    expect(screen.queryByRole("button",{name:"Quests"})).toBeNull();
+    click("Achievements");expect(screen.getByText(/☆ Growing collection/)).toBeVisible();
+    click("← All apps");click("Activity");
     expect(screen.getByText("Recent changes (1)")).toBeVisible();
     click("← All apps");click("Lighting");
     expect(screen.getByText("Studio lighting & style")).toBeVisible();
@@ -599,7 +613,7 @@ it("toggles the selected display and switches other spots without removing cards
   expect(screen.getByRole("button",{name:"Spot 1: Moon hare"})).toBeVisible();
 });
 
-it("opens both the wall frame and freestanding case and closes on the room",()=>{
+it("opens both the wall frame and freestanding case and closes on the room",async()=>{
   cleanup();localStorage.clear();
   vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
   vi.stubGlobal("PointerEvent",MouseEvent);
@@ -615,9 +629,86 @@ it("opens both the wall frame and freestanding case and closes on the room",()=>
     };
     for(const [x,y] of [[340,125],[800,280]]){
       tap(x,y);
-      expect(screen.getByLabelText("Find a card")).toBeVisible();
+      expect(await screen.findByLabelText("Find a card",{}, {timeout:3500})).toBeVisible();
       tap(500,490);
       expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
     }
   }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
+});
+
+import {nearestRoute} from "../game/world";
+import {projectWall} from "../game/WallMove";
+
+it("chooses a reachable approach, distinguishes arrival and never wraps rows",()=>{
+  const from={x:0,z:1},bounds=[4,3];
+  const barrier=[0,1,2].map(z=>({kind:"plant",x:1,z,turn:0}));
+  expect(nearestRoute(barrier,from,[{x:3,z:0}],bounds)).toBeUndefined();
+  expect(nearestRoute(barrier,from,[from],bounds)).toEqual([]);
+  expect(nearestRoute(barrier,from,[{x:2,z:1},{x:0,z:2}],bounds)).toEqual([{x:0,z:2}]);
+  expect(nearestRoute([],from,[{x:499,z:499}],[500,500])).toHaveLength(997);
+});
+
+it("snaps raised fixtures back to their wall in each corner view",()=>{
+  for(const [x,z,dx,dz,wall,n] of [
+    [4,0,1,1,"front",4],[0,3,1,-1,"left",3],[7,7,-1,-1,"bottom",7],[10,4,-1,1,"right",4]
+  ] as const){
+    expect(projectWall({x:x-3*dx,z:z-3*dz},dx,dz,[11,8])).toEqual([wall,n]);
+  }
+});
+
+it("cancels a pending drawer action before arrival",()=>{
+  cleanup();vi.useFakeTimers();
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    for(const label of ["Build","Bedroom layout","Save layout","Exit Build","Open drawer · 3, 2"])fireEvent.click(screen.getByText(label));
+    fireEvent.keyDown(window,{key:"Escape"});
+    act(()=>vi.advanceTimersByTime(3000));
+    expect(screen.queryByLabelText("Search drawer")).toBeNull();
+  }finally{cleanup();vi.useRealTimers();}
+});
+
+it("uses a standard controller to switch a wall, step a position and cancel",()=>{
+  cleanup();vi.useFakeTimers();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  const original=Object.getOwnPropertyDescriptor(navigator,"getGamepads");
+  Object.defineProperty(navigator,"getGamepads",{configurable:true,value:()=>[{mapping:"standard",buttons,axes:[0,0]}]});
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));fireEvent.click(screen.getByText("Move door"));
+    const press=(i:number)=>{
+      buttons[i].pressed=true;act(()=>vi.advanceTimersByTime(70));
+      buttons[i].pressed=false;act(()=>vi.advanceTimersByTime(70));
+    };
+    press(13);expect(screen.getByLabelText("Destination wall")).toHaveValue("left");
+    press(15);expect(screen.getByLabelText("Wall position")).toHaveValue("1");
+    press(1);expect(screen.queryByLabelText("Destination wall")).toBeNull();
+  }finally{
+    cleanup();vi.useRealTimers();
+    if(original)Object.defineProperty(navigator,"getGamepads",original);else Reflect.deleteProperty(navigator,"getGamepads");
+  }
+});
+
+it("places a touch selection at release on a phone-sized canvas",()=>{
+  cleanup();localStorage.clear();
+  vi.stubGlobal("PointerEvent",class extends MouseEvent{pointerType="touch";isPrimary=true;pointerId=2;});
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.getBoundingClientRect=()=>new DOMRect(0,80,336,224);
+    canvas.setPointerCapture=()=>{};
+    fireEvent.click(screen.getByRole("button",{name:/^Desk 2/}));
+    fireEvent.pointerDown(canvas,{clientX:140,clientY:222});
+    fireEvent.pointerUp(canvas,{clientX:168,clientY:222});
+    expect(screen.getByText("Desk · 6, 4")).toBeInTheDocument();
+  }finally{cleanup();vi.unstubAllGlobals();}
+});
+
+it("previews the lounge and applies a room palette with undo",()=>{
+  cleanup();render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByText(name));
+  click("Build");click("Arcade lounge layout");expect(screen.getByText("Save layout")).toBeEnabled();
+  click("Undo");expect(screen.getByText("Save layout")).toBeDisabled();
+  click("Exit Build");click("Customize room");click("Designer rooms");click("Winter observatory");
+  expect(screen.getByDisplayValue("Glacier")).toBeVisible();
 });

@@ -57,17 +57,29 @@ export function bedroom():Piece[]{
 export function free(layout:Piece[],x:number,z:number,bounds=[11,8]){
   return x>=0&&x<bounds[0]&&z>=0&&z<bounds[1]&&!layout.some(p=>cells(p).some(t=>t.x===x&&t.z===z));
 }
-export function route(layout:Piece[],from:Point,to:Point,bounds=[11,8]){
-  const blocked=new Set(layout.flatMap(cells).map(p=>p.x+p.z*bounds[0]));
-  const queue=[{...from,path:[] as Point[]}],seen=new Set([from.z*bounds[0]+from.x]);
-  for(const step of queue){
-    if(step.x===to.x&&step.z===to.z)return step.path;
-    for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
-      const x=step.x+dx,z=step.z+dz,id=z*bounds[0]+x;
-      if(x>=0&&z>=0&&x<bounds[0]&&z<bounds[1]&&!blocked.has(id)&&!seen.has(id)){
-        seen.add(id);queue.push({x,z,path:[...step.path,{x,z}]});
-      }
+// One search for every usable side. An empty path means already there.
+export function nearestRoute(layout:Piece[],from:Point,targets:Point[],[w,h]:number[]):Point[]|undefined{
+  const inside=({x,z}:Point)=>x>=0&&x<w&&z>=0&&z<h;
+  const key=({x,z}:Point)=>x+z*w;
+  const goals=new Set(targets.filter(inside).map(key));
+  if(!inside(from)||!goals.size)return;
+  const parent=new Int32Array(w*h).fill(-1);
+  for(const tile of layout.flatMap(cells))parent[key(tile)]=-2;
+  const start=key(from),queue=[start];
+  parent[start]=start;
+  for(const id of queue){
+    if(goals.has(id)){
+      const path:Point[]=[];
+      for(let i=id;i!==start;i=parent[i])path.push({x:i%w,z:Math.floor(i/w)});
+      return path.reverse();
+    }
+    const x=id%w;
+    for(const next of [id+w,id-w,x<w-1?id+1:-1,x?id-1:-1]){
+      if(parent[next]!==-1)continue;
+      parent[next]=id;queue.push(next);
     }
   }
-  return [];
+}
+export function route(layout:Piece[],from:Point,to:Point,bounds=[11,8]){
+  return nearestRoute(layout,from,[to],bounds)??[];
 }

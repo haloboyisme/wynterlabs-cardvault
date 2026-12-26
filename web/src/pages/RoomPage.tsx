@@ -148,7 +148,14 @@ function Shop({demo}:{demo:boolean}){
   const style=room.theme===4?"arcade":"gallery";
   return <section className={"fox-shop night-house studio33 "+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {!device&&moments.scene}
-    {device&&<Devices roomName={solo.here==="shop"?"Home shop":"Greenhouse"} resetRoom={()=>void edit({action:"reset",value:solo.here})}
+    {device&&<Devices achievements={<section className="room-awards">
+      {[
+        ["Moon reader",local.done.includes("nook")||solo.other?.room.done.includes("nook")],
+        ["Gallery curator",local.done.includes("gallery")||solo.other?.room.done.includes("gallery")],
+        ["Growing collection",size>2],["Second home",!!solo.other],
+        ["Room to grow",local.size>1||(solo.other?.room.size??1)>1]
+      ].map(([name,earned])=><p key={String(name)}><strong>{earned?"★":"☆"} {name}</strong> · {earned?"Earned":"Locked"}</p>)}
+    </section>} roomName={solo.here==="shop"?"Home shop":"Greenhouse"} resetRoom={()=>void edit({action:"reset",value:solo.here})}
       display={<><label>Display spot<select value={slot} onChange={e=>{select(+e.target.value);filter("");}}>
         {room.slots.map((id,i)=><option key={i} value={i}>{i+1} · {id?cards[id]:"Empty"}</option>)}
       </select></label>
@@ -175,9 +182,8 @@ function Shop({demo}:{demo:boolean}){
     <div className="house-bar">
       <div><strong>{solo.here==="shop"?"Card shop":"Greenhouse"} · Rank {local.rank}</strong><small>{sizes[local.size-1].join(" × ")} tiles · {solo.other?"2 rooms":"1 room"}</small></div>
       <button disabled={busy} onClick={()=>{
-        focusRoom(false);gate.current?.("Walk");
-        requestAnimationFrame(()=>panel?.querySelector(".project")?.scrollIntoView?.({block:"nearest"}));
-      }}>{local.done.includes(local.project)?"View rewards":local.project?"Continue project":"Start a project"} →</button>
+        focusRoom(false);gate.current?.("Phone");
+      }}>Phone · Quests</button>
       <details><summary>Floor plan</summary><p>★ Card shop {solo.other?" — "+solo.link+" — Greenhouse":" · Earn a permit to connect a greenhouse"}</p>
         {solo.other&&<button disabled={busy} onClick={()=>gate.current?.("Travel")}>{solo.here==="shop"?"Enter greenhouse":"Go home"}</button>}
       </details>

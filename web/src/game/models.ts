@@ -12,7 +12,7 @@ const palette:Record<string,number>={
 };
 const dark=0x35243f,gold=0xffbe52,white=0xfff0cf,wood=0x8b4551,oak=0xe58c56,teal=0x42c6b7;
 const tint=(key:string,addons:Addons)=>addons[key]?parseInt(addons[key].tint.slice(1),16):palette[key];
-export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose=""){
+export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0){
   const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
   m.at(x,z,yaw);m.id=-2;
@@ -34,7 +34,10 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
     b(j*.165,.211+lift,.242+step*.21,.22,.048,.108,white);
     b(j*.165,.053+lift,.07+step*.21,.323,.082,.46,white);
     }
-    if(pose==="Wave"&&j===1){
+    if(reach&&j===1){
+      const a=reach*Math.PI/2;
+      for(const t of [.09,.21,.33,.45])o(.38-.2*t*reach,1.04-t*Math.cos(a)-.14*reach,t*Math.sin(a),.122,.122,.122,t>.4?skin:coat);
+    }else if(pose==="Wave"&&j===1){
       o(.53,1.06,0,.23,.13,.14,coat);
       o(.73,1.32,0,.115,.17,.11,skin);
     }else{
@@ -128,6 +131,10 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
       o(i,1.12,-.15,.06,.06,.03,gold);
     }
     for(const i of [-.43,2.43])b(i,.65,0,.14,.63,.91,dark);
+    if(p.tint){
+      b(1,.24,.456,2.88,.055,.036,0x84ffef);
+      for(const i of [0,1,2])for(const j of [-1,1])b(i+j*.24,1.04,-.157,.034,.54,.035,white);
+    }
   }else if(kind==="clock"){
     b(0,.82,0,.68,1.6,.48,wood);
     o(0,1.6,0,.44,.44,.26,oak);o(0,1.6,.23,.36,.36,.06,white);
@@ -168,6 +175,7 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
       b(0,y,.43,.86,.29,.08,oak);o(0,y,.5,.07,.07,.06,gold);
     }
     b(0,1.16,0,1,.12,.96,accent);
+    if(p.tint)for(const x of [-.44,.44])b(x,.58,.487,.045,.94,.04,gold);
   }else if(kind==="wardrobe"){
     b(.5,1.15,0,1.98,2.3,.89,dark);
     for(const i of [0,1]){

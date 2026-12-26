@@ -30,6 +30,7 @@ export class Scene{
   rgb=new Uint32Array(this.image.data.buffer);
   depth=new Float32Array(width*height).fill(-100);
   ids=new Int16Array(width*height).fill(-1);
+  revealPlayer=false;
   id=-1;
   origin:V=[0,0,0];
   mattress=0;
@@ -76,6 +77,9 @@ export class Scene{
         const z=a[2]+az*u+bz*v;
         if(z>=this.depth[i]){
           this.depth[i]=z;this.rgb[i]=fill;this.ids[i]=this.id;
+        }else if(this.revealPlayer&&this.id===-2&&this.ids[i]>=0&&((x+y)&3)===0){
+          // Dotted silhouette through foreground furniture. Keep the original depth and hit IDs.
+          this.rgb[i]=0xffeaff75;
         }
       }
     }

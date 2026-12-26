@@ -63,6 +63,15 @@ export function Finishes({slots,showcase=["front",5],port,lockView,value,change,
   function pick(next:FinishSet){move("");undo([...past.slice(-29),value]);redo([]);change(next);}
   return <fieldset className="finish-bar" disabled={busy}>
     <legend>Preview · This room only</legend>
+    <details className="finish-tools"><summary>Designer rooms</summary>
+      <small>Preview a palette. Keep your individual tiles and wall decorations.</small>
+      {[
+        ["Midnight diner","mono","neon","city","slats","stars","#ff70ba"],
+        ["Winter observatory","ice","lilac","frost","round","stars","#82dfff"],
+        ["Lagoon lodge","oak","sea","lake","glass","beams","#ffd286"]
+      ].map(([name,floor,wall,windows,doorStyle,roof,glow])=>
+        <button key={name} onClick={()=>pick({...value,floor,wall,windows,doorStyle,roof,glow})}>{name}</button>)}
+    </details>
     {groups.map(group=>{
       const id=value[group]??"",row=material(group,id);
       return <label key={group}>

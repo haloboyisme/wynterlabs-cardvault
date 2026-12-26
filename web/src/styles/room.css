@@ -319,3 +319,8 @@
 .studio33 .world-view .display-close{position:absolute;right:2%;top:2%;z-index:5;min-height:44px;padding:.45rem .7rem;background:#fff1bc;color:#301c30;border:2px solid #392955;box-shadow:0 3px 0 #201537;font-size:.88rem;font-weight:750}
 .world-view .case-plane.building button[data-spot]:disabled{opacity:1}
 @media(max-width:700px){.studio33 .world-view .display-close{top:auto;bottom:4%}}
+
+.orbit-os .room-awards p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.8rem;border:1px solid #9574db73;border-radius:.8rem;background:#221b43;color:#ddd6ff}
+.orbit-os .room-awards strong{color:#ffe294}
+.fox-shop .orbit-os .app-grid button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){.fox-shop .handset .app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

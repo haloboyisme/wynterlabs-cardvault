@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.47 — Walk to interact
+
+- Walk around furniture to a reachable spot before using a room object or traveling. Escape cancels a walk. Drawers slide open and shut. A dotted silhouette shows the avatar behind furniture.
+- Quests open in the phone. Achievements on both devices reflect saved milestones across rooms. No new reward grants or database changes.
+- Use the release tile for mouse placement, correct wall targeting in corner views, and adjust a selected wall fixture with a standard controller.
+- Preview Arcade lounge in Build or three palettes in Customize room → Designer rooms. Try new furniture colors and trim.
+
 ## 2.7.46 — Card display controls
 
 Open the wall display or a floor case in Walk. Close with the selected spot, room background, Cards tab, Close display button or Escape. Other spots switch selection. Build keeps its movement controls.

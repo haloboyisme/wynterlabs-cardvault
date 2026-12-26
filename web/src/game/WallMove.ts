@@ -32,3 +32,12 @@ export function snapWall(x:number,z:number,[w,h]:number[],radius=0):Port{
   const n=Math.round(horizontal?x:z);
   return [side,Math.max(radius,Math.min((horizontal?w:h)-1-radius,n))];
 }
+
+// Inverse floor projection lies beyond the wall for points above its base.
+// Clip the ray to the room before snapping to avoid drift in corner views.
+export function projectWall({x,z}:{x:number;z:number},dx:number,dz:number,bounds:number[],radius=0){
+  const [w,h]=bounds;
+  const enter=(p:number,d:number,n:number)=>Math.abs(d)<1e-6?0:Math.min(-p/d,(n-1-p)/d);
+  const t=Math.max(0,enter(x,dx,w),enter(z,dz,h));
+  return snapWall(x+t*dx,z+t*dz,bounds,radius);
+}

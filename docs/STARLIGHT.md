@@ -2,6 +2,14 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Phase 4 closeout and Phase 5 — Living World & Avatar Interactions
+
+**2.7.47 · Phase 4 playtest.** Check mouse release, touch placement, wall snapping in each corner and the dotted avatar silhouette. In Build try Arcade lounge and the new furniture trims. In Customize room preview three Designer rooms. Automated input tests cover a scaled touch canvas and standard controller wall controls. Physical phones, tablets and controllers still need hands-on testing.
+
+**Phase 5.1 · First release in 2.7.47.** Room clicks and object menus now route to usable tiles. Door travel and the phone quest lamp use walking too. Drawer reach and slide are the first paired animation. Display management shortcuts and computer lighting remain remote. Check every remaining shortcut, including greenhouse planting, before calling all interactions complete.
+
+**Phase 5.2–5.5 · Next.** Share animation timing across objects, then add wardrobe doors, switches, typing, door transitions and inspection poses. Test interrupted actions and reduced motion. Finish device polish and environmental effects before expanding the world. See [interaction checks](#walk-to-use-an-object).
+
 ## Phase 3 priority — furniture scale and visual redesign
 
 **2.7.33 · Room to rest.** Open Build, preview Bedroom layout and save, then Exit Build. Compare Gallery House and Neon Arcade with the same layout. Use Focus room for a larger view. Tap a bed or choose Rest in bed. E uses adjacent furniture. Open the drawer to store pocket furniture. Legacy furniture keeps its compact size until moved or resized. Review the following criteria on real devices and with first-time players to check readability and ease of use.
@@ -39,7 +47,7 @@ The five solo targets below are combined into one private release. The two rooms
 
 ### Walk to use an object
 
-**Planned solo priority before adding more furniture.** Every in-world Use action follows the same sequence, whether selected by tap, click, menu, controller or device shortcut. Build previews and browsing phone apps stay independent.
+**Acceptance criteria for Phase 5.** Every in-world Use action follows the same sequence, whether selected by tap, click, menu, controller or device shortcut. Build previews and browsing phone apps stay independent.
 
 1. Highlight the target immediately. Give each action reachable standing tiles, a facing direction and a contact point that rotate with the object. Walk around furniture to the nearest reachable tile. If already there, turn in place.
 2. Recheck that the item is still present, usable and in reach. Face it and play the matching avatar and object animations together. Trigger the effect or open the controls at contact. Never open a panel across the room.
@@ -162,6 +170,8 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 Walk is the starting mode. Open the phone from the dock or the avatar menu. Since 2.7.40, desktop apps require a saved computer or laptop in a connected location. Place one under Electronics in Build, save, then right-click or long-press it in Walk. The starting shop is home. The greenhouse is offline. Future cafés and arcades will have internet regardless of the visual theme. In 2.7.39 the shared apps included Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
 
 #### Planned app access
+
+2.7.47 moves the quest guide into Phone and adds five milestones to both devices from existing save data. Unlock dates and a dedicated achievement history remain planned.
 
 - **Phone only — Quests.** Keep objectives, hints, tracking, rewards and claims inside the phone. Remove quest entries from computers, room overlays, menus and the Journal. Keep environmental clues and progress tracking active with the phone closed. Preserve existing saves.
 - **Phone and computer — Achievements.** Both apps read the same account progress, locked and earned badges, and unlock dates. Refresh on open. Earning a badge once must never grant it twice. Keep the existing physical computer and internet requirements.

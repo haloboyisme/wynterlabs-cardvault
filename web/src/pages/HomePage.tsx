@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.47", "Walk to interact", "Walk up to use furniture, open Quests on your phone and check Achievements on either device. Try the new Arcade lounge in Build."],
   ["V2.7.46", "Card displays", "Tap a display to open it. Tap the selected spot again or use Close display to return to Walk."],
   ["V2.7.45", "Cleaner floors", "Floor tiles follow the placement grid in Walk and Build, even when you zoom or rotate."],
   ["V2.7.44", "Furniture tray", "Each picture, name and size now share a distinct click and drag target."],

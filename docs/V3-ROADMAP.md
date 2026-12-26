@@ -2,7 +2,7 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
-**Next solo polish (planned)** — [Walk to each object and animate its use](STARLIGHT.md#walk-to-use-an-object), starting with drawers and closets. [Keep quests on the phone and achievements on both devices](STARLIGHT.md#planned-app-access).
+**Phase 5 underway · 2.7.47** — [Walk to each object and animate its use](STARLIGHT.md#walk-to-use-an-object), starting with drawers and closets. [Keep quests on the phone and achievements on both devices](STARLIGHT.md#planned-app-access).
 
 **Phase 4 · 2.7.35** — Playtest [Build mode — hold to move](STARLIGHT.md#build-mode--hold-to-move). Highlight the selected piece, count down for three seconds in a ring above it, then let the player move and rotate a translucent preview with mouse, keyboard, touch or controller.
 
