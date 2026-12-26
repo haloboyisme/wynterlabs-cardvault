@@ -345,3 +345,7 @@ Phone → Settings → Reset room asks before returning the current room’s fur
 Hold a door, window or wall display for three seconds. Move the shadow toward a wall to face inward automatically. Tap a valid spot to pin it and choose Save position. Red marks a blocked location. The wall and position controls remain available.
 
 Move the starter door before connecting the greenhouse. The five-space card case moves with its contents. Fill all spots to add two at a time, up to twelve across two rows. The phone and Cards view manage the same collection references.
+
+## Sidebar placement in 2.7.43
+
+In Build, drag a furniture picture or Pocket item onto the floor, or select it and tap a tile. The thumbnail lifts into a 3D preview. Use R or Rotate to turn it. Red marks blocked space. Release to place, then Save layout. Undo restores the previous layout and Pocket counts.

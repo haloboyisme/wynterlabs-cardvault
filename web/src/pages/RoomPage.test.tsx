@@ -507,3 +507,56 @@ it("holds the starter door in Walk, drags to another wall and pins the preview",
     expect(screen.getByText("Wall position saved.")).toBeVisible();
   }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();}
 });
+
+it("drags from the tray, rotates and places once despite a trailing click",()=>{
+  cleanup();localStorage.clear();vi.stubGlobal("PointerEvent",MouseEvent);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const desk=screen.getByRole("button",{name:/^Desk 2/});
+    const mouse=(clientX:number,clientY:number)=>({clientX,clientY,button:0});
+    fireEvent.pointerDown(desk,mouse(1050,500));
+    fireEvent.pointerMove(desk,mouse(980,480));
+    expect(document.querySelector(".tray-ghost")).toBeVisible();
+    fireEvent.pointerMove(desk,mouse(400,405));
+    expect(screen.getByText("Tile 5, 4")).toBeVisible();
+    fireEvent.keyDown(window,{key:"r"});
+    expect(screen.getByText(/1 × 2 tiles/)).toBeVisible();
+    fireEvent.pointerUp(desk,mouse(400,405));
+    fireEvent.click(desk,{detail:1});
+    expect(document.querySelector(".tray-ghost")).toBeNull();
+    expect(screen.getByLabelText("Add furniture")).toHaveValue("");
+    expect(screen.getByText(/Move existing · 13/)).toBeVisible();
+    fireEvent.click(screen.getByText("Undo"));
+    expect(screen.getByText("Save layout")).toBeDisabled();
+  }finally{cleanup();vi.unstubAllGlobals();}
+});
+
+it("keeps a pocket piece on blocked drop, then places it on a scaled canvas",()=>{
+  cleanup();localStorage.clear();vi.stubGlobal("PointerEvent",MouseEvent);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    click("Build");
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.getBoundingClientRect=()=>new DOMRect(20,60,480,320);
+    canvas.setPointerCapture=()=>{};
+    fireEvent.change(screen.getByLabelText(/Move existing/),{target:{value:"0"}});
+    click("Pocket");click("Save layout");
+    const plant=screen.getByText("Plant × 1");
+    fireEvent.pointerDown(plant,{clientX:620,clientY:230});
+    fireEvent.pointerMove(plant,{clientX:260,clientY:305});
+    fireEvent.pointerUp(plant,{clientX:260,clientY:305});
+    expect(plant).toBeVisible();
+    expect(screen.getByText("Save layout")).toBeDisabled();
+    click("Cancel placement");click("Plant × 1");
+    const end={clientX:220,clientY:262,button:0};
+    fireEvent.pointerMove(canvas,end);fireEvent.pointerDown(canvas,end);fireEvent.pointerUp(canvas,end);
+    expect(screen.queryByText("Plant × 1")).toBeNull();
+    expect(screen.getByText("Save layout")).toBeEnabled();
+    click("Undo");
+    expect(screen.getByText("Plant × 1")).toBeVisible();
+  }finally{cleanup();vi.unstubAllGlobals();}
+});

@@ -301,3 +301,17 @@
 .fox-shop .case-plane .shop-shelves.double small{display:none}
 .world-view .case-plane.building button[data-spot]{pointer-events:none}
 .wall-shadow{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);padding:.45rem .7rem;background:#171531ed;color:#84ffe6;border:2px solid currentColor;border-radius:12px;pointer-events:none;z-index:6;width:max-content;max-width:92%}
+
+.studio33 .piece-tray button,.studio33 .pocket-pick{cursor:grab;user-select:none;-webkit-touch-callout:none}
+.studio33 .piece-tray canvas,.studio33 .pocket-pick{touch-action:none}
+.studio33 .piece-tray button:active,.studio33 .pocket-pick:active{cursor:grabbing}
+.tray-ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9999;will-change:transform}
+.tray-ghost>div{display:grid;justify-items:center;position:absolute;bottom:12px;left:-42px;width:84px;filter:drop-shadow(0 6px 6px #13092dbb)}
+.tray-ghost span{padding:3px 8px;border-radius:12px;color:#122442;background:#86ffe5;font:700 12px system-ui;white-space:nowrap}
+.tray-ghost canvas{width:76px;height:88px}
+.tray-ghost.over-floor{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .tray-ghost>div{animation:tray-lift .17s ease-out both}
+ .tray-ghost{transition:opacity .1s}
+ @keyframes tray-lift{from{transform:translateY(18px) scale(.6)}to{transform:rotate(-5deg) scale(1)}}
+}

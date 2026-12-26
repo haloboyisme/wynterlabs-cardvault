@@ -42,6 +42,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   function tab(next:Mode|"Travel"|"Phone"|"Computer"){
     if(busy||next===mode)return;
     if(moving){cancelMove();return;}
+    if(adding)cancelAdd();
     posePhoto(false);
     if(dirty&&(build||mode==="Character")){ask(next);return;}
     proceed(next);
@@ -127,16 +128,17 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
     window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);
   },[dirty]);
+  const adding=build&&!!kind&&picked<0;
   const moving=shadow!==null&&!!layout[picked];
   useEffect(()=>{
     edge.current=[0,0];
-    if(!moving||!follow)return;
+    if(!(moving||adding)||!follow)return;
     const tick=window.setInterval(()=>{
       const [dx,dz]=angle.step(...edge.current as [number,number]);
       if(dx||dz)point(p=>({x:Math.max(0,Math.min(bounds[0]-1,p.x+dx)),z:Math.max(0,Math.min(bounds[1]-1,p.z+dz))}));
     },180);
     return ()=>clearInterval(tick);
-  },[moving,follow,bounds,angle]);
+  },[moving,adding,follow,bounds,angle]);
   const priorView=useRef(lock);
   function cancelFixture(){
     lockView(priorView.current);
@@ -224,8 +226,10 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   },[held]);
   useEffect(()=>{stopPickup();lift(null);highlight(-1);},[mode,layout,busy]);
   const candidate=moving?anchored(layout[picked],cursor,turn,shadow!):{...(layout[picked]??{kind,turn,model:addons[kind]?.model}),...cursor,compact:false};
+  const dimensions=size(candidate);
+  const footprint=candidate.turn%2?[dimensions[1],dimensions[0]]:dimensions;
   const others=layout.filter((_,i)=>i!==picked);
-  const reason=!fits([...others,candidate],bounds)?"Clear the footprint and entrance":port&&!clearPath([...others,candidate],port,bounds)?"Keep the doorway accessible":"";
+  const reason=adding&&layout.length>=32?"Room full · Pocket a piece first":!fits([...others,candidate],bounds)?"Clear the footprint and entrance":port&&!clearPath([...others,candidate],port,bounds)?"Keep the doorway accessible":"";
   const valid=!reason;
   function drop(){
     if(!moving||busy)return;
@@ -243,7 +247,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(!ground||!scene||!canvas.current)return;
     scene.copy(cameraGround.current??ground);
     if(build){
-      if(highlightItem&&!moving){
+      if(highlightItem&&!moving&&!adding){
         scene.id=-1;
         for(const p of cells(highlightItem)){
           scene.at(p.x,p.z);
@@ -255,8 +259,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       }
       scene.at(cursor.x,cursor.z);scene.id=-1;
       const color=valid?0x5df1ba:0xff7479;
-      if(moving){
-        for(const p of cells(layout[picked])){
+      if(moving||adding){
+        if(moving)for(const p of cells(layout[picked])){
           scene.at(p.x,p.z);
           for(const j of [-1,1]){
             scene.box(.46*j,.04,0,.025,.02,.92,0x897bc2);
@@ -318,12 +322,12 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       for(let i=0;i<scene.ids.length;i++)if(scene.ids[i]===target)
         scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+0x6e7f26;
     }
-    if(build&&(moving||highlightItem)){
-      const id=moving?-4:activeId;
+    if(build&&(moving||adding||highlightItem)){
+      const id=moving||adding?-4:activeId;
       for(let i=width;i<scene.ids.length-width;i++){
         if(scene.ids[i]!==id)continue;
-        if([i-1,i+1,i-width,i+width].some(j=>scene.ids[j]!==id))scene.rgb[i]=moving&&!valid?0xff6666ff:0xffaaff57;
-        else if(moving)scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+((ground.rgb[i]>>>1)&0x7f7f7f);
+        if([i-1,i+1,i-width,i+width].some(j=>scene.ids[j]!==id))scene.rgb[i]=(moving||adding)&&!valid?0xff6666ff:0xffaaff57;
+        else if(moving||adding)scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+((ground.rgb[i]>>>1)&0x7f7f7f);
       }
     }
     canvas.current.getContext("2d")?.putImageData(scene.image,0,0);
@@ -463,6 +467,11 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         return;
       }
       if(held>=0&&k==="escape"){stopPickup();return;}
+      if(adding&&(k==="escape"||k==="r"||k==="enter"&&e.target===canvas.current)){
+        e.preventDefault();if(e.repeat)return;
+        if(k==="escape")cancelAdd();else if(k==="r")rotate((turn+1)%4);else put(cursor);
+        return;
+      }
       if(moving&&["r","escape","enter"].includes(k)){
         e.preventDefault();if(e.repeat)return;
         if(k==="escape")cancelMove();else if(k==="r")rotate((turn+1)%4);else drop();
@@ -484,8 +493,9 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       const pressed=(i:number)=>buttons[i]&&!lastButtons.current[i];
       if(build){
         const id=layout.findIndex(p=>cells(p).some(q=>q.x===cursor.x&&q.z===cursor.z));
-        if(pressed(1))cancelMove();
-        else if(moving&&pressed(5))rotate((turn+1)%4);
+        if(pressed(1))adding?cancelAdd():cancelMove();
+        else if(adding&&pressed(0))put(cursor);
+        else if((moving||adding)&&pressed(5))rotate((turn+1)%4);
         else if(moving&&pressed(0))drop();
         else if(!moving&&pressed(0)&&id>=0)beginPickup(id,cursor);
         else if(!buttons[0]&&held>=0&&drag.current<0)stopPickup();
@@ -521,11 +531,83 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(changed)flash(changed);
     redo([]);remember([...history.slice(-29),layout]);arrange(next);pick(keep);choose("");rotate(0);tell("Preview · Save layout to keep changes.");
   }
-  function put(p:Point,index=picked){
-    if(!kind&&index<0){tell("Select furniture or choose an item to add.");return;}
+  function put(p:Point,index=picked,item=kind,rotation=turn){
+    if(!item&&index<0){tell("Select furniture or choose an item to add.");return;}
     if(!open(layout.filter((_,j)=>j!==index),p.x,p.z)||p.x===5&&p.z===5){tell("Choose an empty tile away from the gold entrance.");return;}
     if(index<0&&layout.length>=32){tell("32 item limit. Remove an item first.");return;}
-    update(index<0?[...layout,{...p,kind,turn,model:addons[kind]?.model}]:layout.map((v,j)=>j===index?{...v,...p,compact:false}:v));
+    update(index<0?[...layout,{...p,kind:item,turn:rotation,model:addons[item]?.model}]:layout.map((v,j)=>j===index?{...v,...p,compact:false}:v));
+  }
+  // Sidebar buttons keep pointer capture while crossing the gap to the canvas.
+  const carry=useRef<{id:number;x:number;y:number;active:boolean}|null>(null);
+  const suppressClick=useRef(false);
+  const [ghost,float]=useState<{x:number;y:number;inside:boolean}|null>(null);
+  function floorAt(x:number,y:number){
+    const r=canvas.current?.getBoundingClientRect();
+    if(!r||!r.width||!r.height||x<r.left||y<r.top||x>=r.right||y>=r.bottom)return;
+    const p=tile((x-r.left)*width/r.width,(y-r.top)*height/r.height);
+    if(p.x>=0&&p.z>=0&&p.x<bounds[0]&&p.z<bounds[1])return p;
+  }
+  function endCarry(){
+    carry.current=null;float(null);edge.current=[0,0];
+  }
+  function cancelAdd(){
+    endCarry();choose("");rotate(0);tell("");highlight(-1);
+  }
+  useEffect(()=>{
+    const abort=()=>{if(carry.current?.active)cancelAdd();else endCarry();};
+    window.addEventListener("blur",abort);
+    return ()=>window.removeEventListener("blur",abort);
+  },[]);
+  useEffect(()=>{if(!build||busy||deviceOpen)endCarry();},[build,busy,deviceOpen]);
+  function selectNew(item:string,scroll=true){
+    if(fixture)cancelFixture();
+    cancelMove();choose(item);
+    if(!item)return;
+    tell("Tap a free tile or drag the picture onto the floor.");
+    if(scroll){
+      const r=canvas.current?.getBoundingClientRect();
+      if(r&&(r.bottom<120||r.top>window.innerHeight-100))canvas.current?.scrollIntoView?.({block:"center"});
+    }
+  }
+  function trayProps(item:string){
+    return {
+      onDragStart:(e:React.DragEvent)=>e.preventDefault(),
+      onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{
+        if(e.button!==0||e.isPrimary===false||busy||carry.current)return;
+        suppressClick.current=false;
+        carry.current={id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      },
+      onPointerMove:(e:React.PointerEvent<HTMLButtonElement>)=>{
+        const drag=carry.current;
+        if(!drag||drag.id!==e.pointerId)return;
+        const {clientX:x,clientY:y}=e;
+        if(!drag.active){
+          if(Math.hypot(x-drag.x,y-drag.y)<6)return;
+          drag.active=true;suppressClick.current=true;selectNew(item,false);
+          const box=canvas.current?.getBoundingClientRect();
+          if(box&&box.bottom<120)canvas.current?.scrollIntoView?.({block:"center"});
+        }
+        const p=floorAt(x,y);
+        if(p&&(p.x!==cursor.x||p.z!==cursor.z))point(p);
+        if(!p||!ghost?.inside)float({x,y,inside:!!p});
+      },
+      onPointerUp:(e:React.PointerEvent<HTMLButtonElement>)=>{
+        const drag=carry.current;
+        if(!drag||drag.id!==e.pointerId)return;
+        endCarry();
+        if(!drag.active)return;
+        const p=floorAt(e.clientX,e.clientY);
+        if(!p){cancelAdd();return;}
+        point(p);put(p,-1,item,turn);
+      },
+      onPointerCancel:()=>{if(carry.current?.active)cancelAdd();else endCarry();},
+      onLostPointerCapture:()=>{if(carry.current?.active)cancelAdd();else endCarry();},
+      onClick:(e:React.MouseEvent)=>{
+        if(suppressClick.current&&e.detail){suppressClick.current=false;return;}
+        selectNew(item);
+      }
+    };
   }
   function hit(e:React.PointerEvent<HTMLCanvasElement>){
     const rect=e.currentTarget.getBoundingClientRect(),u=Math.floor((e.clientX-rect.left)*width/rect.width),v=Math.floor((e.clientY-rect.top)*height/rect.height);
@@ -720,7 +802,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           touchHold.current=e.pointerType==="touch";skipRelease.current=false;
           const {id,p}=hit(e);
           e.currentTarget.setPointerCapture(e.pointerId);
-          if(moving){
+          if(moving||adding){
             if(p.x>=0&&p.z>=0&&p.x<bounds[0]&&p.z<bounds[1])point(p);
             return;
           }
@@ -738,7 +820,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           if(!build&&held<100||busy||menu)return;
           if(fixture){trackFixture(e);return;}
           const {id,p}=hit(e);
-          if(moving){
+          if(moving||adding){
+            if(adding&&!floorAt(e.clientX,e.clientY)){edge.current=[0,0];return;}
             const box=e.currentTarget.getBoundingClientRect();
             edge.current=[e.clientX<box.left+18?-1:e.clientX>box.right-18?1:0,e.clientY<box.top+18?-1:e.clientY>box.bottom-18?1:0];
             const x=Math.max(0,Math.min(bounds[0]-1,p.x)),z=Math.max(0,Math.min(bounds[1]-1,p.z));
@@ -762,6 +845,12 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           }
           edge.current=[0,0];stopPickup();
           if(skipRelease.current){skipRelease.current=false;return;}
+          if(adding){
+            if(e.currentTarget.hasPointerCapture?.(e.pointerId)===false)return;
+            const p=floorAt(e.clientX,e.clientY);
+            if(p){point(p);put(p,-1);}
+            return;
+          }
           if(moving){if(e.pointerType!=="touch")drop();return;}
           if(fixture)return;
           if(drag.current>=100){
@@ -789,7 +878,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         {fixture?.shadow&&<span className="wall-shadow" role="status">{fixtureName(fixture.id)} · {fixture.to[0]==="front"?"top":fixture.to[0]} {fixture.to[1]+1} · {ready?"Tap to set position":blocked(fixture.to)}</span>}
         {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(screen(placed).x-left-5)*80*factor)/9.6+"%",top:(277+(screen(placed).z-top)*42.39)*factor/6.4+"%"}}/>}
         {held>=100&&<span className="pickup-tag" style={{left:Math.max(12,Math.min(88,ring[0]))+"%",top:Math.max(14,ring[1]-4)+"%"}}><b>{seconds}</b></span>}
-        {build&&!fixture&&held<100&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
+        {build&&!fixture&&held<100&&!moving&&!adding&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
           {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 3s"}
         </span>}
         {build&&!moving&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
@@ -824,6 +913,14 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       <button disabled={!ready||busy||dirty||previewing} onClick={placeFixture}>Save position</button>
       <button onClick={cancelFixture}>Cancel move</button>
       <small>{fixture.shadow?"Move to a wall and tap to pin the shadow.":ready?"Preview · Save position to keep this move.":"Choose a free position on this wall or another wall."}</small>
+    </div>}
+    {adding&&ghost&&createPortal(<div aria-hidden="true" className={"tray-ghost"+(ghost.inside?" over-floor":"")}
+      style={{transform:"translate3d("+ghost.x+"px,"+ghost.y+"px,0)"}}>
+      <div><Thumbnail kind={kind} addons={addons}/><span>{label(kind)}</span></div>
+    </div>,document.body)}
+    {adding&&<div className="shadow-tools"><strong role="status">{label(kind)} · {valid?"Click a tile or release to place":reason}</strong>
+      <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button>
+      <button onClick={cancelAdd}>Cancel placement</button>
     </div>}
     {moving&&<div className="shadow-tools"><strong role="status">{label(candidate.kind)} · {valid?"✓ Fits":"× "+reason}</strong>
       <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={drop}>Place</button><button onClick={cancelMove}>Cancel move</button>
@@ -871,21 +968,22 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         }))}
         {local.packedSurfaces&&<button disabled={dirty||previewing} onClick={()=>saveWindows(local.packedSurfaces!)}>Restore packed décor</button>}
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
-        {(kind||selected)&&<strong role="status">{size(candidate).join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
+        {(kind||selected)&&<strong role="status">{footprint.join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
         <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>
         <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.filter(([key])=>key.includes(query.toLowerCase())).map(([key,n])=>
-          <button key={key} onClick={()=>{choose(key);pick(-1);tell("Choose a free tile to place this piece.");}}>{label(key)} × {n}</button>)}</div>
+          <button key={key} className="pocket-pick" {...trayProps(key)}>{label(key)} × {n}</button>)}</div>
         <label>Category<select value={category} onChange={e=>filterCategory(e.target.value)}>
           {["All","Favorites",...Object.keys(categories)].map(c=><option key={c}>{c}</option>)}
         </select></label>
         {selected&&<label>Furniture color<input type="color" value={selected.tint||"#42c6b7"} onChange={e=>update(layout.map((p,i)=>i===picked?{...p,tint:e.target.value}:p),picked)}/></label>}
         {selected?.tint&&<button onClick={()=>update(layout.map((p,i)=>i===picked?{...p,tint:""}:p),picked)}>Original color</button>}
+        <small>Drag a picture onto the floor or tap an item, then a tile.</small>
         <div className="piece-tray" aria-label="Furniture tray">
-          {items.filter(k=>category==="All"||(category==="Favorites"?solo.favorites:categories[category]).includes(k)).filter(k=>label(k).toLowerCase().includes(query.toLowerCase())).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{choose(k);pick(-1);rotate(0);tell("Choose a tile or use Place here.");}}>
+          {items.filter(k=>category==="All"||(category==="Favorites"?solo.favorites:categories[category]).includes(k)).filter(k=>label(k).toLowerCase().includes(query.toLowerCase())).map(k=><button type="button" key={k} aria-pressed={kind===k} {...trayProps(k)}>
             <Thumbnail kind={k} addons={addons}/><span>{label(k)}</span><small>{size({kind:k,x:0,z:0,turn:0}).join(" × ")}</small>
           </button>)}
         </div>
-        <label>Add furniture<select value={kind} onChange={e=>{choose(e.target.value);pick(-1);tell("Tap an empty floor tile.");}}>
+        <label>Add furniture<select value={kind} onChange={e=>selectNew(e.target.value)}>
           <option value="">Choose item</option>{[...items,...Object.keys(addons).filter(k=>addons[k].category==="furniture")].filter(k=>k.includes(query.toLowerCase())||k===kind).sort((a,b)=>Number(solo.favorites.includes(b))-Number(solo.favorites.includes(a))).map(k=><option key={k} value={k}>{solo.favorites.includes(k)?"★ ":""}{label(k)}</option>)}
         </select></label>
         {kind&&<button onClick={()=>task("favorite",kind)}>{solo.favorites.includes(kind)?"Unfavorite":"Favorite"} {label(kind)}</button>}

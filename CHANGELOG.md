@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.43 — Drag to decorate
+
+In Build, drag a furniture picture or Pocket item onto the floor, or select it and tap a tile. The thumbnail lifts into a 3D preview. Use R or Rotate to turn it. Red marks blocked space. Release to place, then Save layout. Undo restores the previous layout and Pocket counts.
+
 ## 2.7.42 — Movable gallery
 
 Hold a door, window or wall display for three seconds. Move the shadow toward a wall to face inward automatically. Tap a valid spot to pin it and choose Save position. Red marks a blocked location. The wall and position controls remain available.
