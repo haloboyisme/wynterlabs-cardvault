@@ -12,7 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.room_finishes import FINISHES
-from app.solo import anchor_links, check_passage, command, identities, progress
+from app.solo import anchor_links, check_passage, check_showcase, command, identities, progress
 from app.room_catalog import Piece, customize, design, host_items
 from app import email_delivery as mail
 from app.collection_value import collection_price
@@ -189,14 +189,14 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "project", "sample",
+    action: Literal["place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "showcase", "entry", "project", "sample",
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
     surfaces: dict[str, str] | None = Field(default=None, max_length=1900)
     look: dict[str, str] | None = Field(default=None, max_length=9)
     layout: list[Piece] | None = Field(default=None, max_length=32)
-    slot: int = Field(default=0, ge=0, le=5)
+    slot: int = Field(default=0, ge=0, le=11)
     card: UUID | None = None
     style: int = Field(default=0, ge=0, le=4)
 
@@ -237,9 +237,9 @@ def validate_surfaces(values, before, size):
             side, index = match[1], int(match[2])
             if index >= (height if side in ("left", "right") else width):
                 raise invalid
-            if side == "top" and (3 <= index <= 7 or values.get(f"pane:{index}") not in (None, "solid")):
+            if side == "top" and (values.get(f"pane:{index}") not in (None, "solid")):
                 raise invalid
-            if key in ("picture", "light", "shelf", "vine") or re.fullmatch(r"card[0-5]", key):
+            if key in ("picture", "light", "shelf", "vine") or re.fullmatch(r"card(?:[0-9]|1[01])", key):
                 continue
             if side == "top" or key == "solid":
                 raise invalid
@@ -288,8 +288,8 @@ def apply_room(data, owned, edit):
             if not any(p["kind"] in ("chair", "stool") for p in room["layout"]):
                 flags["seated"] = False
     elif edit.action == "upgrade":
-        if len(slots) >= 6 or not all(slots):
-            raise AppError(409, "locked", "Fill every spot before expanding. Six is the limit.")
+        if len(slots) >= 12 or not all(slots):
+            raise AppError(409, "locked", "Fill every spot before expanding. Twelve is the limit.")
         slots.extend([None, None])
         event["size"] = len(slots)
     elif edit.action == "surfaces":
@@ -297,7 +297,7 @@ def apply_room(data, owned, edit):
         before = local.get("surfaces", {})
         validate_surfaces(edit.surfaces, before, local["size"])
         for location, item in edit.surfaces.items():
-            if location.startswith("hang:") and item.startswith("card") and int(item[-1]) >= len(slots):
+            if location.startswith("hang:") and item.startswith("card") and int(item[4:]) >= len(slots):
                 raise AppError(422, "invalid", "Choose an unlocked card slot.")
         name = edit.value.strip()
         if name:
@@ -308,6 +308,7 @@ def apply_room(data, owned, edit):
                 raise AppError(422, "limit", "Use an existing name to replace one of your 12 presets.")
         event.update(location=room["solo"]["here"], before=before, after=edit.surfaces, preset=name)
         local["surfaces"] = edit.surfaces
+        check_showcase(room)
     elif edit.action in ("avatar", "theme"):
         if edit.action == "avatar" and edit.style > 2:
             raise AppError(422, "invalid", "Choose a valid avatar.")
@@ -323,7 +324,7 @@ def apply_room(data, owned, edit):
         slots[edit.slot] = key
     else:
         command(room, edit, event)
-    if edit.action in ("link", "relocate", "expand", "build", "reset", "travel"):
+    if edit.action in ("link", "relocate", "expand", "build", "reset", "entry", "showcase", "travel"):
         check_passage(room)
     room["events"] = [event, *room["events"][:49]]
     room.pop("revision")

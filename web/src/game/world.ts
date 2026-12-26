@@ -51,7 +51,7 @@ export function fits(layout:Piece[],bounds:number[]){
   return true;
 }
 export function bedroom():Piece[]{
-  return [["longbed",1,2],["lamp",0,2],["books",3,0],["desk",4,1],["wardrobe",8,0],["plant",10,2],
+  return [["longbed",1,2],["lamp",0,2],["books",3,0],["desk",4,1],["wardrobe",8,1],["plant",10,2],
     ["sofa",7,4],["case",0,0],["chair",4,3],["bed",3,5],["speaker",10,6],["drawer",2,1]].map(([kind,x,z])=>({kind:String(kind),x:+x,z:+z,turn:0}));
 }
 export function free(layout:Piece[],x:number,z:number,bounds=[11,8]){

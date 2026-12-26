@@ -372,6 +372,10 @@ it("holds a rendered window for three seconds and saves a bottom-wall preview",(
     expect(screen.queryByLabelText("Destination wall")).toBeNull();
     act(()=>vi.advanceTimersByTime(1));
     fireEvent.pointerUp(canvas,point);
+    fireEvent.pointerMove(canvas,{clientX:80,clientY:405});
+    expect(screen.getByLabelText("Destination wall")).toHaveValue("left");
+    fireEvent.pointerMove(canvas,{clientX:880,clientY:405});
+    expect(screen.getByLabelText("Destination wall")).toHaveValue("right");
     fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"bottom"}});
     fireEvent.click(screen.getByText("Save position"));
     fireEvent.click(screen.getByText("Customize room"));
@@ -448,4 +452,58 @@ it("manages displays inside the phone and resets only after confirmation",()=>{
   expect(screen.getByText(/Plant × 3/i)).toBeVisible();
   click("Restore packed décor");
   expect(screen.getByText("Move window · top 2")).toBeVisible();
+});
+
+it("moves the starter door and display without unlocking a second room",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  click("Build");
+  for(const [item,wall] of [["door","left"],["card display","bottom"]]){
+    click("Move "+item);
+    fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:wall}});
+    click("Save position");
+    click("Move "+item);
+    expect(screen.getByLabelText("Destination wall")).toHaveValue(wall);
+    click("Cancel move");
+  }
+  click("Cards");
+  expect(screen.getByRole("button",{name:/Spot 1: Moon hare/})).toBeVisible();
+});
+
+it("expands to twelve spots and keeps both rows accessible",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  fireEvent.click(screen.getByText("Cards"));
+  for(let n=2;n<=12;n++){
+    if(n>2&&n%2)fireEvent.click(screen.getByText("Expand for free"));
+    fireEvent.click(document.querySelector(".shop-list button")!);
+  }
+  expect(screen.getByText("12/12 displayed")).toBeVisible();
+  expect(screen.getByRole("button",{name:/Spot 12:/})).toBeVisible();
+});
+
+it("holds the starter door in Walk, drags to another wall and pins the preview",async()=>{
+  cleanup();vi.useFakeTimers();localStorage.clear();
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  vi.stubGlobal("PointerEvent",MouseEvent);
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.setPointerCapture=()=>{};
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const start={clientX:720,clientY:160,button:0},end={clientX:80,clientY:405,button:0};
+    fireEvent.pointerDown(canvas,start);
+    act(()=>vi.advanceTimersByTime(3000));
+    fireEvent.pointerMove(canvas,end);
+    fireEvent.pointerUp(canvas,end);
+    expect(screen.getByText(/Tap to set position/)).toBeVisible();
+    fireEvent.pointerDown(canvas,end);
+    fireEvent.pointerUp(canvas,end);
+    expect(screen.getByLabelText("Destination wall")).toHaveValue("left");
+    fireEvent.click(screen.getByText("Save position"));
+    await act(async()=>{});
+    expect(screen.getByText("Wall position saved.")).toBeVisible();
+  }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();}
 });

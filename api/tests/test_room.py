@@ -23,8 +23,9 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(room_view({"revision": 0}, [])["pocket"], {})
 
     def test_progression(self):
+        self.keys.extend(str(uuid4()) for _ in range(6))
         for index, key in enumerate(self.keys):
-            if index in (2, 4):
+            if index and index % 2 == 0:
                 self.edit("upgrade")
             self.edit("place", slot=index, card=key)
         with self.assertRaises(AppError):
@@ -34,6 +35,18 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.data["covers"], {"red": {}})
         self.assertTrue(self.data["email"])
         self.assertIsNone(room_view(self.data, self.keys[1:])["slots"][0])
+
+    def test_starter_door_and_case(self):
+        self.edit("entry", value="left:4")
+        with self.assertRaises(AppError):
+            self.edit("showcase", value="left:3")
+        self.edit("showcase", value="bottom:5")
+        self.edit("entry", value="front:5")
+        self.edit("surfaces", surfaces={"hang:top:4": "light"})
+        for bad in ("bottom:1", "bottom:10", "left:7", "front:5", "other:4"):
+            with self.assertRaises(AppError):
+                self.edit("showcase", value=bad)
+        self.assertEqual(self.data["room"]["solo"]["room"]["showcase"], ["bottom", 5])
 
     def test_invalid_edits(self):
         self.edit("place", card=self.keys[0])
@@ -152,7 +165,7 @@ class RoomTests(unittest.TestCase):
         self.edit("travel")
         with self.assertRaises(AppError):
             self.edit("build", layout=[dict(kind="plant", x=0, z=4, turn=0)])
-        self.edit("relocate", value="stairs:right:12:front:5")
+        self.edit("relocate", value="stairs:right:12:front:8")
         self.edit("travel")
         self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["right", 12])
         self.assertEqual(self.data["room"]["solo"]["link"], "stairs")

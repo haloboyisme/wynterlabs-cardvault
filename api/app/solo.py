@@ -52,7 +52,14 @@ def command(room, edit, event):
     key, value = edit.action, edit.value
     kinds = {p["kind"] for p in room["layout"]}
     event.update(location=s["here"], value=value)
-    if key in ("deposit", "retrieve"):
+    if key in ("entry", "showcase"):
+        wall, _, n = value.partition(":")
+        require(wall in ("front", "left", "right", "bottom") and n.isascii() and n.isdigit() and len(n) <= 2)
+        require(key != "entry" or not s["other"])
+        event["before"] = r.get(key)
+        r[key] = [wall, int(n)]
+        check_showcase(room)
+    elif key in ("deposit", "retrieve"):
         index, sep, kind = value.partition(":")
         require(sep and index.isascii() and index.isdigit() and int(index) < len(room["layout"]))
         drawer = room["layout"][int(index)]
@@ -173,16 +180,37 @@ def command(room, edit, event):
         r["rank"] = 3
 
 
+def check_showcase(room):
+    s = room["solo"]
+    local = s["room"]
+    side, center = local.get("showcase", ["front", 5])
+    width, height = [(11, 8), (20, 20), (40, 40)][local["size"] - 1]
+    require(2 <= center < (width if side in ("front", "bottom") else height) - 2)
+    door = s.get("ports", {}).get(s["here"], local.get("entry", ["front", 8]))
+    surfaces = local.get("surfaces", {})
+    for i in range(center - 2, center + 3):
+        require(door != [side, i], "Leave the doorway clear.")
+        name = "top" if side == "front" else side
+        require(not surfaces.get(f"hang:{name}:{i}"), "Move the wall decoration first.")
+        if side == "front":
+            default = i in (1, 9) or i >= 12 and i % 4 == 0
+            pane = surfaces.get(f"pane:{i}", surfaces.get("windows", "city")
+                                if default and surfaces.get("manual") != "yes" else "solid")
+            require(pane == "solid", "Move the window first.")
+
+
 def check_passage(room):
     """Both ends must stay reachable from the protected entrance."""
     s = room["solo"]
-    if not s.get("ports"):
-        return
-    for name, port in s["ports"].items():
+    ports = s.get("ports") or ({s["here"]: s["room"]["entry"]} if "entry" in s["room"] else {})
+    for name, port in ports.items():
         wing = room if name == s["here"] else s["other"]
         size = s["room"]["size"] if wing is room else wing["room"]["size"]
         w, h = [(11, 8), (20, 20), (40, 40)][size - 1]
         wall, n = port
+        local = s["room"] if wing is room else wing["room"]
+        side, center = local.get("showcase", ["front", 5])
+        require(wall != side or abs(n - center) > 2, "Keep the display clear.")
         horizontal = wall in ("front", "bottom")
         require(wall in ("left", "front", "right", "bottom") and 0 <= n < (w if horizontal else h))
         goal = (n, 0 if wall == "front" else h - 1) if horizontal else (0 if wall == "left" else w - 1, n)
@@ -206,6 +234,10 @@ def anchor_links(room):
         return
     ports = {}
     for name in ("shop", "garden"):
+        local = s["room"] if name == s["here"] else s["other"]["room"]
+        if local.get("entry"):
+            ports[name] = local["entry"]
+            continue
         layout = (room if name == s["here"] else s["other"])["layout"]
         occupied = {x for p in layout for x,z in cells(p) if z == 0}
         ports[name] = ["front", next((x for x in (8,9,3,6,10,1,0) if x not in occupied), 8)]

@@ -2,7 +2,8 @@ import type {Port} from "./solo";
 import type {FinishSet} from "./Finishes";
 
 export const faces=["front","left","right","bottom"];
-export function wallSource(id:number,door?:Port):Port|undefined{
+export function wallSource(id:number,door?:Port,display?:Port):Port|undefined{
+  if(id===-5)return display;
   if(id===-3)return door;
   if(id<=-100&&id>-500)return [faces[Math.floor(-id/100)-1],-id%100];
 }
@@ -21,4 +22,13 @@ export function movePane(values:FinishSet,from:Port,to:Port){
   else delete next[key(from)];
   next[key(to)]=wallContent(values,from);
   return next;
+}
+
+// Work in room coordinates so a camera turn never changes the saved wall.
+export function snapWall(x:number,z:number,[w,h]:number[],radius=0):Port{
+  const distances=[z,x,w-1-x,h-1-z];
+  const side=faces[distances.indexOf(Math.min(...distances))];
+  const horizontal=side==="front"||side==="bottom";
+  const n=Math.round(horizontal?x:z);
+  return [side,Math.max(radius,Math.min((horizontal?w:h)-1-radius,n))];
 }

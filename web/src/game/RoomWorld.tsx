@@ -1,5 +1,5 @@
 import {material} from "./Finishes";
-import {faces,movePane,wallContent,wallSource} from "./WallMove";
+import {faces,snapWall,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
 import {hasInternet,type Device} from "./Devices";
 import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
@@ -25,8 +25,9 @@ type Props={openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;devic
 export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [run,sprint]=useState(false);
-  const port=solo.ports?.[solo.here];
-  const arrival=port?landing(port,bounds[0]):spawn;
+  const port:Port=solo.ports?.[solo.here]??local.entry??["front",8];
+  const display:Port=local.showcase??["front",5];
+  const arrival=solo.link||local.entry?landing(port,bounds[0]):spawn;
   const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
   const [pending,ask]=useState<Mode|"Travel"|"Phone"|"Computer"|null>(null);
   const [emote,gesture]=useState("");
@@ -70,7 +71,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   const [hover,highlight]=useState(-1);
   const [held,holding]=useState(-1);
   const [seconds,count]=useState(pickupSeconds);
-  const [fixture,selectFixture]=useState<{id:number;from:Port;to:Port}|null>(null);
+  const [fixture,selectFixture]=useState<{id:number;from:Port;to:Port;shadow:boolean}|null>(null);
   const [ring,ringAt]=useState([0,0]);
   const skipRelease=useRef(false);
   const edge=useRef([0,0]);
@@ -141,49 +142,67 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     lockView(priorView.current);
     selectFixture(null);
   }
-  function selectWallItem(id:number){
-    const from=wallSource(id,port);
+  function selectWallItem(id:number,shadow=false){
+    const from=wallSource(id,port,display);
     if(!from)return;
     if(dirty||previewing){inspect("Save or discard your current edits first.");return;}
     if(!build)tab("Build");
-    cancelMove();choose("");inspect("");camera.set(0);
+    cancelMove();choose("");inspect("");if(!shadow)camera.set(0);
     if(!fixture)priorView.current=lock;
-    selectFixture({id,from,to:from});
-    lockView([1,1,4,2][faces.indexOf(from[0])]);
+    selectFixture({id,from,to:from,shadow});
+    if(!shadow)lockView([1,1,4,2][faces.indexOf(from[0])]);
   }
-  const doorway=fixture?.id===-3;
+  const doorway=fixture?.id===-3,caseMove=fixture?.id===-5;
+  const fixtureName=(id:number)=>id===-5?"card display":id===-3?solo.link||"door":"window";
   const finishes=local.surfaces??{};
   function blocked(target:Port){
     const [face,n]=target;
-    if(face==="front"&&n>=3&&n<=7)return "Reserved for cards";
-    if(port&&port[0]===face&&port[1]===n)return "Doorway";
-    if(wallContent(finishes,target))return "Occupied";
+    const radius=caseMove?2:0;
+    if(n<radius||n+radius>=bounds[face==="left"||face==="right"?1:0])return "Needs five spaces";
+    if(!caseMove&&face===display[0]&&Math.abs(n-display[1])<=2)return "Reserved for cards";
+    if(caseMove&&face===display[0]&&n===display[1])return "Current position";
+    if(port[0]===face&&Math.abs(port[1]-n)<=radius)return "Doorway";
+    for(let i=n-radius;i<=n+radius;i++)if(wallContent(finishes,[face,i]))return "Occupied";
     if(doorway&&!clearPath(layout,target,bounds))return "Blocked path";
     return "";
   }
   const ready=fixture&&!blocked(fixture.to);
   const previewRoom=useMemo(()=>{
     if(!fixture||!ready)return solo;
+    if(caseMove)return {...solo,room:{...local,showcase:fixture.to}};
+    if(doorway&&!solo.link)return {...solo,room:{...local,entry:fixture.to}};
     if(doorway)return {...solo,ports:{...solo.ports,[solo.here]:fixture.to}};
     return {...solo,room:{...local,surfaces:movePane(finishes,fixture.from,fixture.to)}};
   },[fixture,ready,solo,doorway]);
+  const [wall,index]=previewRoom.room.showcase??display;
+  const plane=wall==="front"?[index,-.18,1,0,angle.a]:wall==="bottom"?[index,bounds[1]-.82,-1,0,-angle.a]:
+    wall==="left"?[-.18,index,0,-1,angle.b]:[bounds[0]-.82,index,0,1,-angle.b];
+  function trackFixture(e:React.PointerEvent<HTMLCanvasElement>,pin=false){
+    if(!fixture?.shadow)return;
+    const {p}=hit(e);
+    const to=snapWall(p.x,p.z,bounds,caseMove?2:0);
+    if(pin&&blocked(to)){selectFixture({...fixture,to});return;}
+    if(pin)lockView([1,1,4,2][faces.indexOf(to[0])]);
+    if(pin||fixture.to[0]!==to[0]||fixture.to[1]!==to[1])selectFixture({...fixture,to,shadow:!pin});
+  }
   async function placeFixture(){
     if(!fixture||!ready||busy||dirty||previewing)return;
     const ports=previewRoom.ports;
-    const saved=doorway?ports&&await task("relocate",[solo.link,...ports.shop,...ports.garden].join(":")):
+    const saved=caseMove||doorway&&!solo.link?await task(caseMove?"showcase":"entry",fixture.to.join(":")):
+      doorway?ports&&await task("relocate",[solo.link,...ports.shop,...ports.garden].join(":")):
       await saveWindows(previewRoom.room.surfaces!);
-    if(saved){selectFixture(null);tell("Wall position saved.");}
+    if(saved){lockView([1,1,4,2][faces.indexOf(fixture.to[0])]);selectFixture(null);tell("Wall position saved.");}
   }
   const movePanel=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(!build)selectFixture(null);},[build]);
   useEffect(()=>{selectFixture(null);},[previewing,layout,local.surfaces,solo.ports]);
-  useEffect(()=>{if(fixture)movePanel.current?.scrollIntoView?.({block:"nearest"});},[fixture?.id]);
+  useEffect(()=>{if(fixture&&!fixture.shadow)movePanel.current?.scrollIntoView?.({block:"nearest"});},[fixture?.id,fixture?.shadow]);
   const pickup=usePickup((id,index)=>{
     holding(-1);
-    if(!build||busy)return;
+    if(busy||!build&&mode!=="Walk")return;
     if(id>=100){
-      skipRelease.current=true;drag.current=-1;
-      selectWallItem(100-id);return;
+      skipRelease.current=true;drag.current=-1;consumed.current=true;
+      selectWallItem(100-id,true);return;
     }
     if(!layout[id])return;
     pick(id);choose("");rotate(layout[id].turn);lift(index);
@@ -217,7 +236,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   const activeId=held>=0?held:hover>=0?hover:picked>=0?picked:cursorId;
   const highlightItem=layout[activeId];
   const highlightTile=highlightItem&&cells(highlightItem)[0];
-  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,previewRoom,view,quality,camera.season,moving?picked:-1,angle),[fixture,angle,moving,picked,view,quality,camera.season,local.surfaces,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
+  const ground=useMemo(()=>typeof ImageData==="undefined"?null:roomMesh(layout,theme,addons,build,previewRoom,view,quality,camera.season,moving?picked:-1,angle),[fixture,angle,moving,picked,view,quality,camera.season,local.surfaces,local.entry,local.showcase,solo.ports,layout,theme,addons,build,local.light,local.size,local.finish,local.seed,solo.link]);
   const scene=useMemo(()=>typeof ImageData==="undefined"?null:new Scene(),[]);
   const position=useRef(arrival);
   function paint(x:number,z:number,yaw:number,phase:number){
@@ -275,7 +294,30 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       actor(scene,look,addons,anchor.x,anchor.z,item.turn*Math.PI/2,0,pose);
       scene.mattress=0;
     }else actor(scene,look,addons,x,z,yaw,phase,emote);
+    if(fixture?.shadow){
+      const [side]=fixture.to,anchor=landing(fixture.to,bounds[0]);
+      scene.at(anchor.x,anchor.z,side==="front"?0:side==="bottom"?Math.PI:side==="left"?Math.PI/2:-Math.PI/2);
+      scene.id=-6;
+      const tint=ready?0x56ffe2:0xff647b,w=caseMove?4.95:1,y=doorway?1.23:1.94,h=doorway?2.46:caseMove?2.38:1.92;
+      for(const sign of [-1,1]){
+        scene.box(sign*w/2,y,.09,.06,h,.07,tint);
+        scene.box(0,y+sign*h/2,.09,w,.06,.07,tint);
+      }
+      scene.box(0,.08,.18,w,.075,.43,tint);
+      scene.id=-7;
+      scene.box(0,y,.065,w-.06,h-.06,.015,tint);
+      scene.box(0,.09,.49,.28,.09,.26,tint);
+    }
     scene.outline();
+    if(fixture?.shadow){
+      for(let i=0;i<scene.ids.length;i++)if(scene.ids[i]===-7)
+        scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+((ground.rgb[i]>>>1)&0x7f7f7f);
+    }
+    if(fixture?.shadow&&ready){
+      const target=doorway||caseMove?fixture.id:-100*(1+faces.indexOf(fixture.to[0]))-fixture.to[1];
+      for(let i=0;i<scene.ids.length;i++)if(scene.ids[i]===target)
+        scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+0x6e7f26;
+    }
     if(build&&(moving||highlightItem)){
       const id=moving?-4:activeId;
       for(let i=width;i<scene.ids.length-width;i++){
@@ -290,7 +332,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     if(layer){
       layer.clearRect(0,0,width,layerHeight);
       if(layerHeight===height||follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
-        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]<=-100)scene.rgb[j]=0;
+        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]===-5||scene.ids[j]<=-100)scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,layerHeight);
       }
     }
@@ -354,6 +396,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
   const markerX=marker?480+(screen(marker).x-(left+5))*80*factor:0;
   const markerY=marker?(277+((screen(marker).z-top)*.53-(target==="lamp"||target==="books"?1.92:1.32)*.848)*80)*factor:0;
   function goDoor(){
+    if(!solo.other){inspect("Complete a project to connect this door to the greenhouse.");return;}
     if(mode!=="Walk"||seat||!port){tab("Travel");return;}
     const steps=route(layout,position.current,arrival,bounds);
     if(steps.length)walk(steps,()=>tab("Travel"));else tab("Travel");
@@ -458,7 +501,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         const p=position.current;
         const near=layout.find(q=>approaches(q).some(t=>t.x===p.x&&t.z===p.z));
         if(seat)sit(null);
-        else if(port&&p.x===arrival.x&&p.z===arrival.z)goDoor();
+        else if(solo.link&&p.x===arrival.x&&p.z===arrival.z)goDoor();
         else if(near)interact(near);
       }else if(buttons[14]||x<-.5)step("arrowleft");
       else if(buttons[15]||x>.5)step("arrowright");
@@ -576,9 +619,10 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       }]);
       if(p.x!==5||p.z!==5)options.push(["Build here",()=>{tab("Build");point(p);pick(-1);choose("");}]);
     }
-    if(id===-3)options.unshift(["Travel",goDoor]);
-    if(!card&&wallSource(id,port)&&(build||mode==="Walk"))
-      options.unshift(["Move "+(id===-3?solo.link:"window"),()=>selectWallItem(id)]);
+    if(id===-3&&solo.other)options.unshift(["Travel",goDoor]);
+    if(card)options.push(["Move card display",()=>selectWallItem(-5)]);
+    if(!card&&wallSource(id,port,display)&&(build||mode==="Walk"))
+      options.unshift(["Move "+fixtureName(id),()=>selectWallItem(id)]);
     if(!build&&!card&&id!==-3&&(id!==-1||open(layout,p.x,p.z)))options.unshift(["Enter Build Mode",()=>tab("Build")]);
     if(!card&&id!==-2&&mode!=="Character")options.push(["Change outfit",()=>tab("Character")]);
     options.push(["View displays",()=>tab("Cards")]);
@@ -639,7 +683,14 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       }}
       onPointerDownCapture={e=>{
         origin.current=[e.clientX,e.clientY];stopHold();consumed.current=!!menu&&e.button===0;
-        if(build||e.pointerType!=="touch"||!e.isPrimary)return;
+        if(mode==="Walk"&&!busy&&!menu&&e.button===0&&!e.ctrlKey&&(e.target as Element).closest("[data-spot]")){
+          const rect=canvas.current!.getBoundingClientRect();
+          ringAt([(e.clientX-rect.left)*100/rect.width,(e.clientY-rect.top)*100/rect.height]);
+          touchHold.current=e.pointerType==="touch";
+          drag.current=105;count(pickupSeconds);holding(105);pickup.begin(105,0);
+          return;
+        }
+        if(build||held>=100||e.pointerType!=="touch"||!e.isPrimary)return;
         const {clientX:x,clientY:y,target}=e;
         origin.current=[x,y];
         hold.current=window.setTimeout(()=>{
@@ -647,7 +698,10 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         },500);
       }}
       onPointerMoveCapture={e=>{if(Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopHold();}}
-      onPointerUpCapture={stopHold} onPointerCancelCapture={stopHold}
+      onPointerUpCapture={e=>{
+        stopHold();
+        if(held===105){stopPickup();drag.current=-1;}
+      }} onPointerCancelCapture={()=>{stopHold();stopPickup();}}
       onClickCapture={e=>{if(consumed.current&&e.detail){e.preventDefault();e.stopPropagation();consumed.current=false;}}}>
       <canvas width={width} height={height} ref={canvas} tabIndex={0} aria-label={"3D room. "+(build?"Place furniture with the cursor.":mode==="Cards"?"Choose a card spot.":mode==="Character"?"Character preview.":"Tap the floor or use arrow keys to walk.")}
         style={{touchAction:build?"none":"pan-y"}}
@@ -661,7 +715,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
         }}}
         onPointerDown={e=>{
           if(menu||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
-          if(!build)return;
+          if(!build&&(mode!=="Walk"||!wallSource(hit(e).id,port,display)))return;
+          stopHold();
           touchHold.current=e.pointerType==="touch";skipRelease.current=false;
           const {id,p}=hit(e);
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -669,8 +724,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
             if(p.x>=0&&p.z>=0&&p.x<bounds[0]&&p.z<bounds[1])point(p);
             return;
           }
-          if(fixture)return;
-          if(wallSource(id,port)){
+          if(fixture){trackFixture(e,true);return;}
+          if(wallSource(id,port,display)){
             const rect=e.currentTarget.getBoundingClientRect();
             ringAt([(e.clientX-rect.left)*100/rect.width,(e.clientY-rect.top)*100/rect.height]);
             const token=100-id;
@@ -680,7 +735,8 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           if(layout[id]){highlight(id);beginPickup(id,p);}
         }}
         onPointerMove={e=>{
-          if(!build||busy||menu)return;
+          if(!build&&held<100||busy||menu)return;
+          if(fixture){trackFixture(e);return;}
           const {id,p}=hit(e);
           if(moving){
             const box=e.currentTarget.getBoundingClientRect();
@@ -698,6 +754,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
           if(photo||menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
           if(!build){
             if(mode!=="Walk")return;
+            stopPickup();drag.current=-1;
             const target=hit(e);
             if(target.id===-3){goDoor();return;}
             if(mode==="Walk"&&layout[target.id]){interact(layout[target.id]);return;}
@@ -727,10 +784,11 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
             side==="left"?[-.19,i,0,-1,angle.b]:[bounds[0]-.81,i,0,1,-angle.b];
           return plane[4]>0?<div key={key} className="wall-card" style={frameStyle(plane[0],plane[1],plane[2],plane[3],2,.78,1.28)}>{framed[+val.slice(4)]}</div>:null;
         })}
-        {!!lock&&angle.a>0&&framed.map((card,i)=><div key={i} className="wall-card" style={frameStyle(5+(i-(framed.length-1)/2)*.8,-.18,1,0,2,.71,1.38)}>{card}</div>)}
-        {!lock&&<div style={{position:"absolute",inset:0,transform:"translate("+((480*(1-factor)-left*80*factor)/960*100)+"%,"+(-top*factor*80*Math.sin(32*Math.PI/180)/640*100)+"%)",pointerEvents:"none"}}>{children}</div>}
+        {(plane[4]>0||mode==="Cards")&&<div className={"case-plane"+(build?" building":"")} style={mode==="Cards"?{left:"50%",top:"26%",width:"62%",height:"39%",transform:"translate(-50%,-50%)",zIndex:4,background:"#19152f"}:
+          frameStyle(plane[0],plane[1],plane[2],plane[3],1.94,4.75,2.3)}>{children}</div>}
+        {fixture?.shadow&&<span className="wall-shadow" role="status">{fixtureName(fixture.id)} · {fixture.to[0]==="front"?"top":fixture.to[0]} {fixture.to[1]+1} · {ready?"Tap to set position":blocked(fixture.to)}</span>}
         {build&&placed&&<i aria-hidden="true" className="place-pulse" onAnimationEnd={()=>flash(null)} style={{left:(480+(screen(placed).x-left-5)*80*factor)/9.6+"%",top:(277+(screen(placed).z-top)*42.39)*factor/6.4+"%"}}/>}
-        {build&&held>=100&&<span className="pickup-tag" style={{left:Math.max(12,Math.min(88,ring[0]))+"%",top:Math.max(14,ring[1]-4)+"%"}}><b>{seconds}</b></span>}
+        {held>=100&&<span className="pickup-tag" style={{left:Math.max(12,Math.min(88,ring[0]))+"%",top:Math.max(14,ring[1]-4)+"%"}}><b>{seconds}</b></span>}
         {build&&!fixture&&held<100&&!moving&&highlightTile&&<span className="pickup-tag" style={{left:Math.min(84,Math.max(16,(480+(screen(highlightTile).x-left-5)*80*factor)/9.6))+"%",top:Math.max(13,Math.min(88,(277+((screen(highlightTile).z-top)*.53-1.45)*80)*factor/6.4))+"%"}}>
           {held>=0?<b>{seconds}</b>:label(highlightItem.kind)+" · Hold 3s"}
         </span>}
@@ -750,14 +808,14 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
     </div>
     </div>
     {build&&fixture&&<div ref={movePanel} className="wall-move">
-      <strong>Move {doorway?solo.link:"window"}</strong>
+      <strong>Move {fixtureName(fixture.id)}</strong>
       <label>Destination wall<select value={fixture.to[0]} onChange={e=>{
         const side=e.target.value;
         lockView([1,1,4,2][faces.indexOf(side)]);
         const n=Array.from({length:side==="left"||side==="right"?bounds[1]:bounds[0]},(_,i)=>i).find(i=>!blocked([side,i]));
-        selectFixture({...fixture,to:[side,n??0]});
+        selectFixture({...fixture,shadow:false,to:[side,n??0]});
       }}>{faces.map(f=><option key={f} value={f}>{f==="front"?"top":f}</option>)}</select></label>
-      <label>Wall position<select value={fixture.to[1]} onChange={e=>selectFixture({...fixture,to:[fixture.to[0],+e.target.value]})}>
+      <label>Wall position<select value={fixture.to[1]} onChange={e=>selectFixture({...fixture,shadow:false,to:[fixture.to[0],+e.target.value]})}>
         {Array.from({length:["left","right"].includes(fixture.to[0])?bounds[1]:bounds[0]},(_,i)=>{
           const reason=blocked([fixture.to[0],i]);
           return <option key={i} value={i} disabled={!!reason}>{i+1}{reason?" · "+reason:""}</option>;
@@ -765,7 +823,7 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       </select></label>
       <button disabled={!ready||busy||dirty||previewing} onClick={placeFixture}>Save position</button>
       <button onClick={cancelFixture}>Cancel move</button>
-      <small>{ready?"Preview · Save position to keep this move.":"Choose a free position on this wall or another wall."}</small>
+      <small>{fixture.shadow?"Move to a wall and tap to pin the shadow.":ready?"Preview · Save position to keep this move.":"Choose a free position on this wall or another wall."}</small>
     </div>}
     {moving&&<div className="shadow-tools"><strong role="status">{label(candidate.kind)} · {valid?"✓ Fits":"× "+reason}</strong>
       <button onClick={()=>rotate((turn+1)%4)}>Rotate · R</button><button disabled={!valid} onClick={drop}>Place</button><button onClick={cancelMove}>Cancel move</button>
@@ -802,9 +860,10 @@ export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewin
       <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:`WASD · E to use · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
     </div>}
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy||moving}>
-      {build?<><p>Tap a door or window to move it. Hold furniture for 3 seconds. Gold arrows mark usable space.</p>
+      {build?<><p>Tap a wall fixture for controls or hold for 3 seconds to move its shadow. Hold furniture for 3 seconds. Gold arrows mark usable space.</p>
         {["computer","laptop"].includes(kind)&&<small>Save your layout, then right-click or hold the device in Walk. {hasInternet(solo.here)?"Internet available.":"No internet in this room."}</small>}
-        {port&&<button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-3)}>Move {solo.link}</button>}
+        {port&&<button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-3)}>Move {solo.link||"door"}</button>}
+        <button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-5)}>Move card display</button>
         {faces.map((face,index)=>Array.from({length:index===1||index===2?bounds[1]:bounds[0]},(_,i)=>{
           if(port?.[0]===face&&port[1]===i||!material("windows",wallContent(finishes,[face,i])))return null;
           const id=-100*(index+1)-i;

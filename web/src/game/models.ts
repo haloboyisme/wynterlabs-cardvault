@@ -1,5 +1,5 @@
 import {material} from "./Finishes";
-import {initial,sizes,landing,legacy} from "./solo";
+import {initial,sizes,landing,type Port} from "./solo";
 import {Scene,orbit} from "./mesh";
 import type {Addons,Look,Piece} from "./world";
 
@@ -283,7 +283,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     }
     b(x,y-1.15,-.25,w+(narrow?.22:.3),.106,.53,oak);
   }
-  const port=solo.link?(solo.ports?.[solo.here]??legacy(layout)):null;
+  const port:Port=solo.ports?.[solo.here]??local.entry??["front",8];
   function hanging(x:number,item:string){
     const glow=color("glow",local.light?0xfff799:0x60efff);
     if(item.startsWith("card")){
@@ -338,8 +338,6 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       m.id=-100-x;windowAt(x,x>=11);m.id=-1;
     }
   }
-  b(5,2.11,-.39,5.28,2.145,.22,local.finish==="jade"?teal:arcade?0xfe52bf:wood);b(5,2.12,-.252,5.07,1.94,.102,dark);
-  b(5,1.13,-.157,5.45,.154,.55,oak);
   // Marquee bulbs and illuminated skyline windows.
   for(let i=0;i<27;i++)o(-.2+i*.4,3.27,-.29,.072,.072,.06,color("glow",house?white:greenhouse?0xacff84:[gold,teal,0xff78b1][i%3]));
   if(arcade||house||greenhouse){
@@ -406,8 +404,19 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     for(let j=0;j<20;j++)o(5+2.39*Math.cos(j*Math.PI/10),.02,4.45+2.03*Math.sin(j*Math.PI/10),.066,.003,.066,white);
   }
 
-  if(solo.link){
-    const port=solo.ports?.[solo.here]??legacy(layout);
+  const showcase:Port=local.showcase??["front",5];
+  const [side]=showcase;
+  if((side==="front"?angle.a:side==="bottom"?-angle.a:side==="left"?angle.b:-angle.b)>0){
+    const center=landing(showcase,cols);
+    m.at(center.x,center.z,side==="front"?0:side==="bottom"?Math.PI:side==="left"?Math.PI/2:-Math.PI/2);
+    m.id=-5;
+    b(0,1.94,-.39,4.98,2.53,.22,local.finish==="jade"?teal:arcade?0xfe52bf:wood);
+    b(0,1.94,-.252,4.86,2.38,.102,dark);
+    b(0,.73,-.157,5,.12,.45,oak);
+    b(0,3.14,-.18,4.88,.044,.1,teal);
+    m.id=-1;
+  }
+  {
     const door=landing(port,cols);
     m.at(door.x,door.z,port[0]==="front"?0:port[0]==="bottom"?Math.PI:port[0]==="left"?Math.PI/2:-Math.PI/2);m.id=-3;
     b(0,2.48,-.16,1.33,.12,.27,gold);

@@ -1,9 +1,9 @@
 import type {FinishSet} from "./Finishes";
 import type {Design,Look,Piece} from "./world";
-export type Task="deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
-export type Local={packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
+export type Local={entry?:Port;showcase?:Port;packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
 type Wing={room:Local;layout:Piece[];pocket:Record<string,number>;theme:number};
 export type Port=[string,number];
 export const garden:Piece[]=["plant","plant","lamp","stool","books","case","desk"].map((kind,i)=>({kind,x:[1,8,3,6,2,9,6][i],z:[1,2,1,3,1,1,1][i],turn:0}));
@@ -21,6 +21,12 @@ export function initial():Solo{
 export function preview(next:Design & {solo:Solo;theme:number},action:string,value=""){
   const s=next.solo=structuredClone(next.solo),r=s.room;
   switch(action){
+    case "entry":
+    case "showcase":{
+      const [side,n]=value.split(":");
+      r[action]=[side,+n];
+      break;
+    }
     case "project":r.project=value;break;
     case "light":r.light=!r.light;break;
     case "seat":r.seated=true;break;

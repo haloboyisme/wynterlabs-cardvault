@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.42 — Movable gallery
+
+Hold a door, window or wall display for three seconds. Move the shadow toward a wall to face inward automatically. Tap a valid spot to pin it and choose Save position. Red marks a blocked location. The wall and position controls remain available.
+
+Move the starter door before connecting the greenhouse. The five-space card case moves with its contents. Fill all spots to add two at a time, up to twelve across two rows. The phone and Cards view manage the same collection references.
+
 ## 2.7.41 — Room reset and displays
 
 Display lets you select a shelf spot, find a card, remove it or expand a full shelf without leaving the device. In Build, tap a window or connected doorway, or choose it by name. Choose a destination wall and open position, then save.

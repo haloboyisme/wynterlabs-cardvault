@@ -1,4 +1,4 @@
-import {useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {garden,landing,legacy,sizes,type Solo,type TaskFn,type Port} from "./solo";
 import {cells,route,type Piece} from "./world";
 
@@ -28,14 +28,16 @@ export function Expansion({solo:s,layout,task}:Props){
 }
 export function Planner({solo:s,layout,task}:Props){
   const [kind,set]=useState("");
-  const [ports,change]=useState<Record<string,Port>>(()=>s.ports??{shop:legacy(layout),garden:legacy(garden)});
+  const [ports,change]=useState<Record<string,Port>>(()=>s.ports??{shop:s.room.entry??legacy(layout),garden:legacy(garden)});
   const wings=useMemo(()=>["shop","garden"].map(name=>{
     const here=name===s.here,items=here?layout:s.other?.layout??garden;
     const bounds=sizes[(here?s.room.size:s.other?.room.size??1)-1];
     const port=ports[name], [wall,n]=port;
-    const valid=Array.from({length:bounds[wall==="front"||wall==="bottom"?0:1]},(_,i)=>clearPath(items,[wall,i],bounds));
+    const display=(here?s.room:s.other?.room)?.showcase??["front",5];
+    const valid=Array.from({length:bounds[wall==="front"||wall==="bottom"?0:1]},(_,i)=>(wall!==display[0]||Math.abs(i-display[1])>2)&&clearPath(items,[wall,i],bounds));
     return {name,items,bounds,port,wall,n,valid};
   }),[s,layout,ports]);
+  useEffect(()=>{if(!kind)change(s.ports??{shop:s.room.entry??legacy(layout),garden:legacy(garden)});},[kind,s,layout]);
   if(!kind)return s.other?<button onClick={()=>{if(s.ports)change(s.ports);set(s.link);}}>Move connection</button>:<>
     <p>New room · One free greenhouse permit</p>
     <button onClick={()=>set("door")}>Add doorway</button><button onClick={()=>set("stairs")}>Add stairs</button></>;

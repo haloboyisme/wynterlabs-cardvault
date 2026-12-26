@@ -339,3 +339,9 @@ The list accepts up to 32 unique local keys. Supported categories are dye, color
 Display lets you select a shelf spot, find a card, remove it or expand a full shelf without leaving the device. In Build, tap a window or connected doorway, or choose it by name. Choose a destination wall and open position, then save.
 
 Phone → Settings → Reset room asks before returning the current room’s furniture to Pocket. Drawer contents follow the drawer. Restore packed décor reapplies the last packed windows and finishes together. Unsaved edits are discarded. Room connections, shared displays, progress and other rooms remain intact.
+
+## Movable gallery in 2.7.42
+
+Hold a door, window or wall display for three seconds. Move the shadow toward a wall to face inward automatically. Tap a valid spot to pin it and choose Save position. Red marks a blocked location. The wall and position controls remain available.
+
+Move the starter door before connecting the greenhouse. The five-space card case moves with its contents. Fill all spots to add two at a time, up to twelve across two rows. The phone and Cards view manage the same collection references.

@@ -17,8 +17,8 @@ type Cards = Record<string,string>;
 type Edit = Partial<Design> & {value?:string;surfaces?:FinishSet;action:Task|"reset"|"surfaces"|"dress"|"build"|"place"|"clear"|"avatar"|"theme"|"upgrade";card?:string;slot?:number;style?:number};
 type Art = Record<string,{images:Record<string,string>}>;
 const base="/api/v1/studio";
-const samples:Cards={moon:"Moon hare",sun:"Solar flare",rain:"Cloud skater",ice:"Frost gem",bloom:"Star bloom",leaf:"Fern spirit"};
-const marks=["☾","☀","☁","❄","✿","♣"];
+const samples:Cards={moon:"Moon hare",sun:"Solar flare",rain:"Cloud skater",ice:"Frost gem",bloom:"Star bloom",leaf:"Fern spirit",nova:"Nova",mist:"Mist",star:"Starfall",orb:"Orbit",day:"Daybreak",dust:"Stardust"};
+const marks=["☾","☀","☁","❄","✿","♣","✦","≈","☆","◎","◐","✧"];
 
 const themes=["Twilight","Lagoon","Apricot","Gallery House","Neon Arcade"];
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Unable to load your room.";
@@ -77,7 +77,10 @@ function Shop({demo}:{demo:boolean}){
   useEffect(()=>{
     if(demo||!query)return;
     const controller=new AbortController();
-    apiRequest<Art>(base+"/page?ids="+query,{signal:controller.signal}).then(setArt)
+    const ids=query.split("&ids=");
+    const page=(chunk:string[])=>apiRequest<Art>(base+"/page?ids="+chunk.join("&ids="),{signal:controller.signal});
+    Promise.all([page(ids.slice(0,9)),...(ids.length>9?[page(ids.slice(9))]:[])])
+      .then(parts=>{if(!controller.signal.aborted)setArt(Object.assign({},...parts));})
       .catch(()=>{if(!controller.signal.aborted)say("Artwork unavailable. Your cards are still on display.");});
     return ()=>controller.abort();
   },[demo,query]);
@@ -149,7 +152,7 @@ function Shop({demo}:{demo:boolean}){
       display={<><label>Display spot<select value={slot} onChange={e=>{select(+e.target.value);filter("");}}>
         {room.slots.map((id,i)=><option key={i} value={i}>{i+1} · {id?cards[id]:"Empty"}</option>)}
       </select></label>
-      {filled===size&&size<6&&<button onClick={()=>edit({action:"upgrade"})}>Expand shelf</button>}
+      {filled===size&&size<12&&<button onClick={()=>edit({action:"upgrade"})}>Expand shelf</button>}
       {room.slots[slot]&&<small>Choosing a card replaces this spot. Both cards stay in your collection.</small>}
       {cardPicker}</>} startQuests={startQuests} device={device} close={closeDevice} quests={showQuests} walk={mode==="Walk"} go={switchMode}
       rank={local.rank} notice={notice} busy={busy} destination={solo.other?(solo.here==="shop"?"greenhouse":"card shop"):""}
@@ -185,7 +188,7 @@ function Shop({demo}:{demo:boolean}){
       <button disabled={busy} aria-expanded={!!draft} onClick={()=>previewDesign(draft?null:local.surfaces??{})}>Customize room</button>
       <button aria-pressed={wide} disabled={mode!=="Walk"} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
-    {draft&&<Finishes slots={room.slots.map((id,i)=>id?cards[id]:"Spot "+(i+1))} lockView={lockView} port={solo.ports?.[solo.here]} value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
+    {draft&&<Finishes slots={room.slots.map((id,i)=>id?cards[id]:"Spot "+(i+1))} lockView={lockView} showcase={local.showcase} port={solo.ports?.[solo.here]??local.entry??["front",8]} value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
       bounds={sizes[local.size-1]} presets={solo.presets??[]} save={name=>void edit({action:"surfaces",surfaces:draft,value:name})}/>}
     <div className="shop-grid">
       <div>
@@ -194,8 +197,8 @@ function Shop({demo}:{demo:boolean}){
         <World openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
-          <div className="shop-rank">★ Shelf {size/2} / 3</div>
-          <div className="shop-shelves">
+
+          <div className={"shop-shelves"+(size>6?" double":"")}>
             {room.slots.map((id,n)=><button data-spot={id?"filled":"empty"} key={n} disabled={busy} aria-pressed={slot===n}
               aria-label={"Spot "+(n+1)+": "+(id?cards[id]:"empty")} onClick={()=>{select(n);filter("");say("");gate.current?.("Cards");}}>
               {id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
@@ -206,7 +209,7 @@ function Shop({demo}:{demo:boolean}){
         </World>
         <div className="shop-goal"><strong>{filled}/{size} displayed</strong>
           <progress value={filled} max={size}/>
-          {size===6?"Largest shelf unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to add card slots"}</div>
+          {size===12?"Largest shelf unlocked":filled===size?<button disabled={busy} onClick={()=>edit({action:"upgrade"})}>Expand for free</button>:"Fill the shelf to add card slots"}</div>
       </div>
       <fieldset disabled={busy} className="shop-panel">
         {mode!=="Walk"&&<h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Build"?"Room builder":"Your character"}</h2>}

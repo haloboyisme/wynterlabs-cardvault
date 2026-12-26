@@ -10,7 +10,7 @@ export function material(group:keyof typeof catalog,id?:string){
   return {colors:row.slice(1,group==="floor"?5:4).map(c=>parseInt(c,16)),pattern:row[group==="floor"?5:4]};
 }
 
-export function Finishes({slots,port,lockView,value,change,cancel,save,busy,bounds,presets}:{slots:string[];port?:[string,number];lockView:(n:number)=>void;bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
+export function Finishes({slots,showcase=["front",5],port,lockView,value,change,cancel,save,busy,bounds,presets}:{slots:string[];showcase?:[string,number];port?:[string,number];lockView:(n:number)=>void;bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
   const [name,rename]=useState(""),[tool,select]=useState("tile"),[brush,color]=useState("oak");
   const [w,h]=bounds;
   const [side,wall]=useState("top"),[decoration,choose]=useState("city"),[source,move]=useState("");
@@ -90,7 +90,7 @@ export function Finishes({slots,port,lockView,value,change,cancel,save,busy,boun
       <small role="status">{source?"Choose an empty spot on any wall.":decoration==="move"?"Choose a window or decoration to move.":"Choose a numbered spot to place or replace an item."} Top and bottom count from the left. Side walls count from the top.</small>
       {source&&<button onClick={()=>move("")}>Cancel wall move</button>}
       <div className="wall-spots">{Array.from({length},(_,i)=>{
-        const item=mounted(side,i),taken=side==="top"&&i>=3&&i<=7?"Card display":port?.[0]===(side==="top"?"front":side)&&port[1]===i?"Door":"";
+        const item=mounted(side,i),taken=showcase[0]===(side==="top"?"front":side)&&Math.abs(i-showcase[1])<=2?"Card display":port?.[0]===(side==="top"?"front":side)&&port[1]===i?"Door":"";
         return <button key={i} aria-label={side+" "+(i+1)+" "+(taken||choices[item]||"Empty")}
           aria-pressed={source===side+":"+i} disabled={!!taken||decoration==="move"&&(source?!!item:!item)||!decoration&&!item}
           onClick={()=>place(i)}><b>{i+1}</b>{taken||choices[item]||"＋"}</button>;
@@ -105,7 +105,7 @@ export function Finishes({slots,port,lockView,value,change,cancel,save,busy,boun
         {Object.entries(catalog[group]).map(([id,row])=><option key={id} value={id}>{row[0]}</option>)}
       </select></label>
       <label><input type="checkbox" checked={value.manual==="yes"} onChange={e=>set("manual",e.target.checked?"":"yes")}/>Hide preset windows</label>
-      <small>Tap a square to paint. The card display covers the center of the front wall. Use Windows &amp; wall décor to move windows.</small>
+      <small>Tap a square to paint. Move the card display in Build. Use Windows &amp; wall décor to move windows.</small>
       <div className="paint-map" style={{gridTemplateColumns:"repeat("+w+", minmax(32px,1fr))"}}>
         {Array.from({length:w*(tool==="tile"?h:1)},(_,i)=>{
           const x=i%w,z=Math.floor(i/w),key=tool+":"+x+(tool==="tile"?":"+z:"");
