@@ -2,11 +2,66 @@
 
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
+## Single-player first
+
+**Make Starlight enjoyable for someone who never meets another player.** The next milestone is a complete evening in a small home. Give the player a choice, let them make something that feels like theirs, and leave them with an idea for tomorrow. Multiplayer development waits for the [solo playtest](#when-to-start-multiplayer). All solo features below are planned unless already listed in the 2.7.22 preview.
+
+### The first playable story — A light in the window
+
+1. **Make it yours.** Start in the existing shop at dusk. Choose a favorite card or a free sample for the window. Experienced players can skip the guide and keep their current layout. Never clear a furnished room for a tutorial.
+2. **Choose a project.** Turn one corner into a reading nook or a miniature gallery. Pin just one goal. Count furniture already in place. The nook needs a seat, books and a working light. The gallery needs a case, caption stand and spotlight.
+3. **Use what you built.** Sit down, light the lamp and solve a short illustrated clue, or arrange a three-piece exhibit and pick the centerpiece. Show a visible change in the room. Let players retry, ask for a hint or switch projects without losing materials.
+4. **Choose the payoff.** Earn Rank 2 once, pick a lamp finish or a display frame, and receive the first room permit. Preview the bigger floor before expanding. Unlock the other reward by completing the other project.
+5. **Leave a reason to return.** Place a doorway and peek into a sunlit greenhouse. Choose the first seed or save the permit for later. On return, show the last room, unfinished project and one useful next action. No missed-day penalty.
+
+### Build order
+
+The first five version labels are planning targets. Each release should improve something the player can do that day. Keep the existing build, art, character, inventory and housing priorities. Test them together in the starter home before producing hundreds of rooms.
+
+| Target | What the player gets | Ready when |
+|---|---|---|
+| 2.7.23 · Comfortable controls | [Build shortcuts](#build-mode-shortcuts-planned-next), owner-only entry, visible exit, undo, a guided first project and a free-build option | A new player can furnish a corner, exit and return without help or lost work on touch and keyboard |
+| 2.7.24 · A home with personality | Compare Gallery House and Neon Arcade, switch working lights, choose a mood and take a clean screenshot in photo mode | Both looks are readable on a phone. Hide prices, private names and UI in photos by default |
+| 2.7.25 · A character with purpose | Walk to a seat, read, rest, gesture, save outfits and react to discoveries. Add the first clue puzzle and gallery challenge | Actions have visible results, can be interrupted and have reduced-motion equivalents |
+| 2.7.26 · Things worth keeping | Stable ownership, searchable pockets, favorites, a discovery journal, permanent cosmetic choices and safe layout snapshots | Introduce durable grants only after replay, restore and duplicate-claim tests. Keep free starter decor available |
+| 2.7.27 · A growing home | Complete the story, earn a permit, connect two rooms and play ranks 1–3. Add a floor plan, stairs and Return home | Both routes work from an empty account. Restoring a layout cannot duplicate furniture or erase progress |
+| Solo expansion · Mastery | Add the remaining [room projects](#room-and-object-catalog), ranks 4–7, professions, companion training, solo tabletop practice, collectibles and personal bests | Every purpose has a solo capstone. Prove the [housing limits](#delivery-and-acceptance-checks) before enabling them |
+
+### Reasons to come back
+
+| Mood | Short session | Longer goal |
+|---|---|---|
+| Collect | Pick a theme such as moonlight, a favorite artist or a color. Curate a shelf from starter pieces or owned cards | Fill an illustrated exhibit album. Save captions and a private photo even after rearranging the room |
+| Create | Try a design brief with a fixed set of loaner furniture. Compare before and after, then keep or revert the layout | Unlock blueprints, matching finishes and room titles. Loaners stay in the challenge |
+| Explore | Follow a clue from a book to a constellation in the window | Discover the history of the house through connected rooms, hidden compartments and a final observatory puzzle |
+| Master | Play a short card puzzle against a practice opponent, grow a hybrid flower or repair a cabinet | Learn a profession, unlock alternate solutions and improve a personal best. Offer untimed play |
+| Care | Teach a companion a trick or let it lead you to an overlooked object | Build a companion den, complete a solo obstacle course and earn expressive animations. Pets never suffer while the player is away |
+
+Keep a small project board with **Continue**, **Try something new** and **Just decorate**. Let players dismiss it. Rotate optional commissions from fictional townspeople and archive missed seasonal projects. Award earned coins for varied work, show prices before spending, and offer useful sinks such as finishes, outfits and blueprints. Avoid chores that only require repeated clicks. No purchase, physical collection, friend, trade, public post or live event is required for any solo rank. Sample cards never enter real collections, price totals or trade inventory.
+
+### Longer-term commitments
+
+- **World and characters.** Keep day and night cycles, seasonal weather, animated props, low/medium/high graphics presets, facial features, hair, accessories, equipment slots, running and sleeping animations. Let players explore parks, shops and arcades with computer-controlled characters before opening shared neighborhoods, trading plazas and arenas.
+- **After solo playtesting.** Retain online status, private and local chat, parties, guilds, marketplaces, pricing history, community events, nonlethal faction campaigns, ranked matchmaking, leaderboards, cosmetics and optional memberships. Carry forward the full administration plan including owner, super administrator, administrator, game master, moderator, developer, support, player and guest permissions. Include two-factor authentication, account recovery, bot detection, emergency maintenance and player-level rollback.
+- **Collector and companion tools.** Keep automatic cropping, batch scanning, feeder support, historical portfolio analytics, graded certificates, sealed inventory, saved searches, smart folders, advanced duplicates, public profiles, wireless ownership and the mobile companion. Preserve existing desktop, touch, lightweight and console browser targets.
+
+### When to start multiplayer
+
+Proposed playtest targets, not measured results. Recruit at least five first-time players across touch and desktop, including collectors and people with no cards. Observe without coaching. Record where they get stuck, what they choose and what they want to do next.
+
+- At least four of five finish a project and explain how to earn the next room without help. Check the first ten minutes separately from longer play.
+- At least three of five voluntarily begin another activity and return for a second session within a week without reminders or login prizes. Ask what drew them back. If they only continued to clear prompts, revise the activity.
+- Demonstrate three distinct solo paths, two connected rooms, an end-to-end specialty project and persistent progress across devices. Run an empty-account playthrough and an upgrade from an existing furnished shop.
+- Verify interruption, reconnect, backup restore, accessible controls and low-effects performance. Resolve progress loss, duplicate rewards and blocked exits before moving on.
+- Review findings with the owner. If players are bored, improve the weakest activity and retest. Only then begin invited visits, subject to the separate safety checks below. Keep solo play complete after social features arrive.
+
 ## Two doors, one account
 
 **Collector** keeps /scan, /collection, the binder studio and existing decks. Fast search, clear text, one primary action per page and advanced tools on demand. A player can collect without playing. **Play** starts at /play. The owner’s collection supplies display references. The room cannot sell, consume, copy or transfer the originals. /play/demo uses disposable sample cards. Switching modes should never interrupt an active scan. Later, add a phone companion for scanning, trades and displays.
 
 ## What comes next
+
+The build order above sets priorities. The following design commitments span the full project. Items 1–4 support solo play first. Keep social features in items 5–7 for later, while bringing their solo rewards, practice games and companion care forward.
 
 The social game is for adults (18+). Aim for a lively late-1990s cartoon MMO. Keep the camera locked, the player in control and the collection tools quick to use. The following work is planned unless marked shipped.
 
@@ -89,6 +144,8 @@ Each catalog entry defines footprint, usable sides, interaction range, poses, ow
 4. Benchmark dense and sparse rooms on phones, tablets, desktops and Raspberry Pi browsers. Test a 250-room save, a 500 × 500 floor, stairs between floors, blocked landings and backup recovery. Reject room 251 and either dimension above 500, including simultaneous requests. Publish measured performance before enabling the largest ranks.
 
 ## Delivery order
+
+Use the [single-player plan](#single-player-first) to schedule work through Progression. Keep security, backups and accessibility active throughout. Safety before visitors through Optional funding form the later roadmap.
 
 The private preview is implemented through 2.7.22. Each later step needs a review before release. Existing scanner, hardware and tabletop work continues alongside the game.
 
