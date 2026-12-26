@@ -1,0 +1,90 @@
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from "react";
+
+const icons={
+  Phone:"M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM10 5h4m-3 14h2",
+  Computer:"M3 4h18v13H3zM12 17v4m-5 0h10",
+  Quests:"M5 21V3m0 1q4-3 8 0t7 0v10q-4 3-7 0t-8 0",
+  Games:"M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2-2h.1",
+  Journal:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  Travel:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15",
+  Lighting:"M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4",
+  Activity:"M2 12h5l3-8 4 16 3-8h5",
+  Display:"M5 4h14v16H5zM8 7h8v7H8zm0 10h5"
+};
+export type Device="Phone"|"Computer";
+type App=Exclude<keyof typeof icons,Device>;
+function Icon({name}:{name:keyof typeof icons}){
+  return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={icons[name]}/></svg>;
+}
+
+export function Dock({open}:{open:(d:Device)=>void}){
+  return <div className="device-dock">{(["Phone","Computer"] as const).map(d=>
+    <button key={d} aria-label={d} title={d} aria-haspopup="dialog" onClick={()=>open(d)}><Icon name={d}/><span>{d}</span></button>)}</div>;
+}
+
+function shuffle(){
+  const cards=["☾","✿","♣","☀","☾","✿","♣","☀"];
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  return cards;
+}
+function Pairs(){
+  const [deck,deal]=useState(shuffle),[up,flip]=useState<number[]>([]),[found,keep]=useState<number[]>([]),[turns,count]=useState(0);
+  useEffect(()=>{
+    if(up.length!==2)return;
+    const timer=setTimeout(()=>flip([]),850);
+    return ()=>clearTimeout(timer);
+  },[up]);
+  function reveal(i:number){
+    if(up.length===2||up.includes(i)||found.includes(i))return;
+    if(up.length){
+      count(turns+1);
+      if(deck[up[0]]===deck[i]){keep([...found,up[0],i]);flip([]);return;}
+    }
+    flip([...up,i]);
+  }
+  return <section><h3>Cosmic Pairs</h3><p role="status">{found.length===8?"All four pairs found!":found.length/2+" / 4 pairs"} · {turns} {turns===1?"turn":"turns"}</p>
+    <div className="pair-grid">{deck.map((symbol,i)=>{
+      const visible=up.includes(i)||found.includes(i);
+      return <button key={i} aria-label={"Tile "+(i+1)+(visible?" "+symbol:"")} aria-pressed={visible} disabled={found.includes(i)} onClick={()=>reveal(i)}>{visible?symbol:"?"}</button>;
+    })}</div>
+    <button onClick={()=>{deal(shuffle());count(0);flip([]);keep([]);}}>New round</button>
+  </section>;
+}
+
+type Props={scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
+  journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
+export function Devices({scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+  const [app,launch]=useState<App|null>(startQuests?"Quests":null);
+  const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
+  const pc=device==="Computer";
+  const apps:App[]=["Quests","Games","Journal","Travel","Display"];
+  if(pc)apps.push("Lighting","Activity");
+  useLayoutEffect(()=>{
+    const el=dialog.current!;
+    el.showModal?.();
+    return ()=>el.close?.();
+  },[]);
+  useLayoutEffect(()=>{title.current?.focus();dialog.current?.scrollTo?.(0,0);},[app]);
+  return <dialog className={"orbit-os shop-panel "+(pc?"desktop":"handset")} aria-label={device}
+    ref={dialog} open={!HTMLDialogElement.prototype.showModal} onCancel={e=>{e.preventDefault();close();}}>
+    <header><Icon name={device}/><strong>STARLIGHT / {device}</strong><button aria-label={"Close "+device} onClick={close}>×</button></header>
+    <h2 ref={title} tabIndex={-1}>{app??"My apps"}</h2>
+    {!app&&<><small>Room rank {rank} · {pc?"Desktop edition":"Pocket edition"}</small>
+      <div className="app-grid">{apps.map(name=><button key={name} onClick={()=>{
+        if(name==="Display"){go("Cards");return;}
+        if(name==="Quests"&&!walk){go(device);return;}
+        launch(name);
+      }}><Icon name={name}/>{name}</button>)}</div></>}
+    {app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/></fieldset>{scene}</>}
+    {app==="Games"&&<Pairs/>}
+    {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
+    {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
+      <p>World map · Coming later</p></section>}
+    {app==="Lighting"&&lighting}
+    {app==="Activity"&&activity}
+    {app&&<footer><button onClick={()=>launch(null)}>← All apps</button><small role="status">{busy?"Saving…":notice}</small></footer>}
+  </dialog>;
+}

@@ -1,3 +1,4 @@
+import {Devices,Dock,type Device} from "../game/Devices";
 import {Finishes,type FinishSet} from "../game/Finishes";
 import {useMoments} from "../game/Moments";
 import {initial,preview,sizes,type Solo,type Task} from "../game/solo";
@@ -37,7 +38,15 @@ function Shop({demo}:{demo:boolean}){
   const [corner,lockView]=useState(0);
   const [draft,previewDesign]=useState<FinishSet|null>(null);
   const [wide,focusRoom]=useState(false);
-  const [mode,tab]=useState<Mode>("Cards");
+  const [mode,tab]=useState<Mode>("Walk");
+  const [device,openDevice]=useState<Device|null>(null);
+  const [startQuests,startApp]=useState(false);
+  function openApps(d:Device,quests=false){startApp(quests);openDevice(d);}
+  const [questPanel,showQuests]=useState<HTMLDivElement|null>(null);
+  const closeDevice=()=>openDevice(null);
+  function switchMode(next:Mode|"Travel"|Device){
+    closeDevice();focusRoom(false);gate.current?.(next);
+  }
   const [addons,extensions]=useState<Addons>({});
   const [slot,select]=useState(demo?1:0);
   const [search,filter]=useState("");
@@ -47,7 +56,7 @@ function Shop({demo}:{demo:boolean}){
     if(demo)return;
     const controller=new AbortController();
     apiRequest<Room & {cards:Cards;addons:Addons}>(base+"/room",{signal:controller.signal})
-      .then(({cards,addons,...data})=>{extensions(addons);setRoom(decorate(data,addons));setCards(cards);})
+      .then(({cards,addons,...data})=>{if(controller.signal.aborted)return;extensions(addons);setRoom(decorate(data,addons));setCards(cards);})
       .catch(e=>{if(!controller.signal.aborted)say(errorText(e));});
     return ()=>controller.abort();
   },[demo]);
@@ -74,7 +83,7 @@ function Shop({demo}:{demo:boolean}){
   const task=(action:Task,value?:string)=>edit({action,value});
   const size=room.slots.length;
   const filled=room.slots.filter(Boolean).length;
-  const available=Object.keys(cards).filter(id=>!room.slots.includes(id)&&cards[id].toLowerCase().includes(search.trim().toLowerCase()));
+  const available=mode!=="Cards"?[]:Object.keys(cards).filter(id=>!room.slots.includes(id)&&cards[id].toLowerCase().includes(search.trim().toLowerCase()));
   async function edit(change:Edit){
     if(busy)return false;
     const current=latest.current??room!;
@@ -108,7 +117,7 @@ function Shop({demo}:{demo:boolean}){
       setRoom(next);
       if(change.action==="surfaces"){previewDesign(null);if(corner&&mode==="Cards")tab("Walk");}
       moments.saved(change.action,current.solo,next.solo);
-      if(change.action==="travel"){previewDesign(null);tab("Walk");}
+      if(change.action==="travel"){closeDevice();focusRoom(false);previewDesign(null);tab("Walk");lockView(0);}
       if(change.action==="place"||change.action==="upgrade"){
         const free=next.slots.indexOf(null);
         if(free>=0)select(free);
@@ -120,7 +129,22 @@ function Shop({demo}:{demo:boolean}){
   }
   const style=room.theme===4?"arcade":"gallery";
   return <section className={"fox-shop night-house studio33 "+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
-    {moments.scene}
+    {!device&&moments.scene}
+    {device&&<Devices startQuests={startQuests} device={device} close={closeDevice} quests={showQuests} walk={mode==="Walk"} go={switchMode}
+      rank={local.rank} notice={notice} busy={busy} destination={solo.other?(solo.here==="shop"?"greenhouse":"card shop"):""}
+      scene={moments.scene} journal={moments.journal(solo,size)}
+      lighting={<fieldset disabled={busy||!!draft}>
+        <legend>Studio lighting &amp; style</legend>
+        <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
+        <label>Room style<select value={room.theme} onChange={e=>edit({action:"theme",style:Number(e.target.value)})}>
+          {themes.map((name,n)=><option key={name} value={n}>{name}</option>)}
+        </select></label>
+        {draft&&<p>Finish your room preview to change lighting.</p>}
+      </fieldset>}
+      activity={<section><h3>Recent changes ({room.events.length})</h3>
+        {!room.events.length&&<p>No changes yet.</p>}
+        {room.events.map(e=><p key={e.revision}>{e.action}{e.slot!=null?" · Spot "+(e.slot+1):""} · {new Date(e.at).toLocaleString()}</p>)}
+      </section>}/>}
     <div className="shop-top"><div><strong>{demo?"Guest preview · Changes reset on exit":"Private room · Only you can see it"}</strong>
       <h1>{solo.here==="shop"?"Starlight Card Shop":"Starlight Greenhouse"}</h1></div>
       <nav>{demo?<Link to="/play">Sign in to play</Link>:<><Link to="/scan">Scan a card</Link><Link to="/collection">Collection</Link></>}</nav></div>
@@ -138,15 +162,15 @@ function Shop({demo}:{demo:boolean}){
       <span>Art direction</span>
       {[3,4].map(n=><button key={n} disabled={busy||!!draft} aria-pressed={room.theme===n} onClick={()=>edit({action:"theme",style:n})}>{themes[n]}</button>)}
       <button disabled={busy} aria-expanded={!!draft} onClick={()=>previewDesign(draft?null:local.surfaces??{})}>Customize room</button>
-      <button aria-pressed={wide} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
+      <button aria-pressed={wide} disabled={mode!=="Walk"} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
     {draft&&<Finishes slots={room.slots.map((id,i)=>id?cards[id]:"Spot "+(i+1))} lockView={lockView} port={solo.ports?.[solo.here]} value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
       bounds={sizes[local.size-1]} presets={solo.presets??[]} save={name=>void edit({action:"surfaces",surfaces:draft,value:name})}/>}
     <div className="shop-grid">
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
-          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>gate.current?.(name)}>{name}</button>)}</div>
-        <World previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+          <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name)}>{name}</button>)}</div>
+        <World openApps={openApps} deviceOpen={!!device} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
           <div className="shop-rank">★ Shelf {size/2} / 3</div>
@@ -167,26 +191,14 @@ function Shop({demo}:{demo:boolean}){
         {mode!=="Walk"&&<h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Build"?"Room builder":"Your character"}</h2>}
         {mode!=="Cards"&&mode!=="Walk"&&<p>{mode==="Build"?"Use the tools in this panel to move, rotate or add furniture.":"Mix hair, clothes and accessories in this panel."}</p>}
         <div ref={setPanel}/>
-        <div hidden={mode!=="Cards"}>
+        {mode==="Cards"&&<div>
         {room.slots[slot]?<><p>{cards[room.slots[slot]!]}</p><button onClick={()=>edit({action:"clear",slot})}>Remove from display</button></>:<p>Choose a card to display here.</p>}
         <label>Find a card<input type="search" value={search} onChange={e=>filter(e.target.value)} placeholder="Name, set or number"/></label>
         <div className="shop-list">{available.slice(0,30).map(id=><button key={id} onClick={()=>edit({action:"place",slot,card:id})}>{cards[id]}</button>)}</div>
         {available.length>30&&<small>First 30 of {available.length}. Type to narrow the list.</small>}
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
-        </div>
+        </div>}
         <div role="status">{busy?"Saving…":notice}</div>
-        {moments.journal(solo,size)}
-        <details><summary>Studio lighting &amp; style</summary>
-          <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
-          {(["theme"] as const).map(action=><label key={action}>Room style
-            <select disabled={!!draft} value={room[action]} onChange={e=>edit({action,style:Number(e.target.value)})}>
-              {themes.map((name,n)=><option key={name} value={n}>{name}</option>)}
-            </select></label>)}
-        </details>
-        <details><summary>Recent changes ({room.events.length})</summary>
-          {!room.events.length&&<p>No changes yet.</p>}
-          {room.events.map(e=><p key={e.revision}>{e.action}{e.slot!=null?" · Spot "+(e.slot+1):""} · {new Date(e.at).toLocaleString()}</p>)}
-        </details>
       </fieldset>
     </div>
     <p>Display only. Cards stay in your collection. A scan does not verify ownership or create a digital asset.</p>

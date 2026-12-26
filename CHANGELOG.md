@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.39 — Pocket arcade
+
+- Rooms open in Walk with matching controls. Cards and Character no longer show walking controls. Opening a device pauses room keyboard and controller shortcuts.
+- Open Phone or Computer in the room for Quests, Games, Journal, Travel and Display. Find four matching pairs in Cosmic Pairs. The game resets when you leave the app.
+- The computer also has studio lighting, room styles and recent activity. Travel supports linked rooms. The world map is planned.
+
 ## 2.7.38 — Quick pickup
 
 Build pickup takes three seconds. Hold a window, linked door or stairs, select a wall and numbered position, then save or cancel. Changing one end preserves the other. The floor planner also supports the bottom wall.

@@ -1,5 +1,6 @@
 import {faces,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
+import type {Device} from "./Devices";
 import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
 import {useCamera} from "./camera";
 import {clearPath} from "./Planner";
@@ -7,7 +8,7 @@ import {objective,readingSeat,seatPath} from "./quest";
 import {landing,sizes,type Solo,type TaskFn} from "./solo";
 import {Projects,prints} from "./Projects";
 import {createPortal} from "react-dom";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useLayoutEffect,useEffect,useMemo,useRef,useState} from "react";
 import {Scene,orbit,corners,width,height} from "./mesh";
 import {actor,furniture,roomMesh} from "./models";
 import {size,offset,approaches,bedroom,cells,fits,pocketAfter,choices,items,free,route,starter,type Addons,type Design,type Look,type Piece,type Point} from "./world";
@@ -17,16 +18,16 @@ const dirs:Record<string,number[]>={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0
 const keys:Record<string,string>={w:"arrowup",a:"arrowleft",s:"arrowdown",d:"arrowright"};
 const label=(s:string)=>s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1);
 export type Mode="Walk"|"Character"|"Build"|"Cards";
-export type Gate={current:((next:Mode|"Travel")=>void)|null};
-type Props={previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+export type Gate={current:((next:Mode|"Travel"|"Phone"|"Computer")=>void)|null};
+type Props={openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [run,sprint]=useState(false);
   const port=solo.ports?.[solo.here];
   const arrival=port?landing(port,bounds[0]):spawn;
   const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
-  const [pending,ask]=useState<Mode|"Travel"|null>(null);
+  const [pending,ask]=useState<Mode|"Travel"|"Phone"|"Computer"|null>(null);
   const [emote,gesture]=useState("");
   const [drawer,openDrawer]=useState(-1);
   const [search,filterDrawer]=useState("");
@@ -36,20 +37,21 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
   const [approach,aim]=useState<{item:Piece;pose:string}|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
 
-  function tab(next:Mode|"Travel"){
+  function tab(next:Mode|"Travel"|"Phone"|"Computer"){
     if(busy||next===mode)return;
     if(moving){cancelMove();return;}
     posePhoto(false);
     if(dirty&&(build||mode==="Character")){ask(next);return;}
     proceed(next);
   }
-  function proceed(next:Mode|"Travel"){
+  function proceed(next:Mode|"Travel"|"Phone"|"Computer"){
     ask(null);
     if(next==="Travel"){void task("travel");return;}
+    if(next==="Phone"||next==="Computer"){setMode("Walk");openApps(next,true);return;}
     setMode(next);
   }
   function reset(){arrange(design.layout);dress(design.look);redo([]);remember([]);pick(-1);choose("");tell("");}
-  useEffect(()=>{gate.current=tab;return ()=>{gate.current=null;};});
+  useLayoutEffect(()=>{gate.current=tab;return ()=>{gate.current=null;};});
   useEffect(()=>{if(pending)dialog.current?.showModal?.();else dialog.current?.close?.();},[pending]);
   function photograph(){
     const source=canvas.current;if(!source)return;
@@ -106,14 +108,14 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
   const pinch=useRef(0);
   useEffect(()=>{
     const el=canvas.current;
-    if(!el||mode==="Character"||mode==="Cards")return;
+    if(deviceOpen||!el||mode==="Character"||mode==="Cards")return;
     function wheel(e:WheelEvent){
       if(e.ctrlKey||e.metaKey)return;
       e.preventDefault();adjust(-Math.sign(e.deltaY)*.15);
     }
     el.addEventListener("wheel",wheel,{passive:false});
     return ()=>el.removeEventListener("wheel",wheel);
-  },[mode,bounds]);
+  },[mode,bounds,deviceOpen,lock]);
   const dirty=build?layout.length!==design.layout.length||layout.some((p,i)=>{
     const q=design.layout[i];return (p.tint??"")!==(q.tint??"")||!!p.compact!==!!q.compact||p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.turn!==q.turn;
   }):mode==="Character"&&Object.keys(choices).some(k=>look[k as keyof Look]!==design.look[k as keyof Look]);
@@ -391,12 +393,12 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
+      if(deviceOpen||busy||pending||menu||e.repeat&&e.key.toLowerCase()==="b"||e.shiftKey&&e.key!=="+"||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;
       const k=e.key.toLowerCase(),dir=keys[k]??k;
       if(fixture){if(k==="escape")selectFixture(null);return;}
       if(photo){if(k==="escape")posePhoto(false);return;}
       if((k==="["||k==="]")&&(build||mode==="Walk")){if(!e.repeat)swivel(k==="]"?1:-1);return;}
-      if(["+","=","-","_","0"].includes(k)){
+      if((build||mode==="Walk")&&["+","=","-","_","0"].includes(k)){
         e.preventDefault();if(k==="0")camera.set(0);else adjust("-_".includes(k)?-.2:.2);return;
       }
       if(k==="e"&&mode==="Walk"){
@@ -412,13 +414,13 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
         return;
       }
       if(k==="b"||k==="escape"&&build){e.preventDefault();tab(build?"Walk":"Build");return;}
-      if(Object.hasOwn(dirs,dir)&&mode!=="Character"){e.preventDefault();step(dir);}
+      if(Object.hasOwn(dirs,dir)&&(build||mode==="Walk")){e.preventDefault();step(dir);}
     }
     window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
   });
   const lastButtons=useRef<boolean[]>([]);
   useEffect(()=>{
-    if(fixture||!navigator.getGamepads||(!build&&mode!=="Walk")||menu||pending||busy||photo)return;
+    if(deviceOpen||fixture||!navigator.getGamepads||(!build&&mode!=="Walk")||menu||pending||busy||photo)return;
     const timer=setInterval(()=>{
       if(document.hidden)return;
       const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==="standard");
@@ -524,7 +526,7 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
       options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
     }else if(id===-2||mode==="Character"){
       title="Your character";
-      const self:Option[]=[["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
+      const self:Option[]=[["Open phone",()=>openApps("Phone")],["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
       if(seat)self.unshift(["Stand up",()=>sit(null)]);
       options.push(branch("Actions",self));
     }else if(layout[id]){
@@ -538,6 +540,7 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>{if(!dirty){tab("Walk");openDrawer(id);}else inspect("Save the layout first.");}]);
       if(pose)use.unshift([pose,()=>approachSeat(item,pose)]);
       if(["desk","wardrobe","table"].includes(model))use.unshift([model==="wardrobe"?"Change outfit":model==="desk"?"Read":"Check place settings",()=>interact(item)]);
+      if(model==="desk")use.unshift(["Use computer",()=>openApps("Computer")]);
       if(model==="books")use.unshift(["Read",read]);
       if(item.kind==="lamp"&&!dirty)use.unshift([local.light?"Turn off":"Turn on",()=>void task("light")]);
       if(model==="case")use.push(["View displays",()=>tab("Cards")]);
@@ -606,6 +609,8 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
       <button disabled={busy} onClick={()=>{reset();proceed(pending);}}>Discard and exit</button>
       <button disabled={busy} onClick={()=>ask(null)}>Keep building</button>
     </dialog>}
+    <div className="play-screen">
+    {!photo&&!moving&&!fixture&&dock}
     <div className={"world-view "+(local.surfaces?.brightness||local.surfaces?.saturation?"lit-custom ":"")+quality+(camera.night?" night":" day")+(photo?" clean-shot":"")+(local.light?" illuminated":"")} style={{"--scale":factor,"--glow":local.surfaces?.glow??"#ffe185","--lum":(+(local.surfaces?.brightness??100))/100,"--sat":(+(local.surfaces?.saturation??100))/100} as React.CSSProperties}
       onContextMenu={e=>{
         e.preventDefault();if(moving||held>=0&&touchHold.current)return;stopPickup();stopHold();drag.current=-1;
@@ -624,13 +629,13 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
       onPointerMoveCapture={e=>{if(Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10)stopHold();}}
       onPointerUpCapture={stopHold} onPointerCancelCapture={stopHold}
       onClickCapture={e=>{if(consumed.current&&e.detail){e.preventDefault();e.stopPropagation();consumed.current=false;}}}>
-      <canvas width={width} height={height} ref={canvas} tabIndex={0} aria-label="3D room. Tap the floor or use arrow keys to walk."
+      <canvas width={width} height={height} ref={canvas} tabIndex={0} aria-label={"3D room. "+(build?"Place furniture with the cursor.":mode==="Cards"?"Choose a card spot.":mode==="Character"?"Character preview.":"Tap the floor or use arrow keys to walk.")}
         style={{touchAction:build?"none":"pan-y"}}
-        onTouchStart={e=>{if(e.touches.length===2){
+        onTouchStart={e=>{if((build||mode==="Walk")&&e.touches.length===2){
           consumed.current=true;stopHold();drag.current=-1;
           const [a,b]=Array.from(e.touches);pinch.current=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
         }}}
-        onTouchMove={e=>{if(e.touches.length===2&&pinch.current){
+        onTouchMove={e=>{if((build||mode==="Walk")&&e.touches.length===2&&pinch.current){
           const [a,b]=Array.from(e.touches),d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
           adjust((d-pinch.current)/180);pinch.current=d;
         }}}
@@ -672,6 +677,7 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
         onPointerUp={e=>{
           if(photo||menu||consumed.current||busy||mode==="Character"||e.button!==0||e.ctrlKey)return;
           if(!build){
+            if(mode!=="Walk")return;
             const target=hit(e);
             if(target.id===-3){goDoor();return;}
             if(mode==="Walk"&&layout[target.id]){interact(layout[target.id]);return;}
@@ -717,6 +723,7 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
       </div>}
       <canvas className="scene-front" ref={foreground} width={width} height={layerHeight} aria-hidden="true"/>
     </div>
+    </div>
     {build&&fixture&&<div className="wall-move">
       <strong>Move {doorway?solo.link:"window"}</strong>
       <label>Destination wall<select value={fixture.to[0]} onChange={e=>{
@@ -744,7 +751,7 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
     {detail&&<div className="item-info" role="status">{detail} <button onClick={()=>inspect("")}>Close</button></div>}
     <div className="room-quick">
       {photo?<><button onClick={photograph}>Save PNG</button><button onClick={()=>posePhoto(false)}>Exit photo</button><small>Private labels and cards hidden</small></>:<>
-        <small>Right-click or hold · B to build</small>
+        <small>{build?"Hold 3s to move · B to exit":mode==="Cards"?"Select a shelf spot, then choose a card.":mode==="Character"?"Choose an outfit and save.":"Right-click or hold · B to build"}</small>
         {(mode==="Walk"||build)&&<>
           <button aria-label="Rotate view left" title="[" onClick={()=>swivel(-1)}>↶</button>
           <button title="Return to front view" onClick={()=>lockView(0)}>{corners[lock]} · Reset view</button>
@@ -759,16 +766,16 @@ export function World({previewing,saveWindows,framed,lock,lockView,panel,design,
         {!build&&mode!=="Character"&&<button onClick={()=>{sit(null);gesture("Wave");}}>Wave</button>}
       </>}
     </div>
-    {panel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} task={task} layout={layout} filled={filled} read={read} travel={()=>tab("Travel")} build={startBuilding}/>,panel)}
+    {panel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/>,questPanel??panel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>
       <small>{camera.season} · {camera.night?"Night":"Day"} · Local clock. Gamepad stick to move, A to use, shoulders to zoom.</small>
     </details>,panel)}
-    <div className="world-controls">
-      {mode!=="Character"&&<div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>}
-      <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:mode==="Character"?"Preview your look before saving.":`WASD · E to use · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
-    </div>
+    {(build||mode==="Walk")&&<div className="world-controls">
+      <div className="world-pad">{Object.keys(dirs).map((dir,i)=><button key={dir} aria-label={(build?"Cursor ":"Walk ")+dir.slice(5)} onClick={()=>step(dir)}>{"←→↑↓"[i]}</button>)}</div>
+      <small>{build?`Tile ${cursor.x+1}, ${cursor.z+1}`:`WASD · E to use · Tap floor  /  ${pos.x+1}, ${pos.z+1}`}</small>
+    </div>}
     {panel&&(build||mode==="Character")&&createPortal(<fieldset className="design-tools" disabled={busy||moving}>
       {build?<><p>Hold furniture, a window or a door for 3 seconds to move it. Gold arrows mark usable space.</p>
         {port&&<button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-3)}>Move {solo.link}</button>}

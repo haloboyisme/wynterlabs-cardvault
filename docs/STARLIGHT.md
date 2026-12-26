@@ -139,6 +139,10 @@ Record durable changes with actor, target, world, revision, time, before/after, 
 - **Protect edits.** If changes are pending, offer **Save and exit**, **Discard and exit** or **Keep building** before exiting or crossing a doorway. A failed save keeps the draft open. Close stale menus on area changes. Recheck ownership on the server for every edit.
 - **Acceptance checks.** Test both sides of a plot boundary, visits, touch controls, keyboard-only play, chat typing, unsaved edits and lost permissions. Neither the toolbar nor a shortcut can bypass area restrictions.
 
+### In-game devices · 2.7.39
+
+Walk is the starting mode. Use the phone and computer buttons on the room view, or the Actions menu on the avatar and desk respectively. Shared apps include Quests, Games, Journal, Travel and Display. The computer also offers Lighting and Activity. The single-player Cosmic Pairs round is temporary and gives no currency. Travel uses existing room connections. A world map, additional games and social destinations remain future work.
+
 ### Four walls · 2.7.37
 
 In Walk or Build, rotate with the arrows below the scene or the bracket keys. Two walls rise at each corner. Use Reset view or Cards for the front-facing interactive shelf. The camera stays fixed until changed during play.

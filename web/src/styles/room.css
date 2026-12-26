@@ -180,7 +180,7 @@
 .studio33 .shop-grid{grid-template-columns:minmax(0,1fr) clamp(290px,26vw,365px);gap:1.25rem}
 .studio33 .shop-grid>div{min-width:0}
 .studio33.wide-room .shop-grid{grid-template-columns:minmax(0,1fr)}
-.studio33.wide-room .shop-panel{display:none}
+.studio33.wide-room .shop-grid>.shop-panel{display:none}
 .studio33 .shop-panel{border-radius:var(--round);padding:1rem}
 .studio33 .design-tools{display:flex;flex-direction:column;min-width:0}
 .studio33 .design-tools .piece-tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:210px;overflow:auto;padding:.35rem;gap:.55rem}
@@ -256,3 +256,40 @@
 .wall-move label{display:flex;gap:.4rem;align-items:center}
 .wall-move select{min-height:42px}
 .wall-move small{flex-basis:100%}
+
+/* The dock sits outside the canvas hit surface so tapping an app cannot move a piece. */
+.play-screen{position:relative;isolation:isolate}
+.device-dock{position:absolute;left:1.6%;bottom:2.4%;z-index:5;display:flex;gap:5px;padding:4px;background:#121031eb;border:1px solid #9888e4;border-radius:17px;box-shadow:0 3px 0 #110e29}
+.fox-shop .device-dock button{display:flex;align-items:center;gap:.35rem;min-height:43px;padding:.48rem .65rem;border-radius:13px;background:#44327a;color:#ffecfc;border:1px solid #8360bc;font-weight:750}
+.fox-shop .device-dock button:first-child{color:#8bffec;background:#123650;border-color:#428695}
+.device-dock button:hover,.app-grid button:hover{filter:brightness(1.25)}
+.fox-shop dialog.orbit-os{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(94vw,700px);max-width:94vw;max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:5px solid #342754;outline:2px solid #a89cf6;background:radial-gradient(ellipse at 105% 0,#663db0,transparent 65%),linear-gradient(160deg,#21194a,#11132f);padding:clamp(14px,3vw,26px);color:#fff6f4;border-radius:20px;box-shadow:0 9px 0 #100e25,0 24px 80px #080524aa}
+.fox-shop dialog.handset{width:min(92vw,350px);min-height:min(510px,84dvh);border-radius:34px;outline-color:#90fee6}
+.orbit-os::backdrop{background:#090726a6;backdrop-filter:blur(3px)}
+.orbit-os header,.orbit-os footer{display:flex;align-items:center;gap:.6rem;padding:0 0 .65rem;margin:0 0 1rem;border-bottom:1px solid #ad99ff66;color:#8affed;background:none;position:static}
+.orbit-os header strong{font-size:.78rem;letter-spacing:.08em;flex:1}
+.fox-shop .orbit-os header button{font-size:1.5rem;padding:0;width:42px;min-height:42px}
+.orbit-os footer{padding-top:.7rem;border:0;margin:1rem 0 0}
+.orbit-os h2:focus{outline:none}
+.orbit-os fieldset{min-width:0;border:1px solid #7863b0;border-radius:12px}
+.orbit-os .app-grid,.pair-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin:1.3rem 0}
+.handset .app-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fox-shop .app-grid button{display:grid;place-items:center;gap:7px;font-weight:700;font-size:.88rem;background:transparent;color:white;padding:.4rem 0;border:0;box-shadow:none}
+.app-grid svg{width:54px;height:54px;box-sizing:border-box;padding:11px;border-radius:16px;border:2px solid #181638;background:#ffc667;color:#24133d;box-shadow:inset 0 4px #ffffff66,0 4px 0 #130e28}
+.app-grid button:nth-child(2n) svg{background:#83f9dd}
+.app-grid button:nth-child(3n) svg{background:#ff93cc}
+.app-grid button:nth-child(4n) svg{background:#96bdff}
+.fox-shop .pair-grid button{aspect-ratio:4/5;font-size:clamp(1.25rem,4vw,2.4rem);padding:0;background:repeating-linear-gradient(45deg,#483585 0 6px,#533e95 6px 12px);color:white;border:2px solid #c8acff}
+.fox-shop .pair-grid button[aria-pressed=true]{background:#ffda81;color:#281649;border-color:#fff2d4}
+.fox-shop .pair-grid button:disabled{background:#87f2da;opacity:1}
+@media(max-width:760px){
+ .device-dock span{display:none}
+ .fox-shop .device-dock button{padding:.4rem;min-width:42px;justify-content:center}
+ .orbit-os .app-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .studio33 .shop-top h1{font-size:1.18rem}
+ .studio33 .shop-top{padding:.6rem}
+ .studio33 .house-bar{margin-bottom:0}
+ .studio33 .style-dock{margin:.4rem 0}
+ .studio33 .style-dock span{display:none}
+ .studio33 .style-dock button{font-size:.76rem;padding:.36rem}
+}

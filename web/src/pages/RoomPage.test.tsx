@@ -6,6 +6,7 @@ vi.mock("../app/auth",()=>({useAuth:()=>({user:null})}));
 it("lets guests expand a sample shelf without accessing private inventory",()=>{
   const request=vi.spyOn(globalThis,"fetch");
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  fireEvent.click(screen.getByText("Cards"));
   fireEvent.click(screen.getByText("Solar flare"));
   fireEvent.click(screen.getByText("Expand for free"));
   expect(screen.getByText("Spot 4")).toBeVisible();
@@ -38,7 +39,10 @@ it("mixes outfits and edits furniture in a guest room",()=>{
   fireEvent.change(screen.getByLabelText(/Add furniture/),{target:{value:"plant"}});
   click("Place here");
   click("Save layout");
+  fireEvent.click(screen.getByText("Computer"));
+  fireEvent.click(screen.getByText("Activity"));
   expect(screen.getByText("Recent changes (2)")).toBeInTheDocument();
+  click("Close Computer");
   click("Character");
   expect(screen.getByLabelText("Hat")).toHaveValue("crown");
   expect(screen.getByLabelText("Top")).toHaveValue("varsity");
@@ -176,9 +180,12 @@ it("reserves connected wall exits as a floor grows",()=>{
 it("remembers zoom and replays an earned scene without expanding again",()=>{
   cleanup();
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  fireEvent.click(screen.getByText("Cards"));
   fireEvent.click(screen.getByText("Solar flare"));
   fireEvent.click(screen.getByText("Expand for free"));
   fireEvent.click(screen.getByText("Skip"));
+  fireEvent.click(screen.getByText("Phone"));
+  fireEvent.click(screen.getByText("Journal"));
   fireEvent.click(screen.getByText("Scene journal"));
   fireEvent.click(screen.getByText(/Replay · A growing collection/));
   expect(screen.getByText("2/4 displayed")).toBeVisible();
@@ -241,6 +248,8 @@ it("previews, undoes and saves independent finishes without changing the preset"
   expect(screen.getByLabelText("Walls")).toHaveValue("plum");
   expect(screen.getByLabelText("Floor")).toHaveValue("oak");
   expect(button("Neon Arcade")).toHaveAttribute("aria-pressed","true");
+  fireEvent.click(screen.getByText("Computer"));
+  fireEvent.click(screen.getByText("Activity"));
   expect(screen.getByText("Recent changes (1)")).toBeInTheDocument();
 });
 
@@ -371,4 +380,25 @@ it("holds a rendered window for three seconds and saves a bottom-wall preview",(
   }finally{
     cleanup();ctx.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();
   }
+});
+
+it("loads Walk controls, opens apps and isolates room input while playing",()=>{
+  cleanup();
+  render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByLabelText("Walk left")).toBeVisible();
+  expect(screen.queryByLabelText("Find a card")).toBeNull();
+  click("Phone");
+  expect(screen.queryByText("Activity")).toBeNull();
+  click("Games");fireEvent.keyDown(window,{key:"b"});
+  expect(screen.getByText("Walk")).toHaveAttribute("aria-pressed","true");
+  click("Tile 1");click("Tile 2");expect(screen.getByText(/1 turn/)).toBeVisible();
+  click("← All apps");click("Quests");
+  expect(screen.getByRole("dialog",{name:"Phone"})).toContainElement(screen.getByText("Mini gallery"));
+  click("Close Phone");click("Computer");click("Lighting");
+  expect(screen.getByText("Studio lighting & style")).toBeVisible();
+  click("Close Computer");click("Cards");
+  expect(screen.queryByLabelText("Walk left")).toBeNull();
+  expect(screen.getByLabelText("Find a card")).toBeVisible();
 });
