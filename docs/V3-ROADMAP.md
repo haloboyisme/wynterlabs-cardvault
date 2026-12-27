@@ -1,4 +1,88 @@
-# CardVault roadmap — remaining work
+# CardVault and Starlight • Product roadmap
+
+**2.7.62 · Phase 8 implementation. Next priority is observing a first session and improving the weakest interaction.** This plan supersedes earlier phase numbers in the release notes below. Phase numbers identify goals, not deadlines. Collection and scanner work can ship alongside the game.
+
+## What a player should see
+
+Start inside a private, furnished shop. Tap the floor to walk, a visitor to talk, or the phone to explore. Offer one guided project using sample prints. Keep an empty collection fully playable. Let experienced users skip guidance and keep advanced tools inside Build, the phone or a placed computer.
+
+| Goal | Where to go |
+|---|---|
+| Try a first project | Pick a first project → Reading nook or Mini gallery |
+| Follow a story | Phone → Quests for next actions, Journal for memories |
+| Change the room | Build → pick an item → preview → save or cancel |
+| See friends and events | Phone → Travel → Lantern Market |
+| Manage real cards | Collection and Scanner remain separate web pages |
+
+Keep the original, outlined Neon Arcade 3D art, a front-facing three-quarter starting view, four corner locks, player follow and a whole-floor overview. Make primary actions visible on touch. Right-click, long press and controller shortcuts supplement them. Use text with icons, legible contrast, clear focus and restrained animation. Never depend on sound or color alone.
+
+## Where we are
+
+| Phase | Working foundation | Still verify or refine |
+|---|---|---|
+| 1–2 | Private shop, first projects, Journal and rewards | A newcomer can finish without a guide |
+| 3–4 | Custom avatar, furniture, wall tools, saved surfaces, seven floor sizes | Test movement, shadows and replacement across devices |
+| 5–6 | Approach animations, phone, computers, travel and solo venues | Check obstruction, cancellation and returning home |
+| 7 | Six skills, levels through 99, room ranks, tickets and Orbit | Measure pacing, reward duplication and reasons to return |
+| 8 | Shop visitors, four destinations, nine friendship chapters and seasonal lanterns | Playtest dialogue, schedule clarity, display reactions and seasonal rollover |
+
+### Phase 8 playthrough
+
+1. Visit Lantern Market and choose either response with each neighbor. The market rotates stalls every eight hours UTC. All three remain available.
+2. Return home. Help Pax, Ivy and Nova pick prints in order. A clear aisle beside a stocked card shelf or stand lets visitors browse a real display. Quests remains available if aisles are blocked. No card changes hands.
+3. Revisit the neighbors. Light the lanterns in the shown order and finish each story. Each chapter awards one ticket and 50 Projects XP once. A festival clear awards one ticket and 50 Games XP once per UTC day. The order changes with the season. December 24–31 has a holiday theme.
+4. Check Journal after a reload on a signed-in account. Try a wrong lantern, repeated claim and interrupted trip. Check the layout, display, XP and ticket history. Guest progress ends when the preview closes.
+
+## Next solo releases
+
+| Phase | Player outcome | Work and acceptance check |
+|---|---|---|
+| 9 · Homes | Connect, name and revisit rooms | Start with a third room behind a reversible migration. Stable room and object IDs, reciprocal doors and stairs, floor map, templates, undo and recovery. Preserve the shop and greenhouse. Stress-test 250 rooms up to 500 × 500 before raising the cap. |
+| 10 · Items | Build a room with a purpose | Versioned catalog with footprint, mount, rotation, action, approach points, preview, unlock and provenance. Add kitchen, living, bedroom, bath, garden, arcade, shop and architecture sets. Test alignment, grouping, light presets, interactive displays, storage and blocked paths. |
+| 11 · Character and pets | Dress up and train a companion | Expand body and outfit choices, expressions, 24-frame interactions, species and training. Test animation with every outfit. Separate food storage from ordinary drawers. Prototype optional energy and rest without locking out play. |
+| 12 · Skills and shops | Earn something worth using | Add cooking, crafting, business, exploration and pet skills to 99. Introduce NPC shops, recipes and cosmetic unlocks. Record every grant, spend and reversal in an independent ledger before exchange. Test replay, refunds and balance. |
+| 13 · City | Discover a place and bring something home | Interactive travel map, clothing and furniture stores, pet center, park, museum, cinema, mall, bowling alley, beach, boardwalk, stadium and seasonal districts. Each needs an activity, story and obvious exit. |
+| 14 · Activities | Choose a different way to play | Fishing, gardening, cooking, treasure hunts, racing, bowling, pinball, companion contests, original solo card battles, difficulty options and tournaments. Progress must work offline from social features. |
+| 15 · Fit and finish | Play comfortably on different screens | Polish cel shading, lighting, camera occlusion, cutscenes, phone and computer apps. Measure input latency, frame time, battery and memory on iPhone, iPad, desktop, controller browsers and low-power hardware. Offer reduced effects and a lightweight fallback. Publish tested compatibility only. |
+| 16 · Solo acceptance | Enjoy a second session by choice | Observe five new players including non-collectors across touch and desktop. Four should finish a project and explain expansion unaided. Three should start another activity and return within a week unprompted. Verify cross-device saves, reconnect, restore and owner review. Retest failures. |
+
+## Online phases remain closed
+
+Keep solo accounts private. Begin online work only after the [solo acceptance checks](STARLIGHT.md#when-to-start-multiplayer). Never expose a public server on the strength of automated tests alone.
+
+| Phase | Deliverable | Gate before release |
+|---|---|---|
+| 17 | Adult community rules, least-privilege admins, reports, blocks, appeals, anti-bot limits and incident recovery | Test moderation, access boundaries, audit integrity, rollback and restore. No sexual content or killing. |
+| 18 | Opt-in profiles, friends, messages, social skills | Private defaults, audience previews, block and delete controls |
+| 19 | Invited rooms, shared lounges and world map | Guests cannot change possessions. Test disconnect and capacity handling. |
+| 20 | Separate physical trade proposals and digital transfers | Ownership checks, two confirmations, escrow, disputes, receipts and atomic settlement. Scanning alone never proves ownership. |
+| 21 | Shared games and card tables | Private hands, agreed formats, reconnect and fair play. Add third-party games only with appropriate rights. |
+| 22 | Official ranked seasons and scheduled tournaments | Server-authoritative results, anti-cheat review and appeals |
+| 23 | Open-source hosting and local extensions | Publish contribution and licensing guidance, versioned APIs and isolated add-ons. No shared database credentials. Local assets never enter official ranks. |
+| 24 | Approved verifiers and governance | Provenance, revocation, server trust lists, elections, audit and conflict rules |
+| 25 | Optional payments and public launch | Keep core play free. Publish costs and vote records. No paid competitive advantage. Test refunds and operational readiness. |
+
+## Collection and hardware track
+
+- **Capture** — Real cameras, foil and glare trials, auto-crop, batch review, feeder calibration, jams and safe recovery.
+- **Manage** — Smart folders, saved searches, duplicates, selling inventory, sealed products, graded cards and certificates.
+- **Understand** — Portfolio history, missing observations, gains, privacy and reconciliation. Verify email alerts and password reset delivery.
+- **Share** — Private-by-default collection links, limited profiles, accessibility, site-wide navigation and a later scan/display/trade mobile companion.
+- **Operate** — Diagnostics, certificate trust, backup restore drills, admin history, scanner firmware, tabletop simulation and wireless ownership. Never commit secrets or recovery files.
+
+## How work ships
+
+Preserve existing data, features and the separate collection workflow. Test new and furnished accounts, guest isolation, replay, invalid input and touch controls. Keep server validation and a bounded audit trail. Verify a restore before production upgrades. Compare account counts, collection quantities and service health afterward. Keep implementation, device testing and player acceptance separate in every release note.
+
+Design references for this iteration include [Webkinz mobile room controls](https://webkinznewz.ganzworld.com/announcements/rooms-now-available-on-the-webkinz-mobile-app/), [RuneScape activity tracking](https://rs.runescape.com/de/news/19751-december-2nd-mega-patch-notes) and [Microsoft guidance on teaching controls](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/109). These are interaction references. Keep original characters, art, layout and stories.
+
+See [detailed design and recovery notes](STARLIGHT.md) and [release history](../CHANGELOG.md).
+
+---
+
+## Historical notes and retained specifications
+
+The dated notes below preserve earlier plans, feature history and hardware requirements. Use the phase table above for current priorities.
 
 ## 2.7.59 — Room to grow
 

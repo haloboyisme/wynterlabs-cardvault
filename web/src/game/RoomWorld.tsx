@@ -33,6 +33,12 @@ type Props={advanced:()=>void;effects:Effects;playArcade:()=>void;cardNames:Reco
 export function World({advanced,effects,playArcade,cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
+  const [tank,feed]=useState<number|null>(null);
+  useEffect(()=>{
+    if(tank===null)return;
+    const timer=setTimeout(()=>feed(null),3600);
+    return ()=>clearTimeout(timer);
+  },[tank]);
   const [run,sprint]=useState(false);
   const port:Port=solo.ports?.[solo.here]??local.entry??["front",8];
   const display:Port=local.showcase??["front",5];
@@ -111,8 +117,9 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
   const roomCapacity=32+16*Math.max(0,local.size-3);
   const guest=customer(solo);
-  const aislePath=useMemo(()=>aisle(layout,arrival),[layout,arrival.x,arrival.z]);
+  const aislePath=useMemo(()=>aisle(layout,arrival,bounds),[layout,arrival.x,arrival.z,bounds]);
   const lastGuest=useRef<Point|null>(null),pauseGuest=useRef(0);
+  const favoriteCard=layout.find(p=>p.display?.length&&aislePath.length&&Math.hypot(p.x-aislePath[1].x,p.z-aislePath[1].z)===1)?.display?.[0];
   const [conversation,focusGuest]=useState(false);
   useEffect(()=>{if(!deviceOpen)focusGuest(false);},[deviceOpen]);
   const pocket=pocketAfter(design,layout);
@@ -414,6 +421,12 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         for(let i=0;i<4;i++)scene.box(0,.06,i*.09-.14,.09+i*.09,.04,.08,0xffce58);
       }
     }
+    if(mode==="Walk"&&tank!==null&&layout[tank]?.kind==="aquarium"){
+      const fish=layout[tank];
+      scene.at(fish.x,fish.z,fish.turn*Math.PI/2);scene.id=tank;
+      for(let i=0;i<6;i++)scene.ball(.28*Math.sin(i*3.8),1.44-((now/2200+i*.16)%1)*.6,.37,.034,.034,.034,0xffda65);
+      scene.id=-1;
+    }
     if(mode==="Walk"&&guest&&aislePath.length&&!photo){
       const spot=browseAt(aislePath,simple?2000:now);
       const visitor=now<pauseGuest.current&&lastGuest.current?{...lastGuest.current,phase:0,yaw:0}:spot;
@@ -499,7 +512,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   cameraGround.current=ground;
   useEffect(()=>{
     if(!path.current.length&&!cancelClip.current)paint(position.current.x,position.current.z,direction.current,0);
-  },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow,guest?.name]);
+  },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow,guest?.name,tank]);
   useEffect(()=>{
     if(simple||emote||mode!=="Walk"||photo||deviceOpen||!scene)return;
     const timer=window.setInterval(()=>{
@@ -627,7 +640,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     const p=lastGuest.current;
     if(!guest||!p)return;
     pauseGuest.current=performance.now()+15000;
-    const x=Math.round(p.x),z=p.z;
+    const x=Math.round(p.x),z=Math.round(p.z);
     approachObject([{x:x-1,z},{x:x+1,z},{x,z:z+1},{x,z:z-1}],
       at=>Math.atan2(p.x-at.x,p.z-at.z),()=>animate("Reach",undefined,()=>{
         focusGuest(true);openApps("Phone",true);
@@ -676,6 +689,10 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     },item.kind+layout.indexOf(item)+(computer?"app":""));
     function use(){
       if(storeNames[item.kind])viewFixture(layout.indexOf(item));
+      else if(model==="aquarium"){feed(layout.indexOf(item));inspect("The fish dart up for a snack.");}
+      else if(model==="pedestal"){gesture("Cheer");inspect("The prism catches the neon light.");}
+      else if(model==="gumball"){gesture("Cheer");inspect("A capsule pops open. Inside is a tiny paper star.");}
+      else if(model==="jukebox"){gesture("Wave");inspect("The jukebox flashes in time with your wave.");}
       else if(model==="console")playArcade();
       else if(computer)openApps("Computer");
       else if(model==="case")setMode("Cards");
@@ -985,8 +1002,10 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
       const selectItem=()=>{tab("Build");point({x:item.x,z:item.z});pick(id);choose("");};
       const model=addons[item.kind]?.model??item.kind;
       const pose=model.endsWith("bed")?"Rest":["chair","stool","sofa"].includes(model)?"Sit":"";
-      const info:Record<string,string>={...storeNames,computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
+      const info:Record<string,string>={...storeNames,aquarium:"Fish tank",pedestal:"Crystal display",gumball:"Capsule dispenser",jukebox:"Retro jukebox",computer:"Desktop computer",laptop:"Laptop",clock:"Grandfather clock",bonsai:"Miniature tree",vase:"Flower arrangement",console:"Arcade cabinet",drawer:"Non-food inventory",sofa:"Three seats",wardrobe:"Change outfits",table:"Dining table",longbed:"Long bed",chair:"Upholstered seat",stool:"Round seat",bed:"Cushioned daybed",desk:"Writing desk",books:"Book collection",lamp:"Accent light",case:"Display cabinet",speaker:"Stereo speaker",plant:"Potted greenery"};
       const use:Option[]=[["Examine",()=>inspect(title+" · "+info[model]+" · "+size(item).join(" × ")+" · "+(pose?pose+" or stand up. ":"Decorative. ")+"Move, rotate or pocket in your room.")]];
+      const activity:Record<string,string>={aquarium:"Feed fish",gumball:"Try dispenser",pedestal:"Admire prism",jukebox:"Wave to the beat"};
+      if(activity[model])use.unshift([activity[model],()=>interact(item)]);
       if(model==="console")use.unshift(["Play Cosmic Pairs",()=>interact(item)]);
       if(storeNames[item.kind])use.unshift(["Browse display",()=>interact(item)]);
       if(item.kind==="drawer")use.unshift(["Open drawer",()=>interact(item)]);
@@ -1298,7 +1317,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         {!build&&mode!=="Character"&&["Wave","Cheer"].map(name=><button key={name} onClick={()=>{stopWalking();sit(null);gesture(name);}}>{name}</button>)}
       </>}
     </div>
-    {questPanel&&mode==="Walk"&&createPortal(<><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/><Mastery conversation={conversation} solo={solo} task={task} busy={busy} /></>,questPanel)}
+    {questPanel&&mode==="Walk"&&createPortal(<><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/><Mastery featured={favoriteCard?cardNames[favoriteCard]:undefined} conversation={conversation} solo={solo} task={task} busy={busy} /></>,questPanel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>

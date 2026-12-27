@@ -1,3 +1,4 @@
+import {MarketFinale,friendship,neighbors,names} from "./Market";
 import {prints} from "./quest";
 import {useState} from "react";
 import {dates,games} from "./arcade";
@@ -25,7 +26,10 @@ export function chapters(s:Solo){
   const city:Entry[]=Object.entries(games).map(([k,name])=>[name,cleared.some(id=>id===k)]);
   const stars:Entry[]=["First light","Radio silence","Home signal"].map((name,i)=>[name,(s.arcade?.stars??0)>i]);
   requests.push(["Shop · Returning customer",s.arcade?.regularDay===day]);
-  return {"Observatory":stars,"Main story":main,"Side stories":side,"Daily requests":requests,"Daily games":city,"Add-ons":[] as Entry[]};
+  const market:Entry[]=neighbors.flatMap(who=>[1,2,3].map((chapter):Entry=>[
+    names[who]+" · Chapter "+chapter,(s.arcade?.bonds?.[who]?.length??0)>=chapter]));
+  requests.push(["Market · Light the lanterns",s.arcade?.festivalDay===day]);
+  return {"Lantern Market":market,"Observatory":stars,"Main story":main,"Side stories":side,"Daily requests":requests,"Daily games":city,"Add-ons":[] as Entry[]};
 }
 function Ring({list}:{list:Entry[]}){
   const percent=Math.round(100*list.filter(([,done])=>done).length/list.length);
@@ -50,6 +54,12 @@ export function Journal({solo,completed=false}:{solo:Solo;completed?:boolean}){
         {!visible.length&&<p>{list.length?"No matching quests.":"No add-on quests available."}</p>}
         {visible.map(([title,done])=><p key={title} className={done?"earned":""}><span aria-label={done?"Completed":"Unfinished"}>{done?"✓":"○"}</span> {title}</p>)}
       </details>;
+    })}
+    {filter!=="Unfinished"&&<MarketFinale data={solo.arcade??{}}/>}
+    {filter!=="Unfinished"&&neighbors.map(who=>{
+      const bond=friendship(solo.arcade??{},who);
+      return bond.path&&<details key={who}><summary>{names[who]} · {bond.level}</summary>
+        {bond.memories.map(text=><p key={text}>{text}</p>)}</details>;
     })}
     {filter!=="Unfinished"&&[solo.room,solo.other?.room].map((r,i)=>r?.center&&<p key={i}>
       {(i===0)===(solo.here==="shop")?"Shop":"Greenhouse"} · Mini gallery · {r.cards.map(k=>(k===r.center?"★ ":"")+prints[k]).join(" · ")}

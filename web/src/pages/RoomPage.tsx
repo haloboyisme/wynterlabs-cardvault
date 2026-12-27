@@ -1,3 +1,4 @@
+import "../styles/phase8.css";
 import {canExpand,ExpansionDialog} from "../game/Planner";
 import {Awards,Requests} from "../game/Requests";
 import {Observatory} from "../game/Observatory";
@@ -35,7 +36,7 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 
 function Shop({demo}:{demo:boolean}){
   const effects=useRoomEffects();
-  const [away,travel]=useState<"enter"|"cafe"|"observatory"|null>(null);
+  const [away,travel]=useState<"enter"|"cafe"|"observatory"|"market"|null>(null);
   const [arcade,playArcade]=useState(false);
   const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:{...initial(),xp:{cards:25}},avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
@@ -155,7 +156,7 @@ function Shop({demo}:{demo:boolean}){
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
-  async function visit(enter:"enter"|"cafe"|"observatory"|null){
+  async function visit(enter:"enter"|"cafe"|"observatory"|"market"|null){
     if(busy||mode!=="Walk"||draft)return;
     if(await task("visit",enter??"leave")){
       closeDevice();focusRoom(false);travel(enter);
@@ -171,12 +172,16 @@ function Shop({demo}:{demo:boolean}){
         {available.length>30&&<small>First 30 of {available.length}. Type to narrow the list.</small>}
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
         </div>;
-  const style="arcade";
+  const style="arcade starlight-home";
+  const newcomer=!local.project&&!local.done.length;
+  const bonds=Object.values(solo.arcade?.bonds??{}).join("").length;
   return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-4 fur-"+room.avatar}>
     {!device&&moments.scene}
     {expanding&&<ExpansionDialog solo={solo} layout={room.layout} task={task} busy={busy} close={()=>expandRoom(false)} notice={notice}/>}
     {(device||arcade)&&<Devices goals={<><Goals data={solo.arcade??{}}/><Requests solo={solo} task={task} busy={busy} layout={room.layout}/></>} lounge={<section>
       <h3>Starlight City</h3>
+      <button className="city-stop neon-stop" aria-label="Visit Lantern Market" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("market")}>
+        <span aria-hidden="true">✧</span><strong>Visit Lantern Market</strong><small>Meet neighbors · Light the lanterns</small></button>
       <button className="city-stop neon-stop" aria-label="Visit Arcade Lounge" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("enter")}>
         <span aria-hidden="true">✦</span><strong>Visit Arcade Lounge</strong><small>Puzzle cabinets · Pip’s prizes</small></button>
       <button className="city-stop moon-stop" aria-label="Visit Card Café" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("cafe")}>
@@ -225,12 +230,10 @@ function Shop({demo}:{demo:boolean}){
       <button disabled={busy} onClick={()=>{
         focusRoom(false);gate.current?.("Phone");
       }}>Phone · Quests</button>
+      <button aria-pressed={wide} disabled={mode!=="Walk"} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
       <details><summary>Floor plan</summary><p>★ Card shop {solo.other?" — "+solo.link+" — Greenhouse":" · Earn a permit to connect a greenhouse"}</p>
         {solo.other&&<button disabled={busy} onClick={()=>gate.current?.("Travel")}>{solo.here==="shop"?"Enter greenhouse":"Go home"}</button>}
       </details>
-    </div>
-    <div className="style-dock">
-      <button aria-pressed={wide} disabled={mode!=="Walk"} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
     {draft&&<Finishes slots={room.slots.map((id,i)=>id?cards[id]:"Spot "+(i+1))} lockView={lockView} showcase={local.showcase} port={solo.ports?.[solo.here]??local.entry??["front",8]} value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
       bounds={sizes[local.size-1]} presets={solo.presets??[]} save={name=>void edit({action:"surfaces",surfaces:draft,value:name})}/>}
@@ -268,6 +271,13 @@ function Shop({demo}:{demo:boolean}){
       <fieldset disabled={busy} className="shop-panel">
         {mode!=="Walk"&&<h2>{mode==="Cards"?"Spot "+(slot+1):mode==="Build"?"Room builder":"Your character"}</h2>}
         {mode!=="Cards"&&mode!=="Walk"&&<p>{mode==="Build"?"Use the tools in this panel to move, rotate or add furniture.":"Mix hair, clothes and accessories in this panel."}</p>}
+        {mode==="Walk"&&!draft&&<aside className="welcome-card">
+          <small>✦ {newcomer?"START HERE":"STARLIGHT CITY"}</small>
+          <h2>{newcomer?"Make this place yours":"Lantern Market"}</h2>
+          <p>{newcomer?"Tap the floor to walk. Tap a visitor to chat. Try a first project with free prints.":"Open Phone → Travel to meet neighbors and light the lanterns."}</p>
+          {newcomer?<button onClick={()=>gate.current?.("Phone")}>Pick a first project</button>:<>
+            <progress aria-label="Neighbor stories" max={9} value={bonds}/><small>{bonds} of 9 chapters</small></>}
+        </aside>}
         <div ref={setPanel}/>
         {mode==="Cards"&&!device&&cardPicker}
         <div role="status">{busy?"Saving…":notice}</div>

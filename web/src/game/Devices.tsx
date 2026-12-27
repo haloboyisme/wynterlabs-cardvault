@@ -110,7 +110,9 @@ export function Devices({lounge,goals,effects,arcade,inventory,solo,task,achieve
         setHistoryOnly(false);launch(name);
       }}>{name==="Journal"?<StoryRing solo={solo}/>:<Icon name={name}/>}{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
-    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/>{goals}<button className="journal-link" onClick={()=>{setHistoryOnly(true);launch("Journal");}}>View completed quests in Journal</button></fieldset>{scene}</>}
+    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/>{Object.values(solo.arcade?.bonds??{}).join("").length<9&&<details className="quest-fold">
+        <summary>Lantern Market · Meet the neighbors</summary><p>Visit each stall. Help neighbors in your shop and light the lanterns to finish their stories. Each chapter earns 50 Projects XP and one ticket.</p>
+        <button onClick={()=>launch("Travel")}>Choose destination</button></details>}{goals}<button className="journal-link" onClick={()=>{setHistoryOnly(true);launch("Journal");}}>View completed quests in Journal</button></fieldset>{scene}</>}
     {app==="Inventory"&&inventory}
     {app==="Skills"&&<Skills solo={solo}/>}
     {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}

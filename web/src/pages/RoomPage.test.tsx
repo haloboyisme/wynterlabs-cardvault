@@ -1058,3 +1058,25 @@ it("traces three Observatory signals and comes home with the build controls",asy
     await screen.findByText("Build");
   }finally{cleanup();}
 },15000);
+
+import {festival} from "../game/Market";
+it("lets a new guest meet Pax, light the seasonal lanterns and come home",async()=>{
+  cleanup();
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    click("Phone");click("Travel");click("Visit Lantern Market");
+    await screen.findByText("Lantern Market");
+    click("Pax");await screen.findByText("A lightning bolt");click("A lightning bolt");
+    expect(await screen.findByText(/The bolt splits/)).toBeVisible();
+    click("Close");click("Light lanterns");
+    await screen.findByText("Moon");
+    for(const c of festival().order)click(["Moon","Leaf","Star","Wave"][+c]);
+    click("Collect 50 Games XP + 1 ticket");
+    expect(await screen.findByText(/You lit the lanterns/)).toBeVisible();
+    click("Close");click("Return home");
+    await screen.findByText("Starlight Card Shop");
+    click("Phone");click("Journal");
+    expect(await screen.findByText(/Pax · Acquaintance/)).toBeInTheDocument();
+  }finally{cleanup();}
+});

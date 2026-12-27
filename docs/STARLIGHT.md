@@ -1,5 +1,12 @@
 # Starlight • the CardVault game roadmap
 
+## Phase 8 · 2.7.62
+
+Use the [current roadmap](V3-ROADMAP.md) for delivery order, acceptance checks
+and the Lantern Market walkthrough. Earlier release notes below describe the
+version named in each section. Preserve the detailed feature specifications
+when implementing the new phase order.
+
 ## 2.7.59 — Room to grow
 
 After both projects and the greenhouse connection, earn ranks 4–7 through

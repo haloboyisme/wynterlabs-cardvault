@@ -47,7 +47,7 @@ def play(s, action, value, event, now=None):
     a = s.setdefault("arcade", {})
     event.update(location=a.get("venue", "arcade"))
     if action == "visit":
-        if value not in ("enter", "leave", "cafe", "observatory"):
+        if value not in ("enter", "leave", "cafe", "observatory", "market"):
             raise ValueError("Unknown destination.")
         if value != "leave":
             a["visits"] = a.get("visits", 0) + 1
@@ -165,7 +165,33 @@ def mastery(room, action, value, event):
     r = s["room"]
     guests, stage = a.get("guests", 0), a.get("training", 0)
     now = datetime.now(timezone.utc)
-    if action == "chart":
+    if action in ("friend", "festival"):
+        if a.get("venue") != "market":
+            raise ValueError("Visit Lantern Market first.")
+        event["location"] = "market"
+        if action == "festival":
+            day = now.date().isoformat()
+            order = ("2013", "1302", "3120", "0231")[(now.month % 12) // 3]
+            if value != day + ":" + order or a.get("festivalDay") == day:
+                raise ValueError("Check today’s lanterns. One reward per UTC day.")
+            a["festivalDay"] = day
+            a["festivals"] = a.get("festivals", 0) + 1
+            item = "Lantern festival"
+        else:
+            who, _, reply = value.partition(":")
+            if who not in ("pax", "ivy", "nova") or len(reply) != 2 or reply[1] not in "ab":
+                raise ValueError("Choose a neighbor and a reply.")
+            history = a.get("bonds", {}).get(who, "")
+            step = len(history)
+            if step >= 3 or reply[0] != str(step):
+                raise ValueError("Reopen this conversation.")
+            if step == 1 and a.get("guests", 0) <= ("pax", "ivy", "nova").index(who):
+                raise ValueError("Help this neighbor choose a print in your shop first.")
+            if step == 2 and not a.get("festivals"):
+                raise ValueError("Light the lanterns at the market first.")
+            a.setdefault("bonds", {})[who] = history + reply[1]
+            item = f"{who.title()} · chapter {step + 1}"
+    elif action == "chart":
         index = a.get("stars", 0)
         # Each row stores the ordered beacons, including start and finish.
         charts = ("0c", "076c", "095af3")

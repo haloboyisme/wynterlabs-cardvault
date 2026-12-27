@@ -1,0 +1,26 @@
+.fox-shop.studio33.starlight-home .shop-top{padding:.55rem 1rem;gap:.5rem;background:linear-gradient(110deg,#25204d,#47276f);border-bottom:1px solid #8554c5}
+.studio33.starlight-home .shop-top h1{font-size:clamp(1.05rem,2.1vw,1.55rem);margin:0;transform:none;letter-spacing:-.02em}
+.starlight-home .shop-top strong{font-size:.75rem}
+.studio33.starlight-home .house-bar{padding:.35rem .75rem;align-items:center}
+.starlight-home .house-bar>div{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .9rem}
+.starlight-home .house-bar>button[aria-pressed]{background:#272242;color:#f6eaff}
+.starlight-home .house-bar>button[aria-pressed=true]{border-color:#63ffe6}
+.starlight-home .welcome-card{padding:1rem;background:linear-gradient(145deg,#332456,#211938);border-radius:16px;border:1px solid #7254a0;margin-bottom:.8rem}
+.starlight-home .welcome-card h2{font-size:1.17rem;margin:.45rem 0}
+.starlight-home .welcome-card p,.market-story p{font-size:1rem;line-height:1.5;margin:.65rem 0;color:#f3edff}
+.starlight-home .welcome-card small,.market-story strong{color:#8affeb;font-weight:800;letter-spacing:.05em}
+.starlight-home .welcome-card progress{display:block;width:100%;accent-color:#62ffe3;margin:.6rem 0}
+.starlight-home .welcome-card button,.market-story button[aria-pressed=true]{background:#7dffe6;color:#19142d;font-weight:800;opacity:1}
+.fox-shop .market-story{display:grid;gap:.6rem;padding:.8rem;border-radius:1rem;background:linear-gradient(135deg,#302053,#171631)}
+.fox-shop .market-story button,.starlight-home .mode-tabs button,.starlight-home .house-bar button{min-height:44px}
+.fox-shop .market-story button:focus-visible,.starlight-home button:focus-visible{outline:3px solid #ffce72;outline-offset:2px}
+@media(max-width:680px){
+ .studio33.starlight-home .shop-top{padding:.45rem .55rem}
+ .starlight-home .shop-top nav{gap:.35rem}
+ .starlight-home .shop-top a{padding:.45rem;font-size:.8rem}
+ .studio33.starlight-home .house-bar{gap:.25rem;padding:.45rem}
+ .starlight-home .house-bar>div{width:100%;font-size:.85rem}
+ .starlight-home .house-bar :is(button,summary){padding:.45rem;font-size:.8rem}
+ .starlight-home .house-bar>button{flex:1}
+ .starlight-home .mode-tabs{gap:.2rem}
+}

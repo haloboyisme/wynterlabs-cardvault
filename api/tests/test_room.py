@@ -460,3 +460,35 @@ class RoomTests(unittest.TestCase):
         for key in ("grand-solid", "double-unknown", "double-grand-lake"):
             with self.assertRaises(AppError):
                 self.edit("surfaces", surfaces={"hang:left:3": key})
+
+    def test_market_story_gates_replay_and_home(self):
+        from datetime import datetime, timezone
+        before = room_view(self.data, self.keys)
+        with self.assertRaises(AppError):
+            self.edit("friend", value="pax:0a")
+        self.edit("visit", value="market")
+        self.edit("friend", value="pax:0b")
+        for reply in ["pax:0a", "pax:1b", "pax:2a", "unknown:0a"]:
+            with self.assertRaises(AppError):
+                self.edit("friend", value=reply)
+        self.edit("visit", value="leave")
+        self.edit("host", value="rain")
+        self.edit("visit", value="market")
+        self.edit("friend", value="pax:1a")
+        with self.assertRaises(AppError):
+            self.edit("friend", value="pax:2b")
+        now = datetime.now(timezone.utc)
+        code = now.date().isoformat() + ":" + ("2013", "1302", "3120", "0231")[(now.month % 12) // 3]
+        with self.assertRaises(AppError):
+            self.edit("festival", value=code[:-1])
+        self.edit("festival", value=code)
+        with self.assertRaises(AppError):
+            self.edit("festival", value=code)
+        self.edit("friend", value="pax:2b")
+        self.edit("visit", value="leave")
+        saved = room_view(self.data, self.keys)
+        self.assertEqual(saved["layout"], before["layout"])
+        self.assertEqual(saved["solo"]["arcade"]["bonds"], {"pax":"bab"})
+        self.assertEqual(saved["solo"]["arcade"]["tickets"], 5)
+        self.assertEqual(saved["solo"]["xp"]["projects"], 200)
+        self.assertEqual(saved["solo"]["xp"]["games"], 50)

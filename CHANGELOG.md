@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.62 — Lantern Market
+
+Travel to a solo 3D market. Three neighbors remember choices across nine
+chapters. Light seasonal lanterns for a daily reward. Visitors can browse
+stocked displays. The shop has a compact header, a first-project shortcut
+and new object interactions. Journal records friendships. See the revised
+roadmap for acceptance checks. Multiplayer remains disabled.
+
 ## 2.7.61 — Windows and arcade décor
 
 Single, double and grand frames keep their proportions and scenery when moved.

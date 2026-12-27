@@ -2,7 +2,7 @@ import {useState} from "react";
 import {level,total} from "./Skills";
 import type {Solo,TaskFn} from "./solo";
 
-type Props={conversation?:boolean;solo:Solo;task:TaskFn;busy:boolean};
+type Props={featured?:string;conversation?:boolean;solo:Solo;task:TaskFn;busy:boolean};
 const guests=[
   ["Pax","I skate across the sky and bring showers. Which print is mine?","rain"],
   ["Ivy","I want something green that unfurls in the shade.","leaf"],
@@ -34,7 +34,7 @@ function Course({stage,task,busy}:Pick<Props,"busy"|"task">&{stage:number}){
   </article>;
 }
 
-export function Mastery({solo,task,busy,conversation}:Props){
+export function Mastery({solo,task,busy,conversation,featured}:Props){
   const [hint,say]=useState("");
   const a=solo.arcade??{},n=a.guests??0,t=a.training??0,r=solo.room;
   const titles=["Specialty","Showcase","Landmark","Masterwork"];
@@ -57,6 +57,7 @@ export function Mastery({solo,task,busy,conversation}:Props){
       ref={node=>{if(node&&conversation)node.scrollIntoView?.({block:"nearest"});}}>
       <summary>{n===3?"Daily visit · Help":"Help"} {customer[0]} choose a print · 50 Projects XP + 1 ticket</summary>
       <strong>{customer[0]} · Shop counter</strong>
+      {featured&&<p>“{featured} {["would look great on my board!","reminds me of my garden.","belongs in my star atlas."][n<3?n:Math.floor(Date.parse(day)/86400000)%3]}”</p>}
       <p>“{customer[1]}”</p>
       {Object.entries({leaf:"Fern spirit",moon:"Moon hare",rain:"Cloud skater"}).map(([id,name])=>
         <button key={id} disabled={busy} onClick={()=>{

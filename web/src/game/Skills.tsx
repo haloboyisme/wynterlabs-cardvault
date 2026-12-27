@@ -21,12 +21,12 @@ export function guestSkills(s:Solo,slots:(string|null)[],layout:{display?:string
   s.blooms=[...new Set([...(s.blooms??[]),...rooms.map(r=>r.seed).filter(Boolean)])];
   const old=s.xp??{};
   s.xp={
-    games:Math.min(threshold(99),50*((s.arcade?.training??0)+(s.arcade?.stars??0))+(s.wins??0)*50+(s.arcade?.clears??0)*25),
+    games:Math.min(threshold(99),50*((s.arcade?.festivals??0)+(s.arcade?.training??0)+(s.arcade?.stars??0))+(s.wins??0)*50+(s.arcade?.clears??0)*25),
     cards:25*Math.max(shown.size,slots.length-2),
     design:25*(s.presets?.length??0),
     building:(s.other?50:0)+25*rooms.reduce((n,r)=>n+r.size-1,0),
     gardening:25*s.blooms.length,
-    projects:50*((s.arcade?.regulars??0)+(s.arcade?.guests??0)+rooms.reduce((n,r)=>n+Math.max(0,r.rank-3),0))+100*rooms.reduce((n,r)=>n+r.done.length,0)
+    projects:50*(Object.values(s.arcade?.bonds??{}).join("").length+(s.arcade?.regulars??0)+(s.arcade?.guests??0)+rooms.reduce((n,r)=>n+Math.max(0,r.rank-3),0))+100*rooms.reduce((n,r)=>n+r.done.length,0)
   };
   const bonuses:Record<string,number>={};
   for(const k of Object.keys(s.xp)){

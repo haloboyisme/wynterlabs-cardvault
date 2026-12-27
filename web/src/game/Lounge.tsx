@@ -1,3 +1,5 @@
+import {MarketFinale,Conversation,festival,Lanterns,neighbors,names as residents,type Neighbor} from "./Market";
+import {visitorLook} from "./visitors";
 import {Journal} from "./Journal";
 import {Awards,Requests,drawOrbit} from "./Requests";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -12,8 +14,8 @@ import {preference} from "./camera";
 import {stride,timeline,type Effects} from "./motion";
 import "../styles/lounge.css";
 
-type Station=Game|"pairs"|"computer"|"host"|"rival"|"sofa"|"phone"|"exit";
-const names={...games,pairs:"Cosmic Pairs",computer:"Computer",host:"Pip’s prize counter",rival:"Mina · Card coach",sofa:"Chill corner",phone:"Phone",exit:"Return home"};
+type Station=Game|Neighbor|"lanterns"|"pairs"|"computer"|"host"|"rival"|"sofa"|"phone"|"exit";
+const names={...games,...residents,lanterns:"Light lanterns",pairs:"Cosmic Pairs",computer:"Computer",host:"Pip’s prize counter",rival:"Mina · Card coach",sofa:"Chill corner",phone:"Phone",exit:"Return home"};
 const lounge:(Piece&{use:Station})[]=[
   ...(["lights","rail","pairs","lights","rail","pairs"] as const).map((use,i)=>({
     kind:"console",x:i,z:1,turn:0,use,tint:["#ff50c9","#66f6da","#ffb94c"][i%3]})),
@@ -31,6 +33,20 @@ const cafe:typeof lounge=[
   {kind:"rival",x:3,z:1,turn:0,use:"rival"},
   {kind:"host",x:10,z:5,turn:0,use:"host"}
 ];
+function bazaar(shift:number):typeof lounge{
+  const stalls:typeof lounge=[
+    {kind:"pedestal",x:5,z:2,turn:0,use:"lanterns"},
+    {kind:"sofa",x:1,z:6,turn:0,use:"sofa"},
+    {kind:"console",x:9,z:5,turn:0,use:"lights"},
+    {kind:"aquarium",x:0,z:1,turn:0,use:"lanterns"},
+    {kind:"gumball",x:10,z:1,turn:0,use:"lanterns"}
+  ];
+  for(let i=0;i<3;i++){
+    const use=neighbors[(i+shift)%3];
+    stalls.push({kind:use,x:[2,5,8][i],z:[2,3,2][i],turn:0,use});
+  }
+  return stalls;
+}
 const npc=starter().look;
 const entrance={x:5,z:6};
 const titles=Object.keys(games) as Game[];
@@ -49,7 +65,7 @@ function Scores({data:a}:{data:Arcade}){
   return <section><h3>Personal bests</h3>{titles.map(k=><p key={k}>{games[k]} · {a.best?.[k]??"—"}</p>)}</section>;
 }
 
-type Props={layout:Piece[];place:"enter"|"cafe";travel:(place:"enter"|"cafe")=>void;solo:Solo;task:TaskFn;busy:boolean;notice:string;look:Look;addons:Addons;effects:Effects;leave:()=>void;demo:boolean};
+type Props={layout:Piece[];place:"enter"|"cafe"|"market";travel:(place:"enter"|"cafe")=>void;solo:Solo;task:TaskFn;busy:boolean;notice:string;look:Look;addons:Addons;effects:Effects;leave:()=>void;demo:boolean};
 function Challenge({game,data:a,task,busy}:{game:Game;data:Arcade;task:TaskFn;busy:boolean}){
   const [moves,set]=useState("");
   const round=a.round?.game===game?a.round:null;
@@ -87,15 +103,36 @@ function Challenge({game,data:a,task,busy}:{game:Game;data:Arcade;task:TaskFn;bu
 }
 
 export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,effects,leave,demo}:Props){
-  const coffee=place==="cafe",stations=coffee?cafe:lounge;
-  const choices:Station[]=coffee?["duel","draft","rival","host","sofa"]:["lights","rail","draft","pairs","host","rival","sofa"];
+  const market=place==="market",coffee=place==="cafe";
+  const [shift]=useState(()=>Math.floor(new Date().getUTCHours()/8));
+  const stations=useMemo(()=>market?bazaar(shift):coffee?cafe:lounge,[market,coffee,shift]);
+  const fest=festival();
+  const choices:Station[]=market?["lanterns",...neighbors,"lights","sofa"]:coffee?["duel","draft","rival","host","sofa"]:["lights","rail","draft","pairs","host","rival","sofa"];
   const a=solo.arcade??{},canvas=useRef<HTMLCanvasElement>(null),pos=useRef(entrance),cancel=useRef<()=>void>(()=>{});
   const [panel,show]=useState<Station|null>(null),[heading,headingTo]=useState(""),[phone,app]=useState(""),[hint,tell]=useState("");
   const [rest,sit]=useState(false),dialog=useRef<HTMLDialogElement>(null);
   const low=preference("detail","Medium")==="Low";
   const scene=useMemo(()=>{
     if(typeof ImageData==="undefined")return null;
-    const base=roomMesh(stations.slice(0,-2),coffee?3:4,{},false,initial(),undefined,low?"Low":"Medium");
+    const room=initial();
+    if(market)room.room.surfaces={floor:"slate",wall:"laser",windows:"dusk",roof:"stars",rug:"off"};
+    const base=roomMesh(stations.slice(0,market?-3:-2),coffee?3:4,{},false,room,undefined,low?"Low":"Medium");
+    if(market){
+      base.at(0,0);
+      const lit=a.festivalDay===fest.day;
+      base.id=0;
+      for(let i=0;i<11;i++){
+        base.at(i,0);
+        const y=3.25-.26*Math.abs(Math.sin(i*.67));
+        base.box(0,y,.05,1,.036,.04,0x342248);
+        base.ball(0,y-.23,.05,.17,.21,.16,lit?fest.color:0x87598f);
+        base.box(0,y-.45,.05,.2,.06,.17,0xffc865);
+      }
+      stations.forEach((p,id)=>{
+        const n=neighbors.indexOf(p.use as Neighbor);
+        if(n>=0)actor(base,visitorLook(n).look,{},p.x,p.z,0,0,"Wave",0,0,1,0,id);
+      });
+    }
     for(const [id,p] of stations.entries())if(p.use==="host"||p.use==="rival"){
       actor(base,{...npc,hair:p.use==="host"?"spikes":"buns",dye:p.use==="host"?"sea":"orchid",color:p.use==="host"?"mint":"melon"},{},p.x,p.z,0,0,"Wave");
       for(let i=0;i<base.ids.length;i++)if(base.ids[i]===-2)base.ids[i]=id;
@@ -106,7 +143,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       for(let i=-2;i<=2;i++)base.box(i*.33,1.04,0,.26,.04,.4,i%2?0xff66bc:0x5affd9);
     });
     return {base,frame:new Scene()};
-  },[low,coffee,stations]);
+  },[low,coffee,stations,market,a.festivalDay,fest.day]);
   const trail=useRef<{x:number;z:number;at:number}|undefined>(undefined);
   function paint(p=pos.current,yaw=0,phase=0,pose="",reach=0){
     if(!scene)return;
@@ -151,7 +188,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
         effects.cue(kind==="computer"?"keys":"paper");open(kind);
       }
       if(quick||!kind){finish();return;}
-      const action=kind==="computer"?"Type":kind==="draft"||kind==="duel"?"Card":kind==="host"||kind==="rival"?"Wave":"Arcade";
+      const action=kind==="computer"?"Type":kind==="draft"||kind==="duel"?"Card":kind==="host"||kind==="rival"||neighbors.includes(kind as Neighbor)?"Wave":"Arcade";
       cancel.current=timeline(action==="Wave"?"Reach":action,false,t=>paint(at,yaw,0,action,t),finish);
     }
     if(quick||!path.length){pos.current=path.at(-1)??pos.current;arrive();return;}
@@ -206,10 +243,10 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
   });
   const title=panel?names[panel]:"";
   return <section ref={root} className={"fox-shop studio33 arcade lounge"+(coffee?" café":"")}>
-    <header><div><small>{demo?"GUEST · SESSION ONLY":"SOLO · STARLIGHT CITY"}</small><h1>{coffee?"Moonrise Card Café":"Neon Arcade Lounge"}</h1></div>
+    <header><div><small>{demo?"GUEST · SESSION ONLY":"SOLO · STARLIGHT CITY"}</small><h1>{market?"Lantern Market":coffee?"Moonrise Card Café":"Neon Arcade Lounge"}</h1></div>
       <strong>★ {a.tickets??0} {a.tickets===1?"ticket":"tickets"}</strong><button disabled={busy} onClick={()=>visit("phone")}>Phone</button>
       <button disabled={busy} onClick={()=>{stop();leave();}}>Return home</button></header>
-    <div className="club-floor"><canvas ref={canvas} width={960} height={640} aria-label="Arcade floor" tabIndex={0}
+    <div className="club-floor"><canvas ref={canvas} width={960} height={640} aria-label={market?"Market floor":"Arcade floor"} tabIndex={0}
       onPointerDown={e=>{touch.current=e.pointerType==="touch"?{x:e.clientX,y:e.clientY,at:performance.now()}:null;}}
       onPointerCancel={()=>{touch.current=null;}}
       onClick={e=>{
@@ -222,11 +259,11 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
         const dir=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]} as Record<string,number[]>)[e.key];
         if(dir){e.preventDefault();if(!heading)walk(-1,{x:pos.current.x+dir[0],z:pos.current.z+dir[1]});}
       }}/>
-      <div className="marquee">{coffee?"☕ MOONRISE":"✦ STARLIGHT ✦"}<small>{coffee?"CARD CAFÉ":"PLAY • COLLECT • RELAX"}</small></div>
+      <div className="marquee">{market?fest.icon+" "+fest.title:coffee?"☕ MOONRISE":"✦ STARLIGHT ✦"}<small>{market?"LANTERN MARKET":coffee?"CARD CAFÉ":"PLAY • COLLECT • RELAX"}</small></div>
     </div>
-    <div className="club-strip" role="status">{heading?<button onClick={stop}>{heading} · Cancel</button>:rest?<button onClick={stop}>Stand up</button>:hint||"Tap a station or the floor. Right-click or hold a computer for scores."}</div>
-    <nav aria-label="Lounge stations">{choices.map(k=>
-      <button key={k} disabled={busy} onClick={()=>visit(k)}><b aria-hidden="true">{({lights:"✦",rail:"⇄",draft:"♠",pairs:"☾",host:"★",rival:"♥",sofa:"☕",duel:"♣"} as Record<string,string>)[k]}</b>{names[k]}</button>)}</nav>
+    <div className="club-strip" role="status">{heading?<button onClick={stop}>{heading} · Cancel</button>:rest?<button onClick={stop}>Stand up</button>:hint||(market?residents[neighbors[shift]]+" opens the market this shift. Pick a neighbor or light the lanterns.":"Tap a station or the floor. Right-click or hold a computer for scores.")}</div>
+    <nav aria-label={market?"Market stalls":"Lounge stations"}>{choices.map(k=>
+      <button key={k} disabled={busy} onClick={()=>visit(k)}><b aria-hidden="true">{({pax:"⚡",ivy:"❀",nova:"☾",lanterns:"✧",lights:"✦",rail:"⇄",draft:"♠",pairs:"☾",host:"★",rival:"♥",sofa:"☕",duel:"♣"} as Record<string,string>)[k]}</b>{names[k]}</button>)}</nav>
     {panel&&<dialog className="orbit-os shop-panel handset" open={!HTMLDialogElement.prototype.showModal} ref={dialog} aria-label={title} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
       <header><h2>{title}</h2><button disabled={busy} onClick={close}>Close</button></header>
       {panel==="phone"&&<><button onClick={()=>app("journal")}>Journal</button><button onClick={()=>app("quests")}>Quests</button><button onClick={()=>app("skills")}>Skills</button>
@@ -235,6 +272,9 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
         {phone==="quests"&&<><Requests solo={solo} task={task} busy={busy} layout={layout}/><Goals data={a}/><button onClick={()=>app("journal")}>View Journal</button></>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/></>}</>}
       {panel==="computer"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/><Skills solo={solo}/><p>Network online · {a.clears??0} rewarded clears</p>
         <h3>Ticket history</h3>{a.receipts?.map((r,i)=><p key={i}>{new Date(r.at).toLocaleDateString()} · {games[r.item as Game]??r.item} · {r.delta>0?"+":""}{r.delta} → {r.balance}</p>)??"No tickets yet."}</>}
+      {market&&neighbors.includes(panel as Neighbor)&&<MarketFinale data={a}/>}
+      {panel==="lanterns"&&<Lanterns data={a} task={task} busy={busy}/>}
+      {neighbors.includes(panel as Neighbor)&&<Conversation who={panel as Neighbor} data={a} task={task} busy={busy}/>}
       {panel==="host"&&<><p>“Hey, I’m Pip! Each first clear earns tickets. Pick a glow and wear it back home.”</p>
         <h3>★ {a.tickets??0} {a.tickets===1?"ticket":"tickets"}</h3>
         {(Object.keys(prizes) as Glow[]).map(k=>{

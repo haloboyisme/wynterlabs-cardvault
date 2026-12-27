@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.62", "Lantern Market", "Meet Pax, Ivy and Nova, light seasonal lanterns and see your friendship stories in Journal. Open Phone → Travel to visit."],
   ["V2.7.61", "Windows and arcade décor", "Keep the frame when moving windows. Add a jukebox, aquarium, gumball machine, crystal pedestal or new wall art."],
   ["V2.7.60", "Clearer floor plans", "Zoom out to see your floor colors and grid across large rooms."],
   ["V2.7.59", "Room to grow", "Expand to 500 × 500, meet visitors in the shop and try four new designer rooms."],

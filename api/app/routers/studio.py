@@ -190,7 +190,7 @@ async def watch(settings, factory):
 # Display references never grant inventory, verification or trade rights.
 class RoomEdit(BaseModel):
     revision: int = Field(ge=0)
-    action: Literal["chart", "regular", "host", "train", "promote", "commission", "companion", "visit", "challenge", "solve", "prize", "deal", "pairs", "place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "showcase", "entry", "project", "sample",
+    action: Literal["friend", "festival", "chart", "regular", "host", "train", "promote", "commission", "companion", "visit", "challenge", "solve", "prize", "deal", "pairs", "place", "clear", "upgrade", "avatar", "theme", "dress", "build", "reset", "showcase", "entry", "project", "sample",
                     "light", "seat", "exhibit", "complete", "finish", "expand", "link", "relocate", "deposit", "retrieve",
                     "surfaces", "travel", "seed", "favorite", "outfit", "snapshot"]
     value: str = Field(default="", max_length=40)
