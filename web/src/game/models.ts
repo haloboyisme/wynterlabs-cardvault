@@ -12,10 +12,10 @@ const palette:Record<string,number>={
 };
 const dark=0x35243f,gold=0xffbe52,white=0xfff0cf,wood=0x8b4551,oak=0xe58c56,teal=0x42c6b7;
 const tint=(key:string,addons:Addons)=>addons[key]?parseInt(addons[key].tint.slice(1),16):palette[key];
-export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0,time=0,blend=1){
+export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0,time=0,blend=1,elevation=0){
   const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
-  m.at(x,z,yaw);m.id=-2;
+  m.at(x,z,yaw,elevation);m.id=-2;
   if(!pose)o(0,.022,0,.48,.016,.36,0x8a5266);
   const seated=["Sit","Read"].includes(pose);
   const h=seated ? .23*blend : .055*Math.abs(phase)+(time?.018*Math.sin(time*.0028):0),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
@@ -26,15 +26,19 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
       o(j*.16,.33+.29*blend,.51*blend,.135,.25,.13,pants);
       o(j*.16,.15+.24*blend,.07+.52*blend,.16,.14,.22,shoe);
     }else{
-    const lift=Math.max(0,step)*.13;
-    b(j*.158,.37+lift,step*.135,.288,.54,.31,look.legs==="shorts"?skin:pants);
+    const lift=Math.max(0,step)*.18;
+    b(j*.158,.37+lift,step*.16,.288,.54,.31,look.legs==="shorts"?skin:pants);
     if(look.legs==="shorts")b(j*.153,.53,step*.1,.28,.24,.3,pants);
     if(look.legs==="cargo")b(j*.28,.42,step*.1,.09,.17,.24,0x758465);
-    b(j*.165,.148+lift,.07+step*.21,.316,.196,.442,shoe);
-    b(j*.165,.211+lift,.242+step*.21,.22,.048,.108,white);
-    b(j*.165,.053+lift,.07+step*.21,.323,.082,.46,white);
+    b(j*.165,.148+lift,.07+step*.25,.316,.196,.442,shoe);
+    b(j*.165,.211+lift,.242+step*.25,.22,.048,.108,white);
+    b(j*.165,.053+lift,.07+step*.25,.323,.082,.46,white);
     }
-    if(pose==="Type"||pose==="Arcade"||pose==="Card"||pose==="Inspect"){
+    if(pose==="Read"){
+      for(const u of [.2,.4,.6,.8,1]){
+        o(j*(.4-.06*u),1.04+h-.22*Math.sin(u*Math.PI)-.16*u,.47*u,.115,.12,.116,u===1?skin:coat);
+      }
+    }else if(pose==="Type"||pose==="Arcade"||pose==="Card"||pose==="Inspect"){
       const holding=pose==="Card"||pose==="Inspect",lift=holding?.31*reach:.052*Math.sin(time*.039+j*1.57);
       for(const t of [.2,.45,.68,.91,1.1]){
         o(j*(.39-.19*t*reach),.99-.36*(1-reach)*t+lift*t-.11*Math.sin(t*Math.PI),.52*t*reach,.12,.125,.12,t>1?skin:coat);
@@ -45,14 +49,20 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
         o(0,.99+lift,.65*reach,.09,.1,.02,teal);
       }
     }else if(pose==="Cheer"){
-      o(j*.46,1.12+h,0,.15,.23,.14,coat);
-      o(j*.6,1.36+h+.08*Math.sin(time*.018),0,.13,.15,.14,skin);
+      const swing=.68+.23*Math.sin(time*.014);
+      for(const u of [.2,.4,.6,.8,1])o(j*(.37+.52*u*Math.sin(swing)),1+h+.54*u*Math.cos(swing),.1*u,.126,.14,.13,u===1?skin:coat);
+    }else if(pose==="Plant"&&reach){
+      for(const u of [.2,.4,.6,.8,1]){
+        const scoop=Math.sin(reach*Math.PI);
+        o(j*(.4-.23*reach*u),1.02-.41*u-.19*scoop*u,.51*reach*u,.12,.13,.12,u===1?skin:coat);
+      }
     }else if(reach&&j===1){
-      const a=reach*Math.PI/2;
-      for(const t of [.09,.21,.33,.45])o(.38-.2*t*reach,1.04-t*Math.cos(a)-.14*reach,t*Math.sin(a),.122,.122,.122,t>.4?skin:coat);
+      const a=reach*(pose==="Switch"?1.95:pose==="Plant"?.94:1.57);
+      for(const t of [.09,.21,.33,.45])o(.38-.2*t*reach,1.04-t*Math.cos(a)-(pose==="Switch"?0:.14*reach),t*Math.sin(a),.122,.122,.122,t>.4?skin:coat);
     }else if(pose==="Wave"&&j===1){
-      o(.53,1.06,0,.23,.13,.14,coat);
-      o(.73+.11*Math.sin(time*.018),1.32,0,.115,.17,.11,skin);
+      o(.54,1.06+h,0,.23,.13,.14,coat);
+      const wave=.78*Math.sin(time*.015);
+      for(const u of [.33,.66,1])o(.71+.32*u*Math.sin(wave),1.07+h+.36*u*Math.cos(wave),.12*u,.11,.125,.11,u===1?skin:coat);
     }else{
     b(j*.406,.87+h,-step*.17,.235,look.top==="tee"?.27:.414,.316,coat);
     b(j*.406,.732+h,-step*.17,.249,.071,.333,white);
@@ -60,10 +70,12 @@ export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:numb
     }
   }
   if(pose==="Read"){
+    const page=Math.PI*(.5+.5*Math.sin(time*.003));
+    for(let i=1;i<=8;i++)b(.039*i*Math.cos(page),1.17+.037*i*Math.sin(page),.49,.05,.04,.29,white);
     for(const j of [-1,1]){
       b(.175*j,1.08,.49,.34,.09,.35,0x78427b);
       b(.175*j,1.14,.49,.31,.045,.31,white);
-      o(.35*j,1.1,.47,.08,.09,.095,skin);
+
     }
   }
   if(look.legs==="skirt")r(0,.42,0,[[.41,0],[.27,.28],[0,.28]],0x4b336c,.84);

@@ -9,7 +9,7 @@ import {board,colors,dates,games,prizes,type Arcade,type Game,type Glow} from ".
 import {Pairs} from "./Devices";
 import {Skills} from "./Skills";
 import {preference} from "./camera";
-import {timeline,type Effects} from "./motion";
+import {stride,timeline,type Effects} from "./motion";
 import "../styles/lounge.css";
 
 type Station=Game|"pairs"|"computer"|"host"|"rival"|"sofa"|"phone"|"exit";
@@ -117,7 +117,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       for(let i=0;i<16;i++)frame.box(.45*Math.cos(i*Math.PI/8),.04,.45*Math.sin(i*Math.PI/8),.09,.03,.09,colors[a.glow]);
     }
     drawOrbit(frame,a,p.x,p.z,effects.reduced?0:performance.now(),trail,[11,8]);
-    actor(frame,look,addons,p.x,p.z,yaw,phase,pose,reach);
+    actor(frame,look,addons,p.x,p.z,yaw,phase,pose,pose==="Wave"?0:reach,effects.reduced?0:reach*800);
     frame.outline();canvas.current?.getContext("2d")?.putImageData(frame.image,0,0);
   }
   useEffect(()=>{paint();return ()=>cancel.current();},[scene,look,a.glow,a.companion]);
@@ -161,7 +161,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       if(now-last<(low?50:30)){frame=requestAnimationFrame(tick);return;}
       last=now;
       const at=pos.current,to=path![0],dx=to.x-at.x,dz=to.z-at.z,t=Math.max(0,Math.min(1,(now-start)/155));
-      paint({x:at.x+t*dx,z:at.z+t*dz},Math.atan2(dx,dz),Math.sin(t*Math.PI));
+      paint({x:at.x+t*dx,z:at.z+t*dz},Math.atan2(dx,dz),stride(t,path!.length%2?1:-1));
       if(t===1){pos.current=path!.shift()!;start=now;effects.cue("step");}
       if(path!.length)frame=requestAnimationFrame(tick);else arrive();
     }

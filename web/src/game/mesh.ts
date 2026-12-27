@@ -37,8 +37,8 @@ export class Scene{
   recline=1;
   factor=1;center=5;front=0;
   co=1;si=0;zoom=1;
-  at(x:number,z:number,yaw=0){
-    this.origin=[x,0,z];this.co=Math.cos(yaw);this.si=Math.sin(yaw);
+  at(x:number,z:number,yaw=0,elevation=0){
+    this.origin=[x,elevation,z];this.co=Math.cos(yaw);this.si=Math.sin(yaw);
   }
   project(x:number,y:number,z:number):V{
     x*=this.zoom;y*=this.zoom;z*=this.zoom;
@@ -50,6 +50,7 @@ export class Scene{
       [x,y,z]=[x*k,.83+(.68+.44*scale-.83)*t+Math.cos(a)*dy+Math.sin(a)*z*k,
         ((this.mattress===2?1.46:1.96)-.83*scale)*t-Math.sin(a)*dy+Math.cos(a)*z*k];
     }
+    y+=this.origin[1];
     let X=this.origin[0]+x*this.co+z*this.si,Z=this.origin[2]+z*this.co-x*this.si;
     if(this.orbit.lock){
       const {cx,cz,a,b}=this.orbit,dx=X-cx,dz=Z-cz;

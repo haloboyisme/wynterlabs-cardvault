@@ -97,7 +97,7 @@ function Shop({demo}:{demo:boolean}){
       .catch(()=>{if(!controller.signal.aborted)say("Artwork unavailable. Your cards are still on display.");});
     return ()=>controller.abort();
   },[demo,query]);
-  const moments=useMoments(!!room,demo);
+  const moments=useMoments(room?.look,addons,demo,effects.reduced);
   if(!room)return <p role="status">{notice||"Opening your shop…"}</p>;
   const {solo}=room,local=solo.room;
   const task=(action:Task,value?:string)=>edit({action,value});

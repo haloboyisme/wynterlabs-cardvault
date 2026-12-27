@@ -124,23 +124,18 @@
 .night-house .world-view.Low canvas{filter:none}
 .night-house .room-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .night-house .room-quick button{min-height:40px}
-.night-house .moment{position:fixed;bottom:4%;left:50%;transform:translateX(-50%);padding:14px;border-radius:22px;background:#241944;color:white;border:3px solid #ffe3a1;text-align:center;box-shadow:0 14px 45px #170b3680;width:min(355px,91vw);z-index:100;pointer-events:none}
+.night-house .moment{position:fixed;bottom:4%;left:50%;transform:translateX(-50%);padding:14px;border-radius:22px;background:#241944;color:white;border:3px solid #ffe3a1;text-align:center;box-shadow:0 14px 45px #170b3680;width:min(540px,91vw);box-sizing:border-box;z-index:100;pointer-events:none}
 .night-house .moment button{pointer-events:auto;position:absolute;right:4px;top:3px;background:#211841;color:white}
-.moment svg{width:100%;max-height:27vh}
+.moment canvas{display:block;width:100%;max-height:42dvh;object-fit:contain;aspect-ratio:960/520;border-radius:13px;background:radial-gradient(ellipse at 70% 30%,#da459a,#6135b1 45%,#141132 90%);margin-bottom:.55rem}
+.night-house .moment{background:linear-gradient(145deg,#322464,#0d1231);border-color:#76ffed;box-shadow:0 5px 0 #ea479c,0 14px 50px #0c0825bd}
+.night-house .moment button{min-height:44px;border-radius:1rem}
 .moment strong,.moment small{display:block}
 .moment strong{color:#ffda82;font-size:1.3rem}
-.moment .shutter{transform:scaleX(0);transform-origin:118px 80px}
 .atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(black,transparent 46%);color:#fff8c6}
 .atmosphere i{position:absolute;top:6%;font-style:normal}
 @media(prefers-reduced-motion:no-preference){
   .atmosphere i{animation:drift 5s linear infinite}
-  .moment .unfold{transform-origin:50% 96px;animation:unroll .85s ease-out}
-  .moment .shutter{animation:portal 1.65s ease-out}
-  .moment .prize,.moment .reaction{animation:hop .65s .85s ease-in-out 2}
 }
-@keyframes unroll{from{transform:scaleY(.04)}}
-@keyframes portal{0%,45%{transform:scaleX(1)}80%{filter:brightness(2)}}
-@keyframes hop{50%{transform:translateY(-10px)}}
 @keyframes drift{from{transform:translate(-12px,-70px)}to{transform:translate(18px,280px)}}
 
 .lamp-glow{position:absolute;pointer-events:none;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(#ffe18573,transparent 69%);mix-blend-mode:screen}

@@ -1,5 +1,13 @@
 # Starlight • the CardVault game roadmap
 
+## 2.7.57 — Neon Arcade scenes
+
+Nine 24-frame story sequences use the current player model and outfit, including
+Journal replays. Skip dismisses the story and Reduce Motion shows its final pose.
+Room interactions, drawer slides and emotes use 24 timed frames. Walking and running
+sample a 24-position stride at movement speed. Low detail keeps instant interactions.
+No changes to quest rewards, collections or save data.
+
 ## 2.7.56 — Room expansion shortcut
 
 An exclamation mark and Expand room button appear in Walk mode when the current

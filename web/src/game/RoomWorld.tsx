@@ -2,7 +2,7 @@ import {SurfaceTray,coat,targets} from "./SurfaceTray";
 import {Mastery} from "./Mastery";
 import {drawOrbit} from "./Requests";
 import {colors} from "./arcade";
-import {timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
+import {sequence,frames as frameCount,smooth,stride,timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
 import {level,total} from "./Skills";
 import {material} from "./Finishes";
 import {faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
@@ -38,6 +38,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const arrival=solo.link||local.entry?landing(port,bounds[0]):spawn;
   const open=(items:Piece[],x:number,z:number)=>free(items,x,z,bounds);
   const [pending,ask]=useState<Mode|"Travel"|"Phone"|"Computer"|null>(null);
+  const emoteTime=useRef(0);
   const [emote,gesture]=useState("");
   const [browse,viewFixture]=useState(-1);
   const [cardFilter,searchCards]=useState("");
@@ -47,15 +48,11 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     const id=drawer>=0?drawer:slide.id;
     if(id<0)return;
     const from=id===slide.id?slide.amount:0,to=drawer>=0?1:0;
-    const start=performance.now(),instant=effects.reduced||quality==="Low";
-    let handle=0;
-    function animate(now:number){
-      const t=instant?1:Math.min(1,Math.max(0,(now-start)/240));
-      setSlide({id:t===1?drawer:id,amount:from+(to-from)*t*(2-t)});
-      if(t<1)handle=requestAnimationFrame(animate);
-    }
-    animate(start);
-    return ()=>cancelAnimationFrame(handle);
+    if(effects.reduced||quality==="Low"){setSlide({id:drawer,amount:to});return;}
+    return sequence(510,i=>{
+      const t=smooth(i/(frameCount-1));
+      setSlide({id:i===frameCount-1?drawer:id,amount:from+(to-from)*t});
+    },()=>{});
   },[drawer]);
   const [search,filterDrawer]=useState("");
   const [reverse,sortDrawer]=useState(false);
@@ -425,8 +422,9 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
       actor(scene,look,addons,x+(anchor.x-x)*blend,z+(anchor.z-z)*blend,turnToward(yaw,item.turn*Math.PI/2,blend),0,pose,0,now,blend);
       scene.mattress=0;scene.recline=1;
     }else{
-      const reach=clip?Math.min(1,t*2.4):slide.amount;
-      actor(scene,look,addons,x,z,yaw,phase,clip?.action??(inspected?"Card":emote),inspected?1:reach,phase||clip||emote||mode==="Walk"?now:0);
+      const hold=clip&&["Type","Arcade","Door","Wardrobe","Card","Inspect"].includes(clip.action);
+      const reach=clip?Math.sin(Math.PI*Math.min(1,t*1.04))*(hold?.35:1)+(hold?.65*smooth(Math.min(1,t*3)):0):slide.amount;
+      actor(scene,look,addons,x,z,yaw,phase,clip?.action??(inspected?"Card":emote),inspected?1:reach,clip?160+740*t:emote?emoteTime.current:phase||mode==="Walk"?now:0);
     }
     if(fixture?.shadow){
       const [side]=fixture.to,anchor=landing(fixture.to,bounds[0]);
@@ -483,11 +481,11 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     if(!path.current.length&&!cancelClip.current)paint(position.current.x,position.current.z,direction.current,0);
   },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow]);
   useEffect(()=>{
-    if(simple||mode!=="Walk"||photo||deviceOpen||!scene)return;
+    if(simple||emote||mode!=="Walk"||photo||deviceOpen||!scene)return;
     const timer=window.setInterval(()=>{
       if(!document.hidden&&!path.current.length&&!cancelClip.current&&!seat&&canvas.current?.getClientRects().length)
         latestPaint.current(position.current.x,position.current.z,direction.current,0);
-    },emote?80:240);
+    },240);
     return ()=>clearInterval(timer);
   },[scene,simple,mode,photo,deviceOpen,seat,emote]);
   useEffect(()=>{examineCard("");},[browse,mode]);
@@ -506,8 +504,16 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   },[solo.xp]);
   useEffect(()=>{
     if(!emote)return;
-    const timer=window.setTimeout(()=>gesture(""),1800);return()=>clearTimeout(timer);
-  },[emote]);
+    if(simple||!scene||deviceOpen||mode!=="Walk"){
+      const timer=window.setTimeout(()=>gesture(""),1800);
+      return ()=>clearTimeout(timer);
+    }
+    return sequence(1800,i=>{
+      emoteTime.current=1800*i/(frameCount-1);
+      if(!path.current.length&&!cancelClip.current&&!photo)
+        latestPaint.current(position.current.x,position.current.z,direction.current,0);
+    },()=>{emoteTime.current=0;gesture("");});
+  },[emote,simple,scene,deviceOpen,mode,photo]);
   const previousDone=useRef(local.done.length);
   useEffect(()=>{
     if(local.done.length>previousDone.current){sit(null);gesture("Cheer");}
@@ -669,7 +675,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
       lastDraw=now;
       const dx=q.x-p.x,dz=q.z-p.z;
       direction.current=turnToward(previous,Math.atan2(dx,dz),Math.min(1,f*2));
-      latestPaint.current(p.x+dx*f,p.z+dz*f,direction.current,Math.sin(f*Math.PI)*(run?1.45:1)*(path.current.length%2?1:-1));
+      latestPaint.current(p.x+dx*f,p.z+dz*f,direction.current,stride(f,path.current.length%2?1:-1)*(run?1.45:1));
       if(f===1){previous=direction.current;if(!reduced)effects.cue(["oak","rose"].includes(local.surfaces?.floor??"oak")?"wood":"step");position.current=q;move(q);path.current.shift();start=now;}
       if(path.current.length)frame.current=requestAnimationFrame(tick);else {mark(null);arrive?.();}
     }

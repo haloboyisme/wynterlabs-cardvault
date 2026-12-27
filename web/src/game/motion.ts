@@ -3,8 +3,8 @@ import {preference,rememberSetting} from "./camera";
 import type {Piece} from "./world";
 
 export const clips={
-  Reach:300, Switch:325, Type:650, Arcade:540, Inspect:460, Door:510, Wardrobe:580,
-  Sit:330, Read:390, Rest:540, Plant:420, Card:420
+  Reach:490, Switch:480, Type:740, Arcade:680, Inspect:620, Door:640, Wardrobe:720,
+  Sit:550, Read:670, Rest:720, Plant:640, Card:580
 };
 export type Action=keyof typeof clips;
 export type Motion={action:Action;item?:Piece;progress:number};
@@ -12,22 +12,30 @@ export const smooth=(t:number)=>t*t*(3-2*t);
 export const turnToward=(from:number,to:number,t:number)=>
   from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(t);
 
-export function timeline(action:Action,reverse:boolean,draw:(p:number)=>void,finish:()=>void){
+export const frames=24;
+// Draw every exposure once. Slow devices can take longer without skipping contact.
+export function sequence(duration:number,draw:(frame:number)=>void,finish:()=>void){
   const start=performance.now();
-  let alive=true,last=-100,frame=0;
+  let alive=true,index=0,handle=0;
   function tick(now:number){
     if(!alive)return;
-    const t=Math.min(1,Math.max(0,(now-start)/clips[action]));
-    if(t===1||now-last>=32){
-      last=now;
-      draw(smooth(reverse?1-t:t));
-    }
+    if(now-start>=duration*index/(frames-1))draw(index++);
     if(!alive)return;
-    if(t===1){alive=false;finish();}
-    else frame=requestAnimationFrame(tick);
+    if(index===frames){alive=false;finish();}
+    else handle=requestAnimationFrame(tick);
   }
-  frame=requestAnimationFrame(tick);
-  return ()=>{alive=false;cancelAnimationFrame(frame);};
+  handle=requestAnimationFrame(tick);
+  return ()=>{alive=false;cancelAnimationFrame(handle);};
+}
+
+export function timeline(action:Action,reverse:boolean,draw:(p:number)=>void,finish:()=>void){
+  return sequence(clips[action],i=>draw(smooth(reverse?1-i/(frames-1):i/(frames-1))),finish);
+}
+
+// Twelve samples per footfall. Input speed stays independent of display refresh.
+export function stride(t:number,side:number){
+  const phase=Math.round(t*frames/2)*2*Math.PI/frames;
+  return side*Math.sin(phase)*(.93+.07*Math.cos(phase));
 }
 
 // Short filtered noise bursts for contact sounds. No external files or music.
