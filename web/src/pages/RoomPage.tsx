@@ -1,5 +1,6 @@
 import {canExpand,ExpansionDialog} from "../game/Planner";
 import {Awards,Requests} from "../game/Requests";
+import {Observatory} from "../game/Observatory";
 import {Lounge,Goals} from "../game/Lounge";
 import {useRoomEffects} from "../game/motion";
 import {guestSkills,total,level} from "../game/Skills";
@@ -34,7 +35,7 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 
 function Shop({demo}:{demo:boolean}){
   const effects=useRoomEffects();
-  const [away,travel]=useState<"enter"|"cafe"|null>(null);
+  const [away,travel]=useState<"enter"|"cafe"|"observatory"|null>(null);
   const [arcade,playArcade]=useState(false);
   const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:{...initial(),xp:{cards:25}},avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
@@ -154,12 +155,13 @@ function Shop({demo}:{demo:boolean}){
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
-  async function visit(enter:"enter"|"cafe"|null){
+  async function visit(enter:"enter"|"cafe"|"observatory"|null){
     if(busy||mode!=="Walk"||draft)return;
     if(await task("visit",enter??"leave")){
       closeDevice();focusRoom(false);travel(enter);
     }
   }
+  if(away==="observatory")return <Observatory key={solo.arcade?.stars??0} data={solo.arcade??{}} task={task} busy={busy} notice={notice} leave={()=>void visit(null)}/>;
   if(away)return <Lounge key={away} place={away} travel={visit} layout={room.layout} demo={demo} solo={solo} look={room.look} addons={addons} effects={effects}
     busy={busy} task={task} notice={notice} leave={()=>void visit(null)}/>;
   const cardPicker=<div>
@@ -179,6 +181,8 @@ function Shop({demo}:{demo:boolean}){
         <span aria-hidden="true">✦</span><strong>Visit Arcade Lounge</strong><small>Puzzle cabinets · Pip’s prizes</small></button>
       <button className="city-stop moon-stop" aria-label="Visit Card Café" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("cafe")}>
         <span aria-hidden="true">☾</span><strong>Visit Card Café</strong><small>Five Stars · Star Draft · Mina</small></button>
+      <button className="city-stop neon-stop" aria-label="Visit Observatory" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("observatory")}>
+        <span aria-hidden="true">✧</span><strong>Visit Observatory</strong><small>Three star charts · Orbit hints</small></button>
       <p>{mode!=="Walk"||draft?"Finish or discard your preview and switch to Walk before traveling.":"Solo games, card practice and prizes. Your room stays as you left it."}</p>
     </section>} effects={effects} arcade={arcade} inventory={<section>
       <h3>In your pocket</h3>

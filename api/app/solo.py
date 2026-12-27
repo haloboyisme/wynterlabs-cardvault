@@ -127,7 +127,7 @@ def command(room, edit, event):
         r["finish"] = value
     elif key == "expand":
         expand(s, event)
-    elif key in ("commission", "companion", "host", "train", "promote"):
+    elif key in ("commission", "companion", "chart", "regular", "host", "train", "promote"):
         try:
             handler = commission if key in ("commission", "companion") else mastery
             handler(room, key, value, event)

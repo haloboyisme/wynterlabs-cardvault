@@ -47,11 +47,11 @@ def play(s, action, value, event, now=None):
     a = s.setdefault("arcade", {})
     event.update(location=a.get("venue", "arcade"))
     if action == "visit":
-        if value not in ("enter", "leave", "cafe"):
+        if value not in ("enter", "leave", "cafe", "observatory"):
             raise ValueError("Unknown destination.")
         if value != "leave":
             a["visits"] = a.get("visits", 0) + 1
-            a["venue"] = event["location"] = "cafe" if value == "cafe" else "arcade"
+            a["venue"] = event["location"] = "arcade" if value == "enter" else value
         else:
             a.pop("venue", None)
         return
@@ -164,7 +164,35 @@ def mastery(room, action, value, event):
     a = s.setdefault("arcade", {})
     r = s["room"]
     guests, stage = a.get("guests", 0), a.get("training", 0)
-    if action == "host":
+    now = datetime.now(timezone.utc)
+    if action == "chart":
+        index = a.get("stars", 0)
+        # Each row stores the ordered beacons, including start and finish.
+        charts = ("0c", "076c", "095af3")
+        if a.get("venue") != "observatory" or index >= len(charts) or not value.startswith(f"{index}:"):
+            raise ValueError("Open the current star chart at the Observatory.")
+        route = value[2:]
+        if len(route) != 16 or set(route) != set("0123456789abcdef"):
+            raise ValueError("Light every star exactly once.")
+        marks = charts[index]
+        if route[0] != marks[0] or route[-1] != marks[-1] or "".join(c for c in route if c in marks) != marks:
+            raise ValueError("Follow the numbered beacons in order.")
+        cells = [divmod(int(c, 16), 4) for c in route]
+        if any(abs(x-u) + abs(y-v) != 1 for (x,y),(u,v) in zip(cells, cells[1:])):
+            raise ValueError("Connect neighboring stars only.")
+        a["stars"] = index + 1
+        event["location"] = "observatory"
+        item = ("First light", "Radio silence", "Home signal")[index]
+    elif action == "regular":
+        day = now.date().isoformat()
+        customer = int(now.timestamp() // 86400) % 3
+        if (s["here"] != "shop" or guests != 3 or a.get("regularDay") == day
+                or value != day + ":" + ("leaf", "moon", "rain")[customer]):
+            raise ValueError("Check today's shop request and try again.")
+        a["regularDay"] = day
+        a["regulars"] = a.get("regulars", 0) + 1
+        item = ("Pax", "Ivy", "Nova")[customer] + " · return visit"
+    elif action == "host":
         answers = ("rain", "leaf", "moon")
         if s["here"] != "shop" or guests >= len(answers) or value != answers[guests]:
             raise ValueError("Try another recommendation in your shop.")
@@ -199,4 +227,4 @@ def mastery(room, action, value, event):
         r["rank"] += 1
     a["tickets"] = a.get("tickets", 0) + 1
     event.update(award=item, tickets=1)
-    receipt(a, event, item, 1, datetime.now(timezone.utc))
+    receipt(a, event, item, 1, now)

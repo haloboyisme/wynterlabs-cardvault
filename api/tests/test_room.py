@@ -389,3 +389,37 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(s["room"]["size"], 1)
         self.assertEqual(s["other"]["room"]["size"], 2)
         self.assertEqual(s["xp"]["projects"], 200)
+
+    def test_observatory_routes_and_rewards(self):
+        before = room_view(self.data, self.keys)
+        first = "0:0123765489abfedc"
+        with self.assertRaises(AppError):
+            self.edit("chart", value=first)
+        self.edit("visit", value="observatory")
+        for bad in ("0:0123", "0:0123456789abfedc", "0:0123765489abfedd", "2:048cd95126aefb73"):
+            with self.assertRaises(AppError):
+                self.edit("chart", value=bad)
+        for route in (first, "1:0123765489abfedc", "2:048cd95126aefb73"):
+            self.edit("chart", value=route)
+            with self.assertRaises(AppError):
+                self.edit("chart", value=route)
+        self.edit("visit", value="leave")
+        after = room_view(self.data, self.keys)
+        self.assertEqual(after["layout"], before["layout"])
+        self.assertEqual(after["solo"]["xp"]["games"], 150)
+        self.assertEqual(after["solo"]["arcade"]["tickets"], 3)
+        self.assertEqual(len(after["solo"]["arcade"]["receipts"]), 3)
+
+    def test_regular_returns_once_per_day(self):
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        order = ("leaf", "moon", "rain")[int(now.timestamp() // 86400) % 3]
+        value = now.date().isoformat() + ":" + order
+        with self.assertRaises(AppError):
+            self.edit("regular", value=value)
+        for choice in ("rain", "leaf", "moon"):
+            self.edit("host", value=choice)
+        self.edit("regular", value=value)
+        with self.assertRaises(AppError):
+            self.edit("regular", value=value)
+        self.assertEqual(self.data["room"]["solo"]["xp"]["projects"], 200)

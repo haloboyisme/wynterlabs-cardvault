@@ -1,0 +1,10 @@
+.star-roof{margin:auto;max-width:44rem;background:radial-gradient(ellipse at 50% 60%,#542c83,#15102e 75%);color:#fcfaff;border:2px solid #9476ff;border-radius:22px;text-align:center;padding:clamp(12px,3vw,30px)}
+.star-roof header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:1rem}
+.star-roof small{color:#74ffed;letter-spacing:.07em}
+.star-roof button{background:#301f55;border:2px solid #bd91ff;border-radius:14px;color:white;min-height:44px;margin:4px;padding:.6rem}
+.star-field{display:grid;grid-template-columns:repeat(4,1fr);position:relative;width:min(100%,21rem);aspect-ratio:1;margin:10px auto}
+.star-field svg{position:absolute;inset:0;width:100%;pointer-events:none}
+.star-field button{position:relative;place-self:center;background:#191033;border-radius:50%;font-weight:bold;font-size:1.2rem;padding:0;width:70%;aspect-ratio:1;margin:0;box-shadow:0 0 15px #d88aff}
+.star-field button:disabled{opacity:.58;box-shadow:none}
+.star-field button[aria-pressed=true]{background:#70ffe4;color:#16132f;border-color:white;opacity:1}
+.star-field button[data-hint=true]{outline:4px solid #ffd978}

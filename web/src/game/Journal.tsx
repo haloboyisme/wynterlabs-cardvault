@@ -23,7 +23,9 @@ export function chapters(s:Solo){
     .map(([skill,name])=>[name,s.arcade?.claimed?.[skill]===day]);
   const cleared=s.arcade?.day===day?s.arcade.today??[]:[];
   const city:Entry[]=Object.entries(games).map(([k,name])=>[name,cleared.some(id=>id===k)]);
-  return {"Main story":main,"Side stories":side,"Daily requests":requests,"Daily games":city,"Add-ons":[] as Entry[]};
+  const stars:Entry[]=["First light","Radio silence","Home signal"].map((name,i)=>[name,(s.arcade?.stars??0)>i]);
+  requests.push(["Shop · Returning customer",s.arcade?.regularDay===day]);
+  return {"Observatory":stars,"Main story":main,"Side stories":side,"Daily requests":requests,"Daily games":city,"Add-ons":[] as Entry[]};
 }
 function Ring({list}:{list:Entry[]}){
   const percent=Math.round(100*list.filter(([,done])=>done).length/list.length);

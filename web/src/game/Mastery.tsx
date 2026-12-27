@@ -8,6 +8,11 @@ const guests=[
   ["Ivy","I want something green that unfurls in the shade.","leaf"],
   ["Nova","I collect night skies. Find me the one with a crescent.","moon"]
 ];
+const returns=[
+  ["Pax","My skate club needs a forest mascot for our next deck.","leaf"],
+  ["Ivy","I want a long-eared friend for my midnight garden.","moon"],
+  ["Nova","Which print shows what blocks my view of the stars when it rains?","rain"]
+];
 const courses=[[1,5,9],[4,10,11,12],[1,5,6,14]];
 const moves=[["U","Up",-4],["L","Left",-1],["D","Down",4],["R","Right",1]] as const;
 function Course({stage,task,busy}:Pick<Props,"busy"|"task">&{stage:number}){
@@ -40,24 +45,32 @@ export function Mastery({solo,task,busy}:Props){
     ["Bank a score in all four city games",Object.keys(a.best??{}).length===4]
   ] as const;
   const goal=goals[r.rank-3],need=r.rank*2+3;
-  const visitor=solo.here==="shop"&&n<3,flight=t<3&&a.companion&&a.companion!=="rest";
+  const day=new Date().toISOString().slice(0,10);
+  const customer=n<3?guests[n]:returns[Math.floor(Date.parse(day)/86400000)%3];
+  const visitor=solo.here==="shop"&&(n<3||a.regularDay!==day),flight=t<3&&a.companion&&a.companion!=="rest";
   const promotion=r.size===3&&goal;
-  if(!visitor&&!flight&&!promotion)return null;
+  const chart=a.stars??0;
+  if(!visitor&&!flight&&!promotion&&chart>=3)return null;
   return <section className="city-jobs">
     <h3>Side stories</h3>
     {visitor&&<details className="quest-fold" key={n}>
-      <summary>Help {guests[n][0]} choose a print · 50 Projects XP + 1 ticket</summary>
-      <strong>{guests[n][0]} · Shop counter</strong>
-      <p>“{guests[n][1]}”</p>
+      <summary>{n===3?"Daily visit · Help":"Help"} {customer[0]} choose a print · 50 Projects XP + 1 ticket</summary>
+      <strong>{customer[0]} · Shop counter</strong>
+      <p>“{customer[1]}”</p>
       {Object.entries({leaf:"Fern spirit",moon:"Moon hare",rain:"Cloud skater"}).map(([id,name])=>
         <button key={id} disabled={busy} onClick={()=>{
-          if(id!==guests[n][2])return say("Not quite. Try a different print.");
-          say("");void task("host",id);
+          if(id!==customer[2])return say("Not quite. Try a different print.");
+          say("");void task(n===3?"regular":"host",n===3?day+":"+id:id);
         }}>Recommend {name}</button>)}
       <small role="status">{hint}</small>
     </details>}
     {flight&&<details className="quest-fold"><summary>Orbit · Flight {t+1} · 50 Games XP + 1 ticket</summary>
       <Course key={t} stage={t} task={task} busy={busy}/></details>}
+    {chart<3&&<details className="quest-fold">
+      <summary>Nova · Star chart {chart+1} · 50 Games XP + 1 ticket</summary>
+      <p>In Walk mode, open Phone → Travel → Observatory. Light all 16 stars, then bank the chart.</p>
+      <small>Complete a flight and bring Orbit along for hints.</small>
+    </details>}
     {promotion&&<article>
       <strong>Rank {r.rank+1} · {titles[r.rank-3]}</strong>
       {!goal[1]&&<p>{goal[0]}.</p>}

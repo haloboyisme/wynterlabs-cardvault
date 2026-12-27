@@ -1,7 +1,7 @@
 import {log,practice,type Arcade} from "./arcade";
 import type {FinishSet} from "./Finishes";
 import type {Design,Look,Piece} from "./world";
-export type Task="host"|"train"|"promote"|"commission"|"companion"|"visit"|"challenge"|"solve"|"prize"|"deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="chart"|"regular"|"host"|"train"|"promote"|"commission"|"companion"|"visit"|"challenge"|"solve"|"prize"|"deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
 export type Local={entry?:Port;showcase?:Port;packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
@@ -22,9 +22,11 @@ export function initial():Solo{
 export function preview(next:Design & {solo:Solo;theme:number},action:string,value=""){
   const s=next.solo=structuredClone(next.solo),r=s.room;
   switch(action){
-    case "host":case "train":case "promote":{
+    case "chart":case "regular":case "host":case "train":case "promote":{
       const a=s.arcade??={};
-      if(action==="host")a.guests=(a.guests??0)+1;
+      if(action==="chart")a.stars=(a.stars??0)+1;
+      else if(action==="regular"){a.regularDay=value.slice(0,10);a.regulars=(a.regulars??0)+1;}
+      else if(action==="host")a.guests=(a.guests??0)+1;
       else if(action==="train")a.training=(a.training??0)+1;
       else r.rank++;
       a.tickets=(a.tickets??0)+1;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.58 — Signals over Starlight
+
+Phone → Travel → Observatory opens three solo star charts. Light every star once
+in beacon order and bank each chart for 50 Games XP and a ticket. An active Orbit
+can suggest a move after one flight. Journal records discoveries. After all three
+shop introductions, a customer returns daily for a print recommendation worth
+50 Projects XP and one ticket. The server checks routes and UTC dates under the
+room revision lock. Guest play remains temporary.
+
 ## 2.7.57 — Neon Arcade scenes
 
 Nine 24-frame story sequences use the current player model and outfit, including

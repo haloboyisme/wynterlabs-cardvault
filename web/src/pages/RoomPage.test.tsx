@@ -997,7 +997,7 @@ it("removes completed tasks while retaining room controls and journal records",(
   const solo=initial(),{day,week}=dates();
   solo.room={...solo.room,rank:7,size:3,done:["gallery","nook"],project:"gallery",finish:"amber"};
   solo.other={room:solo.room,pocket:{},layout:[],theme:4};
-  solo.arcade={guests:3,training:3,day,week,stamps:6,today:["lights","rail","draft","duel"],
+  solo.arcade={guests:3,training:3,regularDay:day,stars:3,day,week,stamps:6,today:["lights","rail","draft","duel"],
     claimed:Object.fromEntries(["games","cards","building","design","gardening","projects"].map(k=>[k,day]))};
   const props={solo,layout:[],busy:false,task:async()=>true};
   const {rerender}=render(<>
@@ -1030,3 +1030,23 @@ it("offers only earned expansions for the current room and stops at the largest 
   s.room.size=3;s.room.rank=7;
   expect(canExpand(s)).toBe(false);
 });
+
+it("traces three Observatory signals and comes home with the build controls",async()=>{
+  cleanup();
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    click("Phone");click("Travel");click("Visit Observatory");
+    await screen.findByText("First light");
+    for(const route of ["0123765489abfedc","0123765489abfedc","048cd95126aefb73"]){
+      for(const c of route.slice(1)){
+        const n=parseInt(c,16)+1;
+        fireEvent.click(screen.getByRole("button",{name:new RegExp("^Star "+n+"(,|$)")}));
+      }
+      click("Bank chart");
+    }
+    await screen.findByText(/Signal received/);
+    click("Return home");
+    await screen.findByText("Build");
+  }finally{cleanup();}
+},15000);

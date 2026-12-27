@@ -1,5 +1,14 @@
 # Starlight • the CardVault game roadmap
 
+## 2.7.58 — Signals over Starlight
+
+Phone → Travel → Observatory opens three solo star charts. Light every star once
+in beacon order and bank each chart for 50 Games XP and a ticket. An active Orbit
+can suggest a move after one flight. Journal records discoveries. After all three
+shop introductions, a customer returns daily for a print recommendation worth
+50 Projects XP and one ticket. The server checks routes and UTC dates under the
+room revision lock. Guest play remains temporary.
+
 ## 2.7.57 — Neon Arcade scenes
 
 Nine 24-frame story sequences use the current player model and outfit, including
@@ -202,7 +211,7 @@ Keep a small project board with **Continue**, **Try something new** and **Just d
 
 **2.7.52 · Skill rewards and neighbors.** Each day Pip requests a rotating challenge, Mina checks either card game and one neighbor checks a saved design, a reading corner, a planted room with lights on or a finished project. Each request pays one ticket and 50 XP once per UTC date. The API checks saved facts before awarding progress. Phone → Achievements and computer Achievements show city badges and Orbit’s three shells, earned at one, three and six deliveries. Skills shows the last 50 signed-in gains from this release onward. Orbit travels with you and can rest without penalty.
 
-**Still planned for solo play.** Longer character stories, a companion course, NPCs visiting shops, specialty rooms beyond rank three and independent accounting for future valuable items. Keep paid ranks, player visits, shared trades and competitions off until the playtest and safety criteria are met.
+**Still planned for solo play.** Longer character stories, roaming visitors, more companion abilities and specialty projects and independent accounting for future valuable items. Keep paid ranks, player visits, shared trades and competitions off until the playtest and safety criteria are met.
 
 **Town and play · Social lounge (planned).** After the [multiplayer checks](#when-to-start-multiplayer) and moderation safeguards, let players opt into a shared lounge, meet friends, chat, relax, invite others to a cabinet or play together. Keep solo visits available. Show open seats and busy stations.
 
