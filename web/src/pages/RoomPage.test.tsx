@@ -171,6 +171,16 @@ it("walks to read, offers an optional hint and lets the player retry",async()=>{
   expect(screen.queryByRole("button",{name:"Reading nook"})).toBeNull();
   fireEvent.click(screen.getByText(/Connect the greenhouse · 50/));
   expect(screen.getByText("Add doorway")).toBeVisible();
+  click(/^Close Phone$/);
+  if(screen.queryByText("Skip"))click(/^Skip$/);
+  click(/^Expand room$/);
+  expect(screen.getByRole("dialog",{name:"Expand your card shop?"})).toHaveTextContent("11 × 8 → 20 × 20");
+  click(/^Cancel$/);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  click(/^Expand room$/);await act(async()=>{click(/^Expand floor$/);});
+  if(screen.queryByText("Skip"))click(/^Skip$/);
+  expect(screen.getByText(/20 × 20 tiles/)).toBeVisible();
+  expect(screen.queryByRole("button",{name:"Expand room"})).toBeNull();
   }finally{media.mockRestore();}
 });
 
@@ -1000,4 +1010,23 @@ it("removes completed tasks while retaining room controls and journal records",(
   expect(screen.getByText(/Shop · Mini gallery/)).toBeVisible();
   expect(screen.getByText(/Mina · Card table/)).toBeVisible();
   expect(screen.getByText(/Five Stars/)).toBeVisible();
+});
+
+import {canExpand} from "../game/Planner";
+it("offers only earned expansions for the current room and stops at the largest floor",()=>{
+  const s=initial();
+  s.xp={projects:100};
+  expect(canExpand(s)).toBe(false);
+  s.room.done=["gallery"];s.room.rank=2;
+  expect(canExpand(s)).toBe(true);
+  s.here="garden";
+  expect(canExpand(s)).toBe(false);
+  s.xp.projects=375;
+  expect(canExpand(s)).toBe(true);
+  s.room.size=2;s.room.rank=3;s.room.done.push("nook");s.xp.projects=700;
+  expect(canExpand(s)).toBe(false);
+  s.other={layout:[],room:initial().room,theme:4,pocket:{}};
+  expect(canExpand(s)).toBe(true);
+  s.room.size=3;s.room.rank=7;
+  expect(canExpand(s)).toBe(false);
 });

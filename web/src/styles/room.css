@@ -379,3 +379,10 @@
 .orbit-os .quest-fold article{padding:.6rem 0}
 .orbit-os .journal-link{width:100%;margin:.75rem 0;color:#92ffef;background:#191535;border:1px solid #9175c5}
 .orbit-os .quest-fold summary{line-height:1.45}
+.studio33 .play-screen .expand-ready{position:absolute;z-index:5;right:2%;top:3%;display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.38rem .78rem .38rem .38rem;border:2px solid #fff4bc;border-radius:24px;background:#ffcf68;color:#25183f;box-shadow:0 3px 0 #321948,0 0 15px #ffd35870;font-size:clamp(.78rem,2vw,.94rem);font-weight:800}
+.expand-ready b{display:grid;place-items:center;width:1.7rem;aspect-ratio:1;border-radius:50%;background:#311d53;color:#fff1be;font-size:1.25rem}
+.fox-shop dialog.room-expansion{max-width:min(94vw,27rem);text-align:center}
+.room-expansion h2{margin:0 0 .5rem}
+.room-expansion strong{color:#82ffe1}
+.room-expansion button{min-height:44px;margin:.25rem}
+.fox-shop .room-expansion .quest-primary{background:#ffda82;color:#29194a;font-weight:800}

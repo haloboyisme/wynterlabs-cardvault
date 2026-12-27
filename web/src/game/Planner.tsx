@@ -17,20 +17,57 @@ function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];po
     {exit&&<circle cx={exit.x+.5} cy={exit.z+.5} r=".59" fill="#ff759f"/>}
   </svg>;
 }
+export function canExpand(s:Solo){
+  const r=s.room;
+  return r.size<sizes.length&&r.rank>r.size&&r.done.length>=r.size&&
+    (r.size===1||!!s.other)&&level(total(s))>=needed(s);
+}
+
+function FloorPreview({solo:s,layout,task,cancel,busy=false}:Props&{cancel:()=>void;busy?:boolean}){
+  const a=sizes[s.room.size-1],b=sizes[s.room.size];
+  if(!canExpand(s))return null;
+  return <>
+    <MapView items={layout} size={a} expanded={b} port={s.ports?.[s.here]??s.room.entry??legacy(layout)}/>
+    <p>{a.join(" × ")} → {b.join(" × ")} tiles · Free. Mint marks new space. Furniture stays in place.</p>
+    <button className="quest-primary" disabled={busy} onClick={()=>task("expand")}>{busy?"Expanding…":"Expand floor"}</button>
+    <button disabled={busy} onClick={cancel}>Cancel</button>
+  </>;
+}
+
+export function ExpansionDialog({solo,layout,task,busy,close,notice}:Props&{busy:boolean;close:()=>void;notice:string}){
+  const ref=useRef<HTMLDialogElement>(null);
+  const [failed,fail]=useState(false);
+  useEffect(()=>{
+    const el=ref.current!;
+    el.showModal?.();
+    return ()=>el.close?.();
+  },[]);
+  return <dialog className="orbit-os room-expansion" aria-labelledby="expand-title" ref={ref}
+    open={!HTMLDialogElement.prototype.showModal} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
+    <h2 id="expand-title">Expand your {solo.here==="shop"?"card shop":"greenhouse"}?</h2>
+    <strong>+25 Building XP</strong>
+    <FloorPreview solo={solo} layout={layout} busy={busy} cancel={close} task={async()=>{
+      fail(false);
+      const ok=await task("expand");
+      if(ok)close();else fail(true);
+      return ok;
+    }}/>
+    {failed&&<p role="alert">{notice}</p>}
+  </dialog>;
+}
+
 export function Expansion({solo:s,layout,task}:Props){
-  const ref=useRef<HTMLDetailsElement>(null),r=s.room,a=sizes[r.size-1],b=sizes[r.size];
-  const required=needed(s),xp=total(s),eligible=r.rank>r.size&&level(xp)>=required;
-  const port=s.ports?.[s.here];
+  const ref=useRef<HTMLDetailsElement>(null),b=sizes[s.room.size];
+  const required=needed(s),xp=total(s),eligible=canExpand(s);
+  if(!b)return null;
   return <section className="growth-goal">
     <strong>Expand to {b.join(" × ")} · 25 Building XP</strong>
-    {!eligible&&<p>Reach level {required} · {threshold(required)-xp} XP left</p>}
-    {!eligible&&level(xp)<required&&<small>Try Games → Play for XP or open Skills for more ways to level up.</small>}
+    {level(xp)<required&&<><p>Reach level {required} · {threshold(required)-xp} XP left</p>
+    <small>Try Games → Play for XP or open Skills for more ways to level up.</small></>}
     {eligible&&<details ref={ref}><summary>Preview larger floor</summary>
-    <MapView items={layout} size={a} expanded={b} port={port}/>
-    <p>{a.join(" × ")} → {b.join(" × ")} tiles · Free. Mint marks new space. Furniture stays in place.</p>
-    <button onClick={()=>task("expand")}>Expand floor</button>
-    <button onClick={()=>{ref.current!.open=false;}}>Cancel</button>
-  </details>}</section>;
+      <FloorPreview solo={s} layout={layout} task={task} cancel={()=>{ref.current!.open=false;}}/>
+    </details>}
+  </section>;
 }
 export function Planner({solo:s,layout,task}:Props){
   const [kind,set]=useState("");

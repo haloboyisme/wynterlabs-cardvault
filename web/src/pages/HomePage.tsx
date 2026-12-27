@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.56", "Room expansion", "When your floor is ready, choose Expand room in Walk mode to preview and confirm your free upgrade."],
   ["V2.7.55", "Next steps", "Quests shows open tasks, instructions and rewards. Find completed stories and today’s results in Journal."],
   ["V2.7.54", "Story journal", "Check your progress in Journal. Drag finishes from Build → Floors & walls and watch Orbit follow along."],
   ["V2.7.53", "Shop visitors", "In Walk mode, open Phone → Quests to recommend prints, train Orbit and earn advanced room ranks."],

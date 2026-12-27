@@ -1,3 +1,4 @@
+import {canExpand,ExpansionDialog} from "../game/Planner";
 import {Awards,Requests} from "../game/Requests";
 import {Lounge,Goals} from "../game/Lounge";
 import {useRoomEffects} from "../game/motion";
@@ -43,6 +44,7 @@ function Shop({demo}:{demo:boolean}){
   const latest=useRef<Room|null>(null);
   const [corner,lockView]=useState(0);
   const [draft,previewDesign]=useState<FinishSet|null>(null);
+  const [expanding,expandRoom]=useState(false);
   const [wide,focusRoom]=useState(false);
   const [mode,tab]=useState<Mode>("Walk");
   const [resetEpoch,remount]=useState(0);
@@ -170,6 +172,7 @@ function Shop({demo}:{demo:boolean}){
   const style="arcade";
   return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-4 fur-"+room.avatar}>
     {!device&&moments.scene}
+    {expanding&&<ExpansionDialog solo={solo} layout={room.layout} task={task} busy={busy} close={()=>expandRoom(false)} notice={notice}/>}
     {(device||arcade)&&<Devices goals={<><Goals data={solo.arcade??{}}/><Requests solo={solo} task={task} busy={busy} layout={room.layout}/></>} lounge={<section>
       <h3>Starlight City</h3>
       <button className="city-stop neon-stop" aria-label="Visit Arcade Lounge" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("enter")}>
@@ -232,7 +235,13 @@ function Shop({demo}:{demo:boolean}){
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name==="Cards"&&mode==="Cards"?"Walk":name)}>{name}</button>)}</div>
         <World advanced={()=>{previewDesign(local.surfaces??{});requestAnimationFrame(()=>document.querySelector(".finish-bar")?.scrollIntoView?.({block:"start"}));}} effects={effects} playArcade={()=>playArcade(true)} cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
-          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device||arcade} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device||arcade||expanding} questPanel={questPanel} closeDevice={closeDevice} dock={<>
+            <Dock open={openApps}/>
+            {mode==="Walk"&&!device&&!arcade&&!draft&&!moments.scene&&canExpand(solo)&&
+              <button className="expand-ready" aria-haspopup="dialog" disabled={busy} onClick={()=>expandRoom(true)}>
+                <b aria-hidden="true">!</b> Expand room
+              </button>}
+          </>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={4} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
 

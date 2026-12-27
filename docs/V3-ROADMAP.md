@@ -1,5 +1,11 @@
 # CardVault roadmap — remaining work
 
+## 2.7.56 — Room expansion shortcut
+
+An exclamation mark and Expand room button appear in Walk mode when the current
+room qualifies. Preview the new space and confirm or cancel without opening the
+phone. Quests keeps the same preview and requirements. No save format changes.
+
 ## 2.7.55 — Active quests
 
 Quests shows unfinished stories, available visitors, training, room goals and daily
