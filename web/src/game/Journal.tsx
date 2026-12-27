@@ -1,3 +1,4 @@
+import {prints} from "./quest";
 import {useState} from "react";
 import {dates,games} from "./arcade";
 import type {Solo} from "./solo";
@@ -20,7 +21,9 @@ export function chapters(s:Solo){
   const requests:Entry[]=[["games","Pip · "+games[(["lights","rail","draft","duel"] as const)[index]]],
     ["cards","Mina · Card table"],[["building","design","gardening","projects"][index],["Juno · Building","Sol · Design","Fern · Gardening","Luna · Projects"][index]]]
     .map(([skill,name])=>[name,s.arcade?.claimed?.[skill]===day]);
-  return {"Main story":main,"Side stories":side,"Daily requests":requests,"Add-ons":[] as Entry[]};
+  const cleared=s.arcade?.day===day?s.arcade.today??[]:[];
+  const city:Entry[]=Object.entries(games).map(([k,name])=>[name,cleared.some(id=>id===k)]);
+  return {"Main story":main,"Side stories":side,"Daily requests":requests,"Daily games":city,"Add-ons":[] as Entry[]};
 }
 function Ring({list}:{list:Entry[]}){
   const percent=Math.round(100*list.filter(([,done])=>done).length/list.length);
@@ -29,19 +32,25 @@ function Ring({list}:{list:Entry[]}){
 export function StoryRing({solo}:{solo:Solo}){
   return <span aria-hidden="true"><Ring list={chapters(solo)["Main story"]}/></span>;
 }
-export function Journal({solo}:{solo:Solo}){
-  const [filter,set]=useState("All");
+export function Journal({solo,completed=false}:{solo:Solo;completed?:boolean}){
+  const groups=chapters(solo);
+  const [filter,set]=useState(completed?"Completed":"All");
   return <section className="story-book">
-    <p>Permanent progress across your rooms. Daily requests are separate.</p>
+    <p>Story progress stays saved. Daily goals reset at midnight UTC.</p>
     <div>{["All","Unfinished","Completed"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>set(f)}>{f}</button>)}</div>
-    {Object.entries(chapters(solo)).map(([name,list])=>{
+    {filter!=="All"&&!Object.values(groups).some(list=>list.some(([,done])=>done===(filter==="Completed")))&&<p>{filter==="Completed"?"No completed quests yet.":"You’re all caught up."}</p>}
+    {Object.entries(groups).map(([name,list])=>{
       const visible=list.filter(([,done])=>filter==="All"||done===(filter==="Completed"));
-      return <details key={name} open={name==="Main story"}>
+      if(filter!=="All"&&!visible.length)return null;
+      return <details key={name} open={name==="Main story"||filter!=="All"}>
         <summary>{list.length>0&&<Ring list={list}/>}<strong>{name}</strong>
           <small>{list.length?list.filter(([,done])=>done).length+" / "+list.length:"None installed"}</small></summary>
         {!visible.length&&<p>{list.length?"No matching quests.":"No add-on quests available."}</p>}
         {visible.map(([title,done])=><p key={title} className={done?"earned":""}><span aria-label={done?"Completed":"Unfinished"}>{done?"✓":"○"}</span> {title}</p>)}
       </details>;
     })}
+    {filter!=="Unfinished"&&[solo.room,solo.other?.room].map((r,i)=>r?.center&&<p key={i}>
+      {(i===0)===(solo.here==="shop")?"Shop":"Greenhouse"} · Mini gallery · {r.cards.map(k=>(k===r.center?"★ ":"")+prints[k]).join(" · ")}
+    </p>)}
   </section>;
 }

@@ -16,20 +16,22 @@ export function Requests({solo,layout,task,busy}:{solo:Solo;layout:Piece[];task:
     ["projects","Luna","Complete either story project here.",!!solo.room.done.length]
   ] as const;
   const jobs=[
-    ["games","Pip","Bank a "+games[daily]+" score today.",cleared.includes(daily)],
-    ["cards","Mina","Bank a score at either card table today.",cleared.includes("draft")||cleared.includes("duel")],
+    ["games","Pip","Travel to "+(daily==="duel"?"Card Café":"Arcade Lounge")+" and bank a "+games[daily]+" score.",cleared.includes(daily)],
+    ["cards","Mina","Visit Card Café and bank a score in Star Draft or Five Stars.",cleared.includes("draft")||cleared.includes("duel")],
     home[index]
   ] as const;
+  const pending=jobs.filter(([skill])=>a.claimed?.[skill]!==day).sort((a,b)=>Number(b[3])-Number(a[3]));
+  if(!pending.length)return null;
   return <section className="city-jobs">
-    <h3>Requests · {deliveries(a)} delivered</h3>
-    <p>Each delivery earns 50 skill XP and a ticket. Your first delivery introduces Orbit, a little flying companion.</p>
-    {jobs.map(([skill,name,goal,ready])=><article key={skill}>
-      <strong>{name} · {skill}</strong>
-      <p>{goal}</p>
-      {a.claimed?.[skill]===day?<small>✓ Delivered today</small>:ready?
-        <button disabled={busy} onClick={()=>task("commission",day+":"+skill)}>Deliver to {name}</button>:<small>In progress</small>}
+    <h3>Daily requests</h3>
+    {!deliveries(a)&&<p>Your first delivery also unlocks Orbit.</p>}
+    {pending.map(([skill,name,goal,ready])=><article key={skill}>
+      <strong>{name} · {ready?"Ready to claim":skill}</strong>
+      {!ready&&<p>{goal}</p>}
+      <small className="quest-pay">★ 50 {skill} XP + 1 ticket</small>
+      {ready&&<button disabled={busy} onClick={()=>task("commission",day+":"+skill)}>Deliver to {name}</button>}
     </article>)}
-    <small>New requests at midnight UTC. Missed days carry no penalty.</small>
+    <small>Refreshes at midnight UTC.</small>
   </section>;
 }
 

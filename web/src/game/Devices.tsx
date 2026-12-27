@@ -87,6 +87,7 @@ function Settings({roomName,resetRoom}:{roomName:string;resetRoom:()=>void}){
 type Props={lounge:ReactNode;goals:ReactNode;effects:Effects;arcade:boolean;inventory:ReactNode;solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
   journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
 export function Devices({lounge,goals,effects,arcade,inventory,solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+  const [historyOnly,setHistoryOnly]=useState(false);
   const [app,launch]=useState<App|null>(arcade?"Games":startQuests&&device==="Phone"?"Quests":null);
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
   const pc=device==="Computer";
@@ -106,14 +107,14 @@ export function Devices({lounge,goals,effects,arcade,inventory,solo,task,achieve
     {!app&&<><small>Room rank {rank} · {pc?"Desktop edition":"Pocket edition"}</small>
       <div className="app-grid">{apps.map(name=><button key={name} onClick={()=>{
         if(name==="Quests"&&!walk){go(device);return;}
-        launch(name);
+        setHistoryOnly(false);launch(name);
       }}>{name==="Journal"?<StoryRing solo={solo}/>:<Icon name={name}/>}{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
-    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/><details className="quest-fold"><summary>Daily requests &amp; games</summary>{goals}</details></fieldset>{scene}</>}
+    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/>{goals}<button className="journal-link" onClick={()=>{setHistoryOnly(true);launch("Journal");}}>View completed quests in Journal</button></fieldset>{scene}</>}
     {app==="Inventory"&&inventory}
     {app==="Skills"&&<Skills solo={solo}/>}
     {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}
-    {app==="Journal"&&<><Journal solo={solo}/><div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div></>}
+    {app==="Journal"&&<>{!pc&&walk&&<button onClick={()=>launch("Quests")}>View active quests</button>}<Journal solo={solo} completed={historyOnly}/><div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div></>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
       {!pc&&lounge}</section>}
     {app==="Display"&&<fieldset disabled={busy}>{display}</fieldset>}

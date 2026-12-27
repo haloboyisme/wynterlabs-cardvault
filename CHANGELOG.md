@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.55 — Active quests
+
+Quests shows unfinished stories, available visitors, training, room goals and daily
+tasks. Each shows the next action and reward. Journal keeps story progress, selected
+gallery prints and daily results until their UTC reset. Room rewards and tools remain
+available after completion. No reward amounts or saved progression changed.
+
 ## 2.7.54 — Journal and Neon Arcade
 
 Phone Quests focuses on the current project. Journal tracks both rooms, visitors,

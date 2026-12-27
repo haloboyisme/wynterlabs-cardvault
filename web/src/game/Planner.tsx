@@ -22,10 +22,8 @@ export function Expansion({solo:s,layout,task}:Props){
   const required=needed(s),xp=total(s),eligible=r.rank>r.size&&level(xp)>=required;
   const port=s.ports?.[s.here];
   return <section className="growth-goal">
-    <strong>Next floor · {b.join(" × ")}</strong>
-    <p>{r.done.length>=r.size?"✓": "○"} Complete {r.size===1?"one project":"both projects"} here · {r.done.length}/2</p>
-    {r.size===2&&<p>{s.other?"✓":"○"} Connect the greenhouse</p>}
-    <p>{level(xp)>=required?"✓":"○"} Player level {required} · {level(xp)>=required?"Reached":(threshold(required)-xp)+" XP left"}</p>
+    <strong>Expand to {b.join(" × ")} · 25 Building XP</strong>
+    {!eligible&&<p>Reach level {required} · {threshold(required)-xp} XP left</p>}
     {!eligible&&level(xp)<required&&<small>Try Games → Play for XP or open Skills for more ways to level up.</small>}
     {eligible&&<details ref={ref}><summary>Preview larger floor</summary>
     <MapView items={layout} size={a} expanded={b} port={port}/>

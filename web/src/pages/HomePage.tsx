@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.55", "Next steps", "Quests shows open tasks, instructions and rewards. Find completed stories and today’s results in Journal."],
   ["V2.7.54", "Story journal", "Check your progress in Journal. Drag finishes from Build → Floors & walls and watch Orbit follow along."],
   ["V2.7.53", "Shop visitors", "In Walk mode, open Phone → Quests to recommend prints, train Orbit and earn advanced room ranks."],
   ["V2.7.52", "Meet Orbit", "Complete a request in Phone → Quests. Choose your companion’s shell in Achievements and review your progress in Skills."],

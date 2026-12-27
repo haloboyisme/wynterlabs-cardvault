@@ -375,3 +375,7 @@
 .paint-chips button span{height:2rem;border-radius:.4rem;border:1px solid #ffffff47}
 .paint-chips button[aria-pressed=true]{outline:2px solid #6effe3;outline-offset:-3px}
 .paint-ghost{position:fixed;pointer-events:none;transform:translate(-50%,-130%);background:#1a1633;color:white;z-index:9999;padding:.6rem;border:2px solid;border-radius:1rem}
+.orbit-os .quest-pay,.project .quest-choice small:last-child{display:block;color:#ffe198;font-weight:650;margin:.35rem 0}
+.orbit-os .quest-fold article{padding:.6rem 0}
+.orbit-os .journal-link{width:100%;margin:.75rem 0;color:#92ffef;background:#191535;border:1px solid #9175c5}
+.orbit-os .quest-fold summary{line-height:1.45}

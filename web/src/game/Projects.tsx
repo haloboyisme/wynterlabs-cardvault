@@ -1,10 +1,10 @@
 import {Planner,Expansion} from "./Planner";
-import {objective,projectNames,titles} from "./quest";
+import {objective,projectNames,prints} from "./quest";
 import {useState} from "react";
 import {type Solo,type TaskFn} from "./solo";
 import type {Piece} from "./world";
 
-export const prints:Record<string,string>={moon:"☾ Moon hare",sun:"☀ Solar flare",leaf:"♣ Fern spirit",ice:"◆ Frost gem",rain:"☁ Cloud skater"};
+export {prints};
 export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build}:{solo:Solo;plant:(k:string)=>void;lamp:()=>void;task:TaskFn;layout:Piece[];filled:number;read:()=>void;travel:()=>void;build:(kind?:string)=>void}){
   const r=s.room,nook=r.project==="nook";
   const {steps,next,count,missing,done}=objective(r,layout,filled);
@@ -15,26 +15,30 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
     setHint("");
     if(k===r.project||await task("project",k))switching(false);
   };
-  const reward=r.done.length===0?
-    (s.other?"Rank 2 · bigger floor and a new finish":"Rank 2 · bigger floor and a greenhouse permit"):
-    (s.other?"Rank 3 · both finishes and a larger floor":"Both finishes · connect the greenhouse for Rank 3");
-
+  const available=Object.entries(projectNames).filter(([k])=>!r.done.includes(k));
+  const reward=!r.done.length?"Rank 2 · choose a finish"+(s.other?"":" · greenhouse permit"):
+    s.other?"Rank 3 · both finishes":"Both finishes · connect the greenhouse for Rank 3";
+  const active=r.project&&!done;
+  const roomName=s.here==="shop"?"Shop":"Greenhouse";
   return <section className="project" aria-label="Project guide">
-    <h3>{s.here==="shop"?"Shop":"Greenhouse"} · Main story</h3>
+    {!!available.length&&<>
+    <h3>{roomName} · Main story</h3>
     <button className="quest-link" onClick={()=>hide(!hidden)}>{hidden?"Show objective":"Hide objective"}</button>
-    {!hidden&&<>{(!r.project||change)?<>
-      <p>Pick a project. Anything you’ve already set up counts.</p>
-      {Object.entries(projectNames).map(([k,name])=><button className="quest-choice" key={k} aria-label={name} onClick={()=>choose(k)}>
-        <span aria-hidden="true">{k==="nook"?"☾":"✧"}</span>
-        <span><strong>{name} {r.done.includes(k)?"✓":""}</strong>
-        <small>{r.done.includes(k)?"View rewards":k==="nook"?"Follow a clue by lamplight":"Curate a three-print exhibit"}</small></span>
-      </button>)}
-      {r.done.length<2&&<p className="quest-prize">★ {reward}</p>}
-      {change&&<button onClick={()=>switching(false)}>Back to project</button>}
+    {!hidden&&<>{(!active||change)?<>
+      <p>{active?"Switch without losing your progress.":"Choose a story to begin."}</p>
+      {available.map(([k,name])=>{
+        const step=objective({...r,project:k},layout,filled).next;
+        return <button className="quest-choice" key={k} aria-label={name} onClick={()=>choose(k)}>
+          <span aria-hidden="true">{k==="nook"?"☾":"✧"}</span>
+          <span><strong>{name}</strong><small>Next · {step.label}</small>
+          <small>★ 100 Projects XP · {reward}</small></span>
+        </button>;
+      })}
+      {change&&active&&<button onClick={()=>switching(false)}>Back to project</button>}
     </>:<>
-      <div className="quest-caption"><strong>{projectNames[r.project]}</strong><span>{count} / {steps.length}</span></div>
+      <div className="quest-caption"><strong>{projectNames[r.project]}</strong><span>Active · {count} / {steps.length}</span></div>
       <progress aria-label="Project progress" max={steps.length} value={count}/>
-      {!done?<div className="quest-step" key={next.key}>
+      <div className="quest-step" key={next.key}>
         <h3 aria-live="polite">{next.label}</h3>
         {next.key==="window"&&<>
           <p>Use a free print, or display a card from your collection in Cards.</p>
@@ -63,28 +67,30 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
           {r.cards.map(k=><button className="quest-feature" key={k} onClick={()=>task("complete",k)}>Feature {prints[k]}</button>)}
           <details><summary>Change prints</summary>{r.cards.map(k=><button key={k} onClick={()=>task("exhibit",k)}>Remove {prints[k]}</button>)}</details>
         </>}
-        <p className="quest-prize">★ {reward}</p>
-        <details><summary>Full checklist</summary>
-          {steps.map(step=><p key={step.key}>{step.ready?"✓":"○"} {step.label}</p>)}
-        </details>
-      </div>:<div className="quest-won" role="status">
-        <strong>★ {titles[r.project]} unlocked</strong>
-        <p>{r.done.length===1?"Pick a finish. Complete the other project to switch freely.":"Both finishes are yours. Switch them anytime."}</p>
-      </div>}
-      <button className="quest-link" onClick={()=>switching(true)}>Switch project</button>
+        <p className="quest-prize">★ Finish this story for 100 Projects XP · {reward}</p>
+        {steps.some(step=>!step.ready&&step!==next)&&<details><summary>Coming up</summary>
+          {steps.filter(step=>!step.ready&&step!==next).map(step=><p key={step.key}>{step.label}</p>)}
+        </details>}
+      </div>
+      {available.length>1&&<button className="quest-link" onClick={()=>switching(true)}>Switch project</button>}
     </>}
     </>}
-    <details className="quest-fold"><summary>Room goals &amp; rewards</summary>
+    </>}
+    {r.done.length>0&&!r.finish&&<p className="quest-prize">Open Room rewards &amp; tools to choose your finish.</p>}
+    {!s.other&&r.rank>=2&&<details className="quest-fold"><summary>Connect the greenhouse · 50 Building XP</summary>
+      <p>Pick a door or stairs, then confirm both entrances to open your new room.</p>
+      <Planner solo={s} task={task} layout={layout}/>
+    </details>}
+    {r.size<3&&r.rank>r.size&&<Expansion solo={s} task={task} layout={layout}/>}
+    <details className="quest-fold"><summary>Room rewards &amp; tools</summary>
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}
     </>}
-    {r.center&&<p>Mini gallery · {r.cards.map(k=>(k===r.center?"★ ":"")+prints[k]).join(" · ")}</p>}
-    {r.size<3?<Expansion solo={s} task={task} layout={layout}/>:<p>★ Largest available floor · 40 × 40</p>}
-    {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
+    {s.other&&<Planner solo={s} task={task} layout={layout}/>}
+    <button className="quest-link" onClick={()=>build()}>Just decorate</button>
     </details>
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}
     {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>plant(k)}>Plant {k}</button>)}</div>}
     {r.sample&&<button onClick={()=>task("sample","")}>Put away window print</button>}
-    <button className="quest-link" onClick={()=>build()}>Just decorate</button>
   </section>;
 }

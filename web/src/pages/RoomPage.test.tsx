@@ -111,13 +111,17 @@ it("earns a room through the sample gallery and returns home",async()=>{
   click(/^☾ Moon hare$/);
   click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
   expect(document.querySelector(".exhibit")).toBeNull();
-  fireEvent.click(screen.getByText("Room goals & rewards"));
+  expect(screen.queryByRole("button",{name:"Mini gallery"})).toBeNull();
+  click(/View completed quests in Journal/);
   expect(screen.getByText(/Mini gallery · .*Fern spirit/)).toBeVisible();
+  click(/View active quests/);
+  fireEvent.click(screen.getByText("Room rewards & tools"));
   click(/Amber lamp/);
   fireEvent.click(screen.getByText("Preview larger floor"));
   click(/Expand floor/);
   click(/Whole floor/);click(/Close view/);
   expect(screen.getByText("Whole floor")).toBeVisible();
+  fireEvent.click(screen.getByText(/Connect the greenhouse · 50/));
   click(/Add stairs/);click(/Confirm connection/);
   click(/^Close Phone$/);click(/^Build$/);click(/^Move stairs$/);
   fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"right"}});
@@ -125,7 +129,8 @@ it("earns a room through the sample gallery and returns home",async()=>{
   expect(await screen.findByText("Starlight Greenhouse",{}, {timeout:4000})).toBeVisible();click(/^Phone · Quests$/);
   click(/Plant iris/);await screen.findByRole("button",{name:/Return home/},{timeout:4000});click(/Return home/);
   await screen.findByText("Starlight Card Shop",{}, {timeout:4000});click(/^Phone · Quests$/);
-  expect(screen.getByText(/Gallery curator unlocked/)).toBeVisible();
+  expect(screen.getByRole("button",{name:"Reading nook"})).toBeVisible();
+  expect(screen.queryByRole("button",{name:"Mini gallery"})).toBeNull();
   }finally{media.mockRestore();}
 });
 
@@ -163,8 +168,8 @@ it("walks to read, offers an optional hint and lets the player retry",async()=>{
   click(/^♣ Fern spirit$/);
   expect(screen.getByText(/Try another print/)).toBeVisible();
   click(/^☾ Moon hare$/);
-  expect(screen.getByText(/Moon reader unlocked/)).toBeVisible();
-  fireEvent.click(screen.getByText("Room goals & rewards"));
+  expect(screen.queryByRole("button",{name:"Reading nook"})).toBeNull();
+  fireEvent.click(screen.getByText(/Connect the greenhouse · 50/));
   expect(screen.getByText("Add doorway")).toBeVisible();
   }finally{media.mockRestore();}
 });
@@ -884,8 +889,9 @@ it("keeps a furnished home through a café win and an arcade transfer",async()=>
     click("Close");click("Phone");click("Travel");click("Visit Arcade Lounge");
     await screen.findByText("Neon Arcade Lounge");
     expect(screen.getByText("★ 1 ticket")).toBeVisible();
-    click("Phone");click("Quests");expect(screen.getByText("✓ Star Draft")).toBeVisible();
-    click("Deliver to Mina");await screen.findByText("✓ Delivered today");
+    click("Phone");click("Quests");expect(screen.queryByText("✓ Star Draft")).toBeNull();
+    click("Deliver to Mina");await screen.findByText(/★ 2 tickets/);
+    expect(screen.queryByText("Deliver to Mina")).toBeNull();
     click("Achievements");expect(screen.getByText("Orbit · 1 delivery")).toBeVisible();
     click("rest");await screen.findByRole("button",{name:"rest",pressed:true});
     click("Close");click("Return home");
@@ -969,4 +975,29 @@ it("drags a finish from Build onto the rendered floor and rejects wall-only mate
     fireEvent.click(screen.getByText("Advanced design"));
     expect(screen.getByLabelText("Floor")).toHaveValue("oak");
   }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
+});
+
+import {dates} from "../game/arcade";
+import {Mastery} from "../game/Mastery";
+import {Goals} from "../game/Lounge";
+import {Requests} from "../game/Requests";
+import {Projects} from "../game/Projects";
+it("removes completed tasks while retaining room controls and journal records",()=>{
+  cleanup();
+  const solo=initial(),{day,week}=dates();
+  solo.room={...solo.room,rank:7,size:3,done:["gallery","nook"],project:"gallery",finish:"amber"};
+  solo.other={room:solo.room,pocket:{},layout:[],theme:4};
+  solo.arcade={guests:3,training:3,day,week,stamps:6,today:["lights","rail","draft","duel"],
+    claimed:Object.fromEntries(["games","cards","building","design","gardening","projects"].map(k=>[k,day]))};
+  const props={solo,layout:[],busy:false,task:async()=>true};
+  const {rerender}=render(<>
+    <Projects {...props} filled={1} read={vi.fn()} travel={vi.fn()} plant={vi.fn()} lamp={vi.fn()} build={vi.fn()}/>
+    <Requests {...props}/><Mastery {...props}/><Goals data={solo.arcade}/>
+  </>);
+  expect(screen.queryByText(/Main story|Daily requests|Daily games|Side stories|Choose a story|Next floor/)).toBeNull();
+  expect(screen.getByText("Room rewards & tools")).toBeVisible();
+  rerender(<Journal solo={solo} completed/>);
+  expect(screen.getByText(/Shop · Mini gallery/)).toBeVisible();
+  expect(screen.getByText(/Mina · Card table/)).toBeVisible();
+  expect(screen.getByText(/Five Stars/)).toBeVisible();
 });

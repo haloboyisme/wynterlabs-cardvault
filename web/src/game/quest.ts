@@ -32,3 +32,5 @@ export function seatPath(layout:Piece[],start:Point,item:Piece,bounds:number[]){
 export function readingSeat(layout:Piece[],start:Point,bounds:number[]){
   return layout.find(p=>(p.kind==="chair"||p.kind==="stool")&&seatPath(layout,start,p,bounds)!==undefined);
 }
+
+export const prints:Record<string,string>={moon:"☾ Moon hare",sun:"☀ Solar flare",leaf:"♣ Fern spirit",ice:"◆ Frost gem",rain:"☁ Cloud skater"};

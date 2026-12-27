@@ -36,12 +36,14 @@ const entrance={x:5,z:6};
 const titles=Object.keys(games) as Game[];
 export function Goals({data:a}:{data:Arcade}){
   const {day,week}=dates(),today=a.day===day?a.today??[]:[],count=a.week===week?a.stamps??0:0;
-  return <section><h3>City quests</h3>
-    <p>First clear of each game today earns 25 Games XP and 1 ticket. Clear all four for 2 extra tickets. Card games also earn 25 Cards XP each.</p>
-    {titles.map(k=><p key={k}>{today.includes(k)?"✓":"○"} {games[k]}</p>)}
-    <p>Weekly · {Math.min(count,6)}/6 stamps · 5 bonus tickets</p>
-    <progress value={count} max={6}/><small> One stamp per daily first clear. Resets at midnight UTC and on Mondays.</small>
-  </section>;
+  const remaining=titles.filter(k=>!today.includes(k));
+  if(!remaining.length)return null;
+  return <details className="quest-fold"><summary>Daily games · {remaining.length} left</summary>
+    <p>Open Travel and bank a score in each game. The last one earns 2 extra tickets.</p>
+    {remaining.map(k=><article key={k}><strong>{games[k]} · {k==="duel"?"Card Café":"Arcade Lounge"}</strong>
+      <small className="quest-pay">★ 25 Games XP{k==="draft"||k==="duel"?" + 25 Cards XP":""} + 1 ticket</small></article>)}
+    {count<6&&<p>Weekly bonus · Bank {6-count} more daily first clears before Monday UTC for 5 tickets.</p>}
+  </details>;
 }
 function Scores({data:a}:{data:Arcade}){
   return <section><h3>Personal bests</h3>{titles.map(k=><p key={k}>{games[k]} · {a.best?.[k]??"—"}</p>)}</section>;
@@ -230,7 +232,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       {panel==="phone"&&<><button onClick={()=>app("journal")}>Journal</button><button onClick={()=>app("quests")}>Quests</button><button onClick={()=>app("skills")}>Skills</button>
         <button onClick={()=>app("scores")}>Achievements</button><button onClick={()=>app("travel")}>Travel</button>
         {phone==="journal"&&<Journal solo={solo}/>}{phone==="travel"&&<><button disabled={busy} onClick={()=>travel(coffee?"enter":"cafe")}>{coffee?"Visit Arcade Lounge":"Visit Card Café"}</button><button disabled={busy} onClick={leave}>Return to {solo.here==="shop"?"card shop":"greenhouse"}</button></>}
-        {phone==="quests"&&<><Goals data={a}/><Requests solo={solo} task={task} busy={busy} layout={layout}/></>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/></>}</>}
+        {phone==="quests"&&<><Requests solo={solo} task={task} busy={busy} layout={layout}/><Goals data={a}/><button onClick={()=>app("journal")}>View Journal</button></>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/></>}</>}
       {panel==="computer"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/><Skills solo={solo}/><p>Network online · {a.clears??0} rewarded clears</p>
         <h3>Ticket history</h3>{a.receipts?.map((r,i)=><p key={i}>{new Date(r.at).toLocaleDateString()} · {games[r.item as Game]??r.item} · {r.delta>0?"+":""}{r.delta} → {r.balance}</p>)??"No tickets yet."}</>}
       {panel==="host"&&<><p>“Hey, I’m Pip! Each first clear earns tickets. Pick a glow and wear it back home.”</p>
