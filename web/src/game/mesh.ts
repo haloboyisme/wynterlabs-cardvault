@@ -95,7 +95,8 @@ export class Scene{
   // for the camera pitch so both sets of grid lines have equal weight.
   floorGrid(cols:number,rows:number,build:boolean,paint:(x:number,z:number)=>number){
     const {a,b}=this.orbit;
-    const halfGap=(build?1.25:1)/(scale*this.factor*s);
+    // Keep grout from overwhelming the tile color in distant views.
+    const halfGap=Math.min(build?1.25:1,Math.max(.5,scale*this.factor*s*.13))/(scale*this.factor*s);
     const dx=.5-halfGap*Math.hypot(b,a*s);
     const dz=.5-halfGap*Math.hypot(a,b*s);
     const plane=(x:number,z:number,w:number,d:number,y:number,color:number)=>{
@@ -145,22 +146,28 @@ export class Scene{
   copy(other:Scene){this.orbit=other.orbit;this.center=other.center;this.front=other.front;this.factor=other.factor;this.rgb.set(other.rgb);this.depth.set(other.depth);this.ids.set(other.ids);}
   outline(){
     const d=this.depth, rgb=this.rgb;
+    // One screen row spans more floor depth at low zoom. Allow the projected
+    // slope plus the small step from grout to tile before drawing an edge.
+    const floorSlope=c/(scale*this.factor*s);
+    const edge=Math.max(.115,floorSlope+.012);
+    const thick=Math.max(.29,floorSlope+.18);
+    const heavy=Math.max(.55,floorSlope+.44);
     // Thicken major depth breaks on the far side, preserving faces and hit IDs.
     for(let j=width+1;j<d.length-width-1;j++){
       const z=d[j];
       if(z===-Infinity)continue;
       const left=d[j-1],right=d[j+1],up=d[j-width],down=d[j+width];
-      if(z-Math.min(left,right,up,down)<=.115)continue;
+      if(z-Math.min(left,right,up,down)<=edge)continue;
       rgb[j]=ink;
-      if(z-left>.29)rgb[j-1]=ink;
-      if(z-right>.29)rgb[j+1]=ink;
-      if(z-up>.29)rgb[j-width]=ink;
-      if(z-down>.29)rgb[j+width]=ink;
-      if(z-Math.min(left,right,up,down)>.55){
-        if(z-left>.55)rgb[j+1]=ink;
-        if(z-right>.55)rgb[j-1]=ink;
-        if(z-up>.55)rgb[j+width]=ink;
-        if(z-down>.55)rgb[j-width]=ink;
+      if(z-left>thick)rgb[j-1]=ink;
+      if(z-right>thick)rgb[j+1]=ink;
+      if(z-up>thick)rgb[j-width]=ink;
+      if(z-down>thick)rgb[j+width]=ink;
+      if(z-Math.min(left,right,up,down)>heavy){
+        if(z-left>heavy)rgb[j+1]=ink;
+        if(z-right>heavy)rgb[j-1]=ink;
+        if(z-up>heavy)rgb[j+width]=ink;
+        if(z-down>heavy)rgb[j-width]=ink;
       }
     }
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.60 — Whole-floor visibility
+
+Scale outline detection with camera distance so large floors retain tile colors.
+Narrow distant grid lines. Test seven floor sizes and all five camera angles.
+
 ## 2.7.59 — Room to grow
 
 After both projects and the greenhouse connection, earn ranks 4–7 through

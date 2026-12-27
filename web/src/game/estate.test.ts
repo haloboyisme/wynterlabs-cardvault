@@ -3,7 +3,7 @@ import {doorAccess} from "./Planner";
 import {faces,wallId,wallSource} from "./WallMove";
 import {aisle,browseAt,customer} from "./visitors";
 import {free,starter} from "./world";
-import {initial} from "./solo";
+import {initial,sizes} from "./solo";
 import {Scene,orbit} from "./mesh";
 
 it("distinguishes all 2,000 wall positions including legacy ids",()=>{
@@ -55,3 +55,27 @@ it("sends one returning visitor along a clear aisle and dismisses them after pay
   s.here="garden";
   expect(customer(s,now+86400000)).toBeUndefined();
 });
+
+it("keeps tile colors and grout after outlining every whole-floor view",()=>{
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  try{
+    for(const [w,h] of sizes)for(let lock=0;lock<5;lock++){
+      const scene=new Scene();
+      scene.orbit=orbit(lock,[w,h]);
+      scene.factor=11/scene.orbit.span;
+      scene.center=lock?5:(w-1)/2;
+      scene.front=lock?-(320/scene.factor-277)/42.394:0;
+      scene.floorGrid(w,h,!!(lock%2),()=>0x58c391);
+      const before=scene.rgb.slice();
+      scene.outline();
+      let painted=0,kept=0;
+      for(let i=0;i<before.length;i+=13){
+        if(!before[i])continue;
+        painted++;
+        if(before[i]===scene.rgb[i])kept++;
+      }
+      expect(painted).toBeGreaterThan(3000);
+      expect(kept/painted,w+" tiles, lock "+lock).toBeGreaterThan(.94);
+    }
+  }finally{vi.unstubAllGlobals();}
+},15000);
