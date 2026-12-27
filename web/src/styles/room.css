@@ -353,3 +353,7 @@
 .orbit-os footer{position:sticky;bottom:0;background:#16132f;padding:.6rem;z-index:2;flex-wrap:wrap}
 .orbit-os label:has(input[type=range]){display:grid;gap:.4rem;margin-block:1rem}
 .still-room *,.still-room *::before,.still-room *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+.world-view .use-target{position:absolute;z-index:8;pointer-events:none;transform:translate(-50%,-100%);display:grid;place-items:center;width:1.65rem;height:1.65rem;border:2px solid #fff;border-radius:50%;background:#69ffe2;color:#17132c;box-shadow:0 2px 0 2px #20113b;font:bold 1.2rem/1 system-ui}
+.world-view .use-target.blocked{background:#ff9088}
+.studio33 .route-stop,.studio33 .world-pad button{min-height:44px;touch-action:manipulation}

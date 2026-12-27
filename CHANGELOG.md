@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.50 — Phase 5 interaction polish
+
+- See where your avatar will stand and which approach needs clearing. Cancel during the walk or final pose. Repeated taps on furniture no longer restart the walk.
+- Walk up to the screen side of a computer or arcade cabinet. Wardrobe panels close on return to Walk. Press B on a standard controller to back out of a drawer or display.
+- Ignore touch scrolling when choosing destinations. See the avatar through obstructing fixtures while preserving their tap targets. Reduce redundant animation frames, especially in Low detail.
+
 ## 2.7.49 — Living rooms
 
 - Walk up to a planter, arcade cabinet or display. Inspect individual cards, play Cosmic Pairs and cancel a walk before arrival.

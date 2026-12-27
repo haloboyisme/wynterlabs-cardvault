@@ -31,7 +31,9 @@ Place multiple store fixtures within the 32-piece room budget. Shelves hold six 
 
 **Phase 5.5 · Atmosphere, 2.7.49.** Local daylight shading and optional contact sounds. Open Phone → Settings to adjust volume or reduce motion. Sound starts muted.
 
-**Remaining checks.** Repeat [interaction checks](#walk-to-use-an-object) on touch and controller hardware. Check timing and sound on low-power devices before widening the world.
+**Phase 5 · 2.7.50.** Follow the arrow to the approach tile. A red cross marks a blocked approach. Use Cancel, Escape or gamepad B during approach and contact. Tap the selected card again to put it back. Gamepad B also backs out of drawers and displays. Computer and cabinet screen sides rotate with the furniture. Test coverage includes simulated touch and gamepad input, cancelled animations and obstruction hit testing.
+
+**Hardware checks still open.** Repeat [interaction checks](#walk-to-use-an-object) on touch and controller hardware. Check timing and sound on low-power devices before widening the world.
 
 ## Phase 3 priority — furniture scale and visual redesign
 

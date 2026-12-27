@@ -787,3 +787,72 @@ it("shows pocket contents, honors system motion settings and isolates the cabine
     expect(screen.queryByText("← All apps")).toBeNull();click("Close Arcade");
   }finally{media.mockRestore();}
 });
+
+it("uses only the screen side for rotated computer and cabinet interactions",()=>{
+  for(const kind of ["console","laptop","computer"]){
+    expect(approaches({kind,x:3,z:2,turn:1})).toEqual([{x:4,z:2}]);
+    expect(approaches({kind,x:3,z:2,turn:2})).toEqual([{x:3,z:1}]);
+  }
+});
+
+it("keeps the same walk on repeated taps and allows a controller to close a drawer",()=>{
+  cleanup();localStorage.clear();vi.useFakeTimers();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  const original=Object.getOwnPropertyDescriptor(navigator,"getGamepads");
+  Object.defineProperty(navigator,"getGamepads",{configurable:true,value:()=>[{mapping:"standard",buttons,axes:[0,0]}]});
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const tap=(name:string)=>fireEvent.click(screen.getByText(name));
+    for(const name of ["Build","Bedroom layout","Save layout","Exit Build","Open drawer · 3, 2"])tap(name);
+    for(let i=0;i<15&&!screen.queryByLabelText("Search drawer");i++){
+      tap("Open drawer · 3, 2");
+      act(()=>vi.advanceTimersByTime(120));
+    }
+    expect(screen.getByLabelText("Search drawer")).toBeVisible();
+    buttons[1].pressed=true;act(()=>vi.advanceTimersByTime(80));
+    expect(screen.queryByLabelText("Search drawer")).toBeNull();
+  }finally{
+    cleanup();vi.useRealTimers();
+    if(original)Object.defineProperty(navigator,"getGamepads",original);else Reflect.deleteProperty(navigator,"getGamepads");
+  }
+});
+
+it("ignores a phone swipe and lets a tap cancel a display before it opens",()=>{
+  cleanup();localStorage.clear();vi.useFakeTimers();
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  vi.stubGlobal("PointerEvent",class extends MouseEvent{pointerType="touch";isPrimary=true;pointerId=1;});
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const canvas=screen.getByLabelText(/3D room/);
+    canvas.getBoundingClientRect=()=>new DOMRect(0,0,336,224);
+    canvas.setPointerCapture=()=>{};
+    const touch={clientX:280,clientY:98,button:0};
+    fireEvent.pointerDown(canvas,{...touch,clientY:48});
+    fireEvent.pointerUp(canvas,touch);
+    expect(screen.queryByText(/Walking to/)).toBeNull();
+    fireEvent.pointerDown(canvas,touch);fireEvent.pointerUp(canvas,touch);
+    expect(screen.getByText(/Walking to/)).toBeVisible();
+    for(let i=0;i<28&&!screen.queryByText("Inspect · Cancel");i++)act(()=>vi.advanceTimersByTime(100));
+    fireEvent.click(screen.getByText("Inspect · Cancel"));
+    act(()=>vi.advanceTimersByTime(900));
+    expect(screen.queryByLabelText("Find a card")).toBeNull();
+  }finally{cleanup();vi.useRealTimers();ctx.mockRestore();vi.unstubAllGlobals();}
+});
+
+it("reveals the player behind fixtures while preserving the foreground hit target",()=>{
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  try{
+    const scene=new Scene();
+    for(const id of [0,-3,-5,-101]){
+      scene.ids.fill(id);scene.depth.fill(9);scene.rgb.fill(0);
+      scene.id=-2;scene.revealPlayer=true;
+      scene.triangle([0,0,1],[10,0,1],[0,10,1],0xffffff);
+      expect(scene.rgb[4]).toBe(0xffeaff75);
+      expect(scene.ids[4]).toBe(id);expect(scene.depth[4]).toBe(9);
+      scene.revealPlayer=false;scene.rgb.fill(0);
+      scene.triangle([0,0,1],[10,0,1],[0,10,1],0xffffff);
+      expect(scene.rgb[4]).toBe(0);
+    }
+  }finally{vi.unstubAllGlobals();}
+});

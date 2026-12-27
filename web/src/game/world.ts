@@ -38,7 +38,7 @@ export function approaches(p:Piece){
   const [w,h]=size(p),k=p.model??p.kind;
   if(k==="bed"||k==="longbed")return Array.from({length:h},(_,i)=>[offset(p,-1,i),offset(p,1,i)]).flat();
   const front=Array.from({length:w},(_,i)=>offset(p,i,h));
-  if(["chair","desk","sofa","wardrobe","drawer","books","case","cardshelf","cardstand","boxcase","deckrack"].includes(k))return front;
+  if(["computer","laptop","console","chair","desk","sofa","wardrobe","drawer","books","case","cardshelf","cardstand","boxcase","deckrack"].includes(k))return front;
   return [...front,...front.map((_,i)=>offset(p,i,-1)),...Array.from({length:h},(_,i)=>[offset(p,-1,i),offset(p,w,i)]).flat()];
 }
 export function fits(layout:Piece[],bounds:number[]){
