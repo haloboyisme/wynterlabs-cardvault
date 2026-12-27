@@ -18,10 +18,9 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
   const reward=r.done.length===0?
     (s.other?"Rank 2 · bigger floor and a new finish":"Rank 2 · bigger floor and a greenhouse permit"):
     (s.other?"Rank 3 · both finishes and a larger floor":"Both finishes · connect the greenhouse for Rank 3");
-  const journalNames:Record<string,string>={shop:"Card shop",garden:"Greenhouse"};
+
   return <section className="project" aria-label="Project guide">
-    <small>CHAPTER 01　/　{s.here==="shop"?"THE SHOP":"GLASSHOUSE"}</small>
-    <h2>A light in the window</h2>
+    <h3>{s.here==="shop"?"Shop":"Greenhouse"} · Main story</h3>
     <button className="quest-link" onClick={()=>hide(!hidden)}>{hidden?"Show objective":"Hide objective"}</button>
     {!hidden&&<>{(!r.project||change)?<>
       <p>Pick a project. Anything you’ve already set up counts.</p>
@@ -75,19 +74,17 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
       <button className="quest-link" onClick={()=>switching(true)}>Switch project</button>
     </>}
     </>}
+    <details className="quest-fold"><summary>Room goals &amp; rewards</summary>
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}
     </>}
     {r.center&&<p>Mini gallery · {r.cards.map(k=>(k===r.center?"★ ":"")+prints[k]).join(" · ")}</p>}
     {r.size<3?<Expansion solo={s} task={task} layout={layout}/>:<p>★ Largest available floor · 40 × 40</p>}
     {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
+    </details>
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}
     {s.here==="garden"&&<div><p>Choose what blooms in your planters.</p>{["iris","poppy"].map(k=><button key={k} disabled={!layout.some(p=>p.kind==="plant")} aria-pressed={r.seed===k} onClick={()=>plant(k)}>Plant {k}</button>)}</div>}
-    <details><summary>Discovery journal · {s.journal.length}</summary>{s.journal.map(j=>{
-      const [place,k]=j.split("/");
-      return <p key={j}>★ {journalNames[place]} · {titles[k]}</p>;
-    })}<p>Earn a permit with one project. Finish both and connect the rooms for Rank 3.</p>
-    {r.sample&&<button onClick={()=>task("sample","")}>Put away window print</button>}</details>
+    {r.sample&&<button onClick={()=>task("sample","")}>Put away window print</button>}
     <button className="quest-link" onClick={()=>build()}>Just decorate</button>
   </section>;
 }

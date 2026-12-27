@@ -24,7 +24,6 @@ const base="/api/v1/studio";
 const samples:Cards={moon:"Moon hare",sun:"Solar flare",rain:"Cloud skater",ice:"Frost gem",bloom:"Star bloom",leaf:"Fern spirit",nova:"Nova",mist:"Mist",star:"Starfall",orb:"Orbit",day:"Daybreak",dust:"Stardust"};
 const marks=["☾","☀","☁","❄","✿","♣","✦","≈","☆","◎","◐","✧"];
 
-const themes=["Twilight","Lagoon","Apricot","Gallery House","Neon Arcade"];
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Unable to load your room.";
 
 export function RoomPage({demo=false}:{demo?:boolean}){
@@ -168,8 +167,8 @@ function Shop({demo}:{demo:boolean}){
         {available.length>30&&<small>First 30 of {available.length}. Type to narrow the list.</small>}
         {!available.length&&<p>{search?"No matching cards.":"No spare cards. Remove one from display or add to your collection."}</p>}
         </div>;
-  const style=room.theme===4?"arcade":"gallery";
-  return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
+  const style="arcade";
+  return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-4 fur-"+room.avatar}>
     {!device&&moments.scene}
     {(device||arcade)&&<Devices goals={<><Goals data={solo.arcade??{}}/><Requests solo={solo} task={task} busy={busy} layout={room.layout}/></>} lounge={<section>
       <h3>Starlight City</h3>
@@ -205,9 +204,6 @@ function Shop({demo}:{demo:boolean}){
       lighting={<fieldset disabled={busy||!!draft}>
         <legend>Studio lighting &amp; style</legend>
         <button disabled={!room.layout.some(p=>p.kind==="lamp")} onClick={()=>task("light")}>{local.light?"Lights off":"Lights on"}</button>
-        <label>Room style<select value={room.theme} onChange={e=>edit({action:"theme",style:Number(e.target.value)})}>
-          {themes.map((name,n)=><option key={name} value={n}>{name}</option>)}
-        </select></label>
         {draft&&<p>Finish your room preview to change lighting.</p>}
       </fieldset>}
       activity={<section><h3>Recent changes ({room.events.length})</h3>
@@ -227,9 +223,6 @@ function Shop({demo}:{demo:boolean}){
       </details>
     </div>
     <div className="style-dock">
-      <span>Art direction</span>
-      {[3,4].map(n=><button key={n} disabled={busy||!!draft} aria-pressed={room.theme===n} onClick={()=>edit({action:"theme",style:n})}>{themes[n]}</button>)}
-      <button disabled={busy} aria-expanded={!!draft} onClick={()=>previewDesign(draft?null:local.surfaces??{})}>Customize room</button>
       <button aria-pressed={wide} disabled={mode!=="Walk"} onClick={()=>focusRoom(!wide)}>{wide?"Show tools":"Focus room"}</button>
     </div>
     {draft&&<Finishes slots={room.slots.map((id,i)=>id?cards[id]:"Spot "+(i+1))} lockView={lockView} showcase={local.showcase} port={solo.ports?.[solo.here]??local.entry??["front",8]} value={draft} change={previewDesign} cancel={()=>previewDesign(null)} busy={busy}
@@ -238,9 +231,9 @@ function Shop({demo}:{demo:boolean}){
       <div>
         <div className="mode-tabs">{(["Walk","Character","Build","Cards"] as const).map(name=>
           <button key={name} disabled={busy} aria-pressed={mode===name} onClick={()=>switchMode(name==="Cards"&&mode==="Cards"?"Walk":name)}>{name}</button>)}</div>
-        <World effects={effects} playArcade={()=>playArcade(true)} cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
+        <World advanced={()=>{previewDesign(local.surfaces??{});requestAnimationFrame(()=>document.querySelector(".finish-bar")?.scrollIntoView?.({block:"start"}));}} effects={effects} playArcade={()=>playArcade(true)} cardNames={cards} renderCard={id=>demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
           art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>} openApps={openApps} deviceOpen={!!device||arcade} questPanel={questPanel} closeDevice={closeDevice} dock={<Dock open={openApps}/>} previewing={!!draft} saveWindows={surfaces=>edit({action:"surfaces",surfaces})} framed={room.slots.map((id,i)=>id?(demo?<span className={"sample-art art-"+id}>{marks[Object.keys(samples).indexOf(id)]}</span>:
-          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={room.theme} busy={busy} addons={addons}
+          art[id]?<CardImage name={cards[id]} imageUris={art[id].images} retry={false}/>:<span>★</span>):<span>{i+1}</span>)} lock={mode==="Character"||mode==="Cards"&&!draft?0:corner} lockView={lockView} key={solo.here+":"+resetEpoch} gate={gate} solo={draft?{...solo,room:{...local,surfaces:draft}}:solo} task={task} filled={filled} tab={next=>{tab(next);if(next!=="Walk")focusRoom(false);}} panel={panel} design={room} mode={mode} theme={4} busy={busy} addons={addons}
           save={value=>edit({action:value.look?"dress":"build",...value})}>
 
           <div className={"shop-shelves"+(size>6?" double":"")}>

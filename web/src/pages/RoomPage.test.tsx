@@ -98,7 +98,7 @@ it("guards a build draft and ignores shortcuts in search",()=>{
   fireEvent.click(screen.getByText("Exit Build"));
   fireEvent.click(screen.getByText("Discard and exit"));
   fireEvent.click(screen.getByText("Phone · Quests"));
-  expect(screen.getByText("A light in the window")).toBeVisible();
+  expect(screen.getByText("Shop · Main story")).toBeVisible();
 });
 
 it("earns a room through the sample gallery and returns home",async()=>{
@@ -111,6 +111,7 @@ it("earns a room through the sample gallery and returns home",async()=>{
   click(/^☾ Moon hare$/);
   click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
   expect(document.querySelector(".exhibit")).toBeNull();
+  fireEvent.click(screen.getByText("Room goals & rewards"));
   expect(screen.getByText(/Mini gallery · .*Fern spirit/)).toBeVisible();
   click(/Amber lamp/);
   fireEvent.click(screen.getByText("Preview larger floor"));
@@ -163,6 +164,7 @@ it("walks to read, offers an optional hint and lets the player retry",async()=>{
   expect(screen.getByText(/Try another print/)).toBeVisible();
   click(/^☾ Moon hare$/);
   expect(screen.getByText(/Moon reader unlocked/)).toBeVisible();
+  fireEvent.click(screen.getByText("Room goals & rewards"));
   expect(screen.getByText("Add doorway")).toBeVisible();
   }finally{media.mockRestore();}
 });
@@ -250,16 +252,16 @@ it("previews, undoes and saves independent finishes without changing the preset"
   const button=(name:string)=>screen.getByRole("button",{name});
   const click=(name:string)=>fireEvent.click(button(name));
   const choose=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
-  click("Customize room");
+  click("Build");fireEvent.click(screen.getByText("Floors & walls"));click("Advanced design");
   choose("Floor","oak");choose("Walls","plum");choose("Windows","solid");
   click("Undo finish");
   expect(screen.getByLabelText("Windows")).toHaveValue("");
-  click("Redo");click("Save design");click("Customize room");
+  click("Redo");click("Save design");click("Advanced design");
   expect(screen.getByLabelText("Windows")).toHaveValue("solid");
-  choose("Walls","sea");click("Cancel preview");click("Customize room");
+  choose("Walls","sea");click("Cancel preview");click("Advanced design");
   expect(screen.getByLabelText("Walls")).toHaveValue("plum");
   expect(screen.getByLabelText("Floor")).toHaveValue("oak");
-  expect(button("Neon Arcade")).toHaveAttribute("aria-pressed","true");
+  expect(screen.queryByText("Art direction")).toBeNull();
   expect(screen.queryByRole("button",{name:"Computer"})).toBeNull();
 });
 
@@ -315,12 +317,12 @@ it("paints a tile, saves a preset and reapplies it",()=>{
   cleanup();
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:string)=>fireEvent.click(screen.getByText(name));
-  click("Customize room");click("Paint tiles, walls & windows");
+  click("Build");fireEvent.click(screen.getByText("Floors & walls"));click("Advanced design");click("Paint tiles, walls & windows");
   const tile=()=>screen.getByLabelText("tile 3 2");
   fireEvent.click(tile());expect(tile()).toHaveAttribute("aria-pressed","true");
   click("My presets · 0/12");
   fireEvent.change(screen.getByLabelText("Preset name"),{target:{value:"Loft"}});
-  click("Save design");click("Customize room");click("My presets · 1/12");
+  click("Save design");click("Advanced design");click("My presets · 1/12");
   click("Apply Loft");expect(tile()).toHaveAttribute("aria-pressed","true");
 });
 
@@ -339,13 +341,13 @@ it("moves a preset window to the side, hangs a light and restores both after sav
   render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:string)=>fireEvent.click(screen.getByText(name));
   const spot=(name:string)=>screen.getByLabelText(name);
-  click("Customize room");click("Windows & wall décor");
+  click("Build");fireEvent.click(screen.getByText("Floors & walls"));click("Advanced design");click("Windows & wall décor");
   fireEvent.change(spot("Wall tool"),{target:{value:"move"}});
   fireEvent.click(spot("top 2 Neon skyline window"));
   click("left");fireEvent.click(spot("left 4 Empty"));
   fireEvent.change(spot("Wall tool"),{target:{value:"light"}});
   fireEvent.click(spot("left 5 Empty"));click("Save design");
-  click("Customize room");click("Windows & wall décor");
+  click("Advanced design");click("Windows & wall décor");
   expect(spot("top 2 Empty")).toBeInTheDocument();
   expect(spot("top 6 Card display")).toBeDisabled();
   click("left");
@@ -390,7 +392,7 @@ it("holds a rendered window for three seconds and saves a bottom-wall preview",(
     expect(screen.getByLabelText("Destination wall")).toHaveValue("right");
     fireEvent.change(screen.getByLabelText("Destination wall"),{target:{value:"bottom"}});
     fireEvent.click(screen.getByText("Save position"));
-    fireEvent.click(screen.getByText("Customize room"));
+    fireEvent.click(screen.getByText("Floors & walls"));fireEvent.click(screen.getByText("Advanced design"));
     fireEvent.click(screen.getByText("Windows & wall décor"));
     fireEvent.click(screen.getByText("bottom"));
     expect(screen.getByLabelText("bottom 1 Neon skyline window")).toBeVisible();
@@ -713,7 +715,7 @@ it("previews a bedroom and applies a room palette with undo",()=>{
   const click=(name:string)=>fireEvent.click(screen.getByText(name));
   click("Build");click("Bedroom layout");expect(screen.getByText("Save layout")).toBeEnabled();
   click("Undo");expect(screen.getByText("Save layout")).toBeDisabled();
-  click("Exit Build");click("Customize room");click("Designer rooms");click("Winter observatory");
+  click("Floors & walls");click("Advanced design");click("Designer rooms");click("Winter observatory");
   expect(screen.getByDisplayValue("Glacier")).toBeVisible();
 });
 
@@ -892,4 +894,79 @@ it("keeps a furnished home through a café win and an arcade transfer",async()=>
     expect(screen.getByRole("button",{name:"Spot 1: Moon hare"})).toBeVisible();
     expect(request).not.toHaveBeenCalled();
   }finally{request.mockRestore();cleanup();}
+});
+
+import {Journal} from "../game/Journal";
+import {coat} from "../game/SurfaceTray";
+import {followOrbit} from "../game/Requests";
+import {roomMesh} from "../game/models";
+
+it("counts each story once and filters finished quests independently of daily requests",()=>{
+  cleanup();
+  const solo=initial();
+  solo.room.done=["gallery"];
+  solo.arcade={guests:1,training:1};
+  render(<Journal solo={solo}/>);
+  expect(screen.getByText("20%")).toBeVisible();
+  expect(screen.getByText("14%")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Unfinished"));
+  expect(screen.queryByText(/Shop · Mini gallery/)).toBeNull();
+  fireEvent.click(screen.getByText("Completed"));
+  expect(screen.getByText(/Shop · Mini gallery/)).toBeVisible();
+});
+
+it("allows compatible finishes and preserves fixtures",()=>{
+  const old={"hang:left:0":"light",floor:"oak"};
+  const item={name:"Neon",colors:[],wall:"neon",floor:"volt"};
+  expect(coat(old,item,"left",11)).toEqual({...old,left:"neon"});
+  expect(coat(old,item,"floor",11)).toEqual({...old,floor:"volt"});
+  expect(coat(old,{...item,wall:undefined},"front",11)).toBeUndefined();
+  expect(coat(old,{...item,floor:undefined},"floor",11)).toBeUndefined();
+  expect(coat(old,item,"front",11)?.["panel:10"]).toBe("neon");
+});
+
+it("maps the floor and two visible wall faces at every camera corner",()=>{
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  try{
+    for(let corner=1;corner<=4;corner++){
+      const angle=orbit(corner,[11,8]);
+      const ids=roomMesh([],4,{},true,initial(),undefined,"Low","",-1,angle).ids;
+      expect(ids.includes(-10)).toBe(true);
+      expect(ids.includes(angle.a>0?-11:-14)).toBe(true);
+      expect(ids.includes(angle.b>0?-12:-13)).toBe(true);
+    }
+  }finally{vi.unstubAllGlobals();}
+});
+it("keeps Orbit clear of the avatar and within room edges",()=>{
+  let p=followOrbit(undefined,0,0,10,[11,8]);
+  for(let x=0;x<=10;x+=.25){
+    p=followOrbit(p,x,0,p.at+50,[11,8]);
+    expect(Math.hypot(p.x-x,p.z)).toBeGreaterThan(1.2);
+    expect(p.x>=0&&p.x<=10&&p.z>=0&&p.z<=7).toBe(true);
+  }
+});
+
+it("drags a finish from Build onto the rendered floor and rejects wall-only material there",async()=>{
+  cleanup();localStorage.clear();
+  vi.stubGlobal("ImageData",class {data=new Uint8ClampedArray(960*640*4);});
+  vi.stubGlobal("PointerEvent",MouseEvent);
+  const ctx=vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    fireEvent.click(screen.getByText("Build"));
+    fireEvent.click(screen.getByText("Floors & walls"));
+    screen.getByLabelText(/3D room/).getBoundingClientRect=()=>new DOMRect(0,0,960,640);
+    const drag=(name:string)=>{
+      const item=screen.getByText(name);
+      fireEvent.pointerDown(item,{clientX:1030,clientY:50,button:0});
+      fireEvent.pointerMove(item,{clientX:640,clientY:540});
+      fireEvent.pointerUp(item,{clientX:640,clientY:540});
+    };
+    drag("Ocean glass");
+    expect(screen.getByText("Choose wall space.")).toBeVisible();
+    drag("Honey oak");
+    expect(await screen.findByText("Honey oak applied · floor")).toBeVisible();
+    fireEvent.click(screen.getByText("Advanced design"));
+    expect(screen.getByLabelText("Floor")).toHaveValue("oak");
+  }finally{cleanup();ctx.mockRestore();vi.unstubAllGlobals();}
 });

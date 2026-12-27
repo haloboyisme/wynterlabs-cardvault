@@ -3,6 +3,7 @@ import {Skills} from "./Skills";
 import type {Solo,TaskFn} from "./solo";
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 
+import {Journal,StoryRing} from "./Journal";
 const icons={
   Inventory:"M4 7h16v14H4zM8 7V3h8v4M4 12h16m-10 3h4",
   Phone:"M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM10 5h4m-3 14h2",
@@ -106,13 +107,13 @@ export function Devices({lounge,goals,effects,arcade,inventory,solo,task,achieve
       <div className="app-grid">{apps.map(name=><button key={name} onClick={()=>{
         if(name==="Quests"&&!walk){go(device);return;}
         launch(name);
-      }}><Icon name={name}/>{name}</button>)}</div></>}
+      }}>{name==="Journal"?<StoryRing solo={solo}/>:<Icon name={name}/>}{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
-    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/>{goals}</fieldset>{scene}</>}
+    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/><details className="quest-fold"><summary>Daily requests &amp; games</summary>{goals}</details></fieldset>{scene}</>}
     {app==="Inventory"&&inventory}
     {app==="Skills"&&<Skills solo={solo}/>}
     {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}
-    {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
+    {app==="Journal"&&<><Journal solo={solo}/><div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div></>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
       {!pc&&lounge}</section>}
     {app==="Display"&&<fieldset disabled={busy}>{display}</fieldset>}

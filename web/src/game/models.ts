@@ -370,6 +370,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     }
   }
   if(angle.a>0){
+  if(build)m.id=-11;
   if(cols>11)b((cols-1)/2,1.69,-.8,cols,3.45,.14,wall);
   b(5,1.69,-.65,11.16,3.45,.28,wall);
   for(let j=0;j<11;j++)b(j,1.7,-.495,.033,3.29,.03,0x674877);
@@ -389,6 +390,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       if(i%2===0)o(i,2.98,-.34,.09,.14,.08,arcade?teal:gold);
     }
   }
+  m.id=-1;
   for(let x=0;x<cols;x++){
     if(port?.[0]==="front"&&port[1]===x)continue;
     const item=surfaces?.["hang:top:"+x];
@@ -421,6 +423,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     const raised=bottom?angle.a<0:side==="left"?angle.b>0:angle.b<0;
     const palette=material("wall",surfaces?.[side])?.colors??paint;
     for(let i=0;i<n;i++){
+      if(build)m.id=side==="left"?-12:side==="right"?-13:-14;
       if(bottom)m.at(i,rows-1,Math.PI);
       else m.at(side==="left"?0:cols-1,i,side==="left"?Math.PI/2:-Math.PI/2);
       if(!raised){
@@ -432,6 +435,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       b(0,.94,-.415,1,.083,.13,palette?.[2]??teal);
       b(0,3.447,-.51,1,.132,.53,color("ceiling",dark));
       b(0,3.21,-.41,.93,.085,.15,color("glow",arcade?0xff70bc:oak));
+      m.id=-1;
       if(port?.[0]===side&&port[1]===i)continue;
       const key=surfaces?.["hang:"+side+":"+i];
       if(key&&material("windows",key)){
@@ -442,11 +446,13 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     }
   }
   m.at(0,0);
+  m.id=build?-10:-1;
   m.floorGrid(cols,rows,build,(x,z)=>{
-    if(build)return x===5&&z===5?gold:0xcbb8e7;
+    if(build&&x===5&&z===5)return gold;
     const tile=material("floor",surfaces?.["tile:"+x+":"+z])??paving;
     return (tile?.colors??floor)[(x+z)%2];
   });
+  m.id=-1;
   if(!build&&surfaces?.rug!=="off"){
     for(const [r,y,color] of [[2.77,.01,0x674066],[2.66,.013,0xffdda2],[2.56,.016,0x9b5286],[2.21,.018,greenhouse?0x25766a:arcade?0x313076:house?0x682d53:0x824887]])
       m.spin(5,y,4.45,[[r,0],[0,0]],color,.85,48);

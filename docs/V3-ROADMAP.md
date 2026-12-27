@@ -1,5 +1,13 @@
 # CardVault roadmap — remaining work
 
+## 2.7.54 — Journal and Neon Arcade
+
+Phone Quests focuses on the current project. Journal tracks both rooms, visitors,
+flight school, rank goals and daily requests. Scene replays remain available at home.
+Add-on quest packs are planned. Orbit trails the player, flaps, blinks and hovers.
+Neon Arcade is the base style. Build → Floors & walls supports dragging finishes or
+choosing a target by button. Advanced design keeps existing presets and tile tools.
+
 ## 2.7.53 — Shop visitors and flight school
 
 The Mini Gallery selection now stays in Phone → Quests without covering the floor.

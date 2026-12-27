@@ -1,3 +1,4 @@
+import {Journal} from "./Journal";
 import {Awards,Requests,drawOrbit} from "./Requests";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {actor,roomMesh} from "./models";
@@ -104,6 +105,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
     });
     return {base,frame:new Scene()};
   },[low,coffee,stations]);
+  const trail=useRef<{x:number;z:number;at:number}|undefined>(undefined);
   function paint(p=pos.current,yaw=0,phase=0,pose="",reach=0){
     if(!scene)return;
     const {base,frame}=scene;
@@ -112,7 +114,7 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       frame.at(p.x,p.z);frame.id=-1;
       for(let i=0;i<16;i++)frame.box(.45*Math.cos(i*Math.PI/8),.04,.45*Math.sin(i*Math.PI/8),.09,.03,.09,colors[a.glow]);
     }
-    drawOrbit(frame,a,p.x,p.z,0);
+    drawOrbit(frame,a,p.x,p.z,effects.reduced?0:performance.now(),trail,[11,8]);
     actor(frame,look,addons,p.x,p.z,yaw,phase,pose,reach);
     frame.outline();canvas.current?.getContext("2d")?.putImageData(frame.image,0,0);
   }
@@ -225,9 +227,9 @@ export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,ef
       <button key={k} disabled={busy} onClick={()=>visit(k)}><b aria-hidden="true">{({lights:"✦",rail:"⇄",draft:"♠",pairs:"☾",host:"★",rival:"♥",sofa:"☕",duel:"♣"} as Record<string,string>)[k]}</b>{names[k]}</button>)}</nav>
     {panel&&<dialog className="orbit-os shop-panel handset" open={!HTMLDialogElement.prototype.showModal} ref={dialog} aria-label={title} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
       <header><h2>{title}</h2><button disabled={busy} onClick={close}>Close</button></header>
-      {panel==="phone"&&<><button onClick={()=>app("quests")}>Quests</button><button onClick={()=>app("skills")}>Skills</button>
+      {panel==="phone"&&<><button onClick={()=>app("journal")}>Journal</button><button onClick={()=>app("quests")}>Quests</button><button onClick={()=>app("skills")}>Skills</button>
         <button onClick={()=>app("scores")}>Achievements</button><button onClick={()=>app("travel")}>Travel</button>
-        {phone==="travel"&&<><button disabled={busy} onClick={()=>travel(coffee?"enter":"cafe")}>{coffee?"Visit Arcade Lounge":"Visit Card Café"}</button><button disabled={busy} onClick={leave}>Return to {solo.here==="shop"?"card shop":"greenhouse"}</button></>}
+        {phone==="journal"&&<Journal solo={solo}/>}{phone==="travel"&&<><button disabled={busy} onClick={()=>travel(coffee?"enter":"cafe")}>{coffee?"Visit Arcade Lounge":"Visit Card Café"}</button><button disabled={busy} onClick={leave}>Return to {solo.here==="shop"?"card shop":"greenhouse"}</button></>}
         {phone==="quests"&&<><Goals data={a}/><Requests solo={solo} task={task} busy={busy} layout={layout}/></>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/></>}</>}
       {panel==="computer"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/><Skills solo={solo}/><p>Network online · {a.clears??0} rewarded clears</p>
         <h3>Ticket history</h3>{a.receipts?.map((r,i)=><p key={i}>{new Date(r.at).toLocaleDateString()} · {games[r.item as Game]??r.item} · {r.delta>0?"+":""}{r.delta} → {r.balance}</p>)??"No tickets yet."}</>}

@@ -1,3 +1,4 @@
+import {SurfaceTray,coat,targets} from "./SurfaceTray";
 import {Mastery} from "./Mastery";
 import {drawOrbit} from "./Requests";
 import {colors} from "./arcade";
@@ -26,9 +27,9 @@ const storeNames:Record<string,string>={cardshelf:"Card shelf",cardstand:"Card s
 const label=(s:string)=>storeNames[s]??(s==="longbed"?"Long bed":s==="table"?"Dining table":s.startsWith("local:")?"Local · "+s.slice(6):s[0].toUpperCase()+s.slice(1));
 export type Mode="Walk"|"Character"|"Build"|"Cards";
 export type Gate={current:((next:Mode|"Travel"|"Phone"|"Computer")=>void)|null};
-type Props={effects:Effects;playArcade:()=>void;cardNames:Record<string,string>;renderCard:(id:string)=>React.ReactNode;openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
+type Props={advanced:()=>void;effects:Effects;playArcade:()=>void;cardNames:Record<string,string>;renderCard:(id:string)=>React.ReactNode;openApps:(d:Device,quests?:boolean)=>void;dock:React.ReactNode;deviceOpen:boolean;questPanel:HTMLDivElement|null;closeDevice:()=>void;previewing:boolean;saveWindows:(v:Record<string,string>)=>Promise<boolean>;framed:React.ReactNode[];lock:number;lockView:(value:number)=>void;gate:Gate;solo:Solo;task:TaskFn;filled:number;panel:HTMLDivElement|null;design:Design;addons:Addons;theme:number;busy:boolean;mode:Mode;tab:(mode:Mode)=>void;save:(value:Partial<Design>)=>Promise<boolean>;children:React.ReactNode};
 
-export function World({effects,playArcade,cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
+export function World({advanced,effects,playArcade,cardNames,renderCard,openApps,dock,deviceOpen,questPanel,closeDevice,previewing,saveWindows,framed,lock,lockView,panel,design,addons,theme,busy,mode,tab:setMode,save,children,gate,solo,task,filled}:Props){
   const local=solo.room,bounds=sizes[local.size-1];
   const [menu,show]=useState<{x:number;y:number;title:string;options:Option[]}|null>(null);
   const [run,sprint]=useState(false);
@@ -315,6 +316,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
   function stand(){
     if(seat)animate(seat.pose as Action,seat.item,()=>sit(null),true);
   }
+  const trail=useRef<{x:number;z:number;at:number}|undefined>(undefined);
   function paint(x:number,z:number,yaw:number,phase:number){
     if(!ground||!scene||!canvas.current)return;
     scene.revealPlayer=mode==="Walk"&&!photo;
@@ -402,7 +404,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         for(let i=0;i<4;i++)scene.box(0,.06,i*.09-.14,.09+i*.09,.04,.08,0xffce58);
       }
     }
-    if(mode==="Walk"&&!seat)drawOrbit(scene,solo.arcade,x,z,now);
+    if(mode==="Walk"&&!seat)drawOrbit(scene,solo.arcade,x,z,now,trail,bounds);
     const glow=solo.arcade?.glow;
     if(glow&&glow!=="off"&&mode==="Walk"&&!seat){
       scene.at(x,z);scene.id=-1;
@@ -464,7 +466,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
     if(layer){
       layer.clearRect(0,0,width,layerHeight);
       if(layerHeight===height||follow||factor!==1||seat||z<3||mode==="Character"||layout.some(p=>p.z<2)){
-        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]===-5||scene.ids[j]<=-100||artPieces[scene.ids[j]])scene.rgb[j]=0;
+        for(let j=0;j<width*layerHeight;j++)if(scene.ids[j]===-1||scene.ids[j]===-5||scene.ids[j]<=-10||artPieces[scene.ids[j]])scene.rgb[j]=0;
         layer.putImageData(scene.image,0,0,0,0,width,layerHeight);
       }
     }
@@ -1256,7 +1258,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         {!build&&mode!=="Character"&&["Wave","Cheer"].map(name=><button key={name} onClick={()=>{stopWalking();sit(null);gesture(name);}}>{name}</button>)}
       </>}
     </div>
-    {questPanel&&mode==="Walk"&&createPortal(<><Mastery solo={solo} task={task} busy={busy} /><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/></>,questPanel)}
+    {questPanel&&mode==="Walk"&&createPortal(<><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/><Mastery solo={solo} task={task} busy={busy} /></>,questPanel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>
@@ -1294,6 +1296,17 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         </div>}
         {selected?.kind==="drawer"&&<small>Contents · {contents(selected)}</small>}
         {(kind||selected)&&<strong role="status">{footprint.join(" × ")} tiles · {valid?"✓ Fits":"× Blocked"}</strong>}
+        <SurfaceTray disabled={dirty||previewing||!!fixture||!!kind||busy} advanced={advanced}
+          targetAt={(x,y)=>{
+            const rect=canvas.current?.getBoundingClientRect();
+            if(!rect||!ground||x<rect.left||y<rect.top||x>=rect.right||y>=rect.bottom)return;
+            const u=Math.floor((x-rect.left)*width/rect.width),v=Math.floor((y-rect.top)*height/rect.height);
+            return targets[-ground.ids[v*width+u]-10];
+          }}
+          apply={async(item,target)=>{
+            const next=coat(finishes,item,target,bounds[0]);
+            return !!next&&await saveWindows(next);
+          }}/>
         <label>Search inventory<input type="search" value={query} onChange={e=>find(e.target.value)}/></label>
         <div><strong>Pocket</strong>{pocket.length===0?"Empty":pocket.filter(([key])=>key.includes(query.toLowerCase())).map(([key,n])=>
           <button key={key} className="pocket-pick" {...trayProps(key)}>{label(key)} × {n}</button>)}</div>

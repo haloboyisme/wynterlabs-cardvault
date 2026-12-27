@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.54", "Story journal", "Check your progress in Journal. Drag finishes from Build → Floors & walls and watch Orbit follow along."],
   ["V2.7.53", "Shop visitors", "In Walk mode, open Phone → Quests to recommend prints, train Orbit and earn advanced room ranks."],
   ["V2.7.52", "Meet Orbit", "Complete a request in Phone → Quests. Choose your companion’s shell in Achievements and review your progress in Skills."],
   ["V2.7.51", "A night in Starlight City", "Choose Phone → Travel to visit the Neon Arcade Lounge or Moonrise Card Café. Beat four solo challenges and spend tickets with Pip."],

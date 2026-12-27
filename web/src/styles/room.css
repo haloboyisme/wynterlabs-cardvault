@@ -358,3 +358,20 @@
 .orbit-course{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(100%,12rem);margin:.75rem auto}
 .orbit-course span{display:grid;place-items:center;background:#191432;color:#83ffed;border:1px solid #8268b8;border-radius:6px;aspect-ratio:1;font-size:1.4rem}
 .orbit-course .barrier{background:repeating-linear-gradient(135deg,#a94b80 0 5px,#632c63 5px 10px)}
+.quest-ring{display:inline-grid;place-items:center;border-radius:50%;width:2.8rem;aspect-ratio:1;box-shadow:0 0 12px #42fbd933;flex-shrink:0}
+.quest-ring b{display:grid;place-items:center;background:#15112d;color:#d9fffa;border-radius:50%;width:82%;aspect-ratio:1;font-size:.76rem}
+.story-book details,.quest-fold{border:1px solid #675494;border-radius:14px;padding:.7rem;margin:.65rem 0;background:linear-gradient(125deg,#322356,#151731);color:#f4eeff}
+.story-book summary{display:flex;align-items:center;gap:.65rem;cursor:pointer}
+.story-book small{margin-left:auto}
+.story-book .earned,.story-book button[aria-pressed=true]{color:#70ffe1;background:#143434}
+.story-book p{font-size:.9rem;line-height:1.45}
+.story-book>div{display:flex;gap:.25rem;flex-wrap:wrap}
+.story-book>div button{font-size:.8rem;padding:.48rem}
+.quest-fold summary{cursor:pointer;font-weight:700}
+.surface-stock summary{cursor:pointer;color:#78ffed;font-weight:800;padding:.7rem;background:#211838;border:1px solid #7966b8;border-radius:.75rem}
+.surface-stock fieldset{min-width:0;border:0;padding:.2rem}
+.paint-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:.35rem;max-height:18rem;overflow:auto;padding-right:.7rem}
+.paint-chips button{display:grid;gap:.3rem;touch-action:none;user-select:none;font-size:.78rem}
+.paint-chips button span{height:2rem;border-radius:.4rem;border:1px solid #ffffff47}
+.paint-chips button[aria-pressed=true]{outline:2px solid #6effe3;outline-offset:-3px}
+.paint-ghost{position:fixed;pointer-events:none;transform:translate(-50%,-130%);background:#1a1633;color:white;z-index:9999;padding:.6rem;border:2px solid;border-radius:1rem}
