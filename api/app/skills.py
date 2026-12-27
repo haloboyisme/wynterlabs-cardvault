@@ -36,6 +36,8 @@ def refresh(room, event=None):
     # Subtract previously granted bonuses before comparing permanent milestones.
     # This also reads the card-only bonus written by 2.7.51.
     arcade = s.get("arcade", {})
+    best["projects"] += 50 * (arcade.get("guests", 0) + sum(max(0, r["rank"] - 3) for r in rooms))
+    best["games"] += 50 * arcade.get("training", 0)
     if arcade.get("card_clears") or arcade.get("deliveries"):
         previous = arcade.get("bonuses", {"cards": arcade.get("cards_bonus", 0)})
         bonuses = {}

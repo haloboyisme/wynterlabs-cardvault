@@ -1,3 +1,4 @@
+import {Mastery} from "./Mastery";
 import {drawOrbit} from "./Requests";
 import {colors} from "./arcade";
 import {timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
@@ -1192,7 +1193,6 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         {build&&!moving&&<button className="exit-build" onClick={()=>tab("Walk")}>Exit Build</button>}
         {solo.other&&<button className="travel-door" onClick={goDoor}>{solo.link==="stairs"?"↗":"▣"} {solo.here==="shop"?"Greenhouse":"Home"}</button>}
         {!lock&&local.sample&&<span className="window-print">{prints[local.sample]}</span>}
-        {!lock&&local.cards.length>0&&<div className="exhibit">{local.cards.map(k=><span className={local.center===k?"star-print":""} key={k}>{prints[k][0]}</span>)}</div>}
       </>}
 
       {!photo&&quality!=="Low"&&mode!=="Character"&&local.light&&layout.map((item,i)=>item.kind==="lamp"&&
@@ -1256,7 +1256,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         {!build&&mode!=="Character"&&["Wave","Cheer"].map(name=><button key={name} onClick={()=>{stopWalking();sit(null);gesture(name);}}>{name}</button>)}
       </>}
     </div>
-    {questPanel&&mode==="Walk"&&createPortal(<Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/>,questPanel)}
+    {questPanel&&mode==="Walk"&&createPortal(<><Mastery solo={solo} task={task} busy={busy} /><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/></>,questPanel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>

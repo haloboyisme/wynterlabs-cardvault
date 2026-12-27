@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.53 — Shop visitors and flight school
+
+The Mini Gallery selection now stays in Phone → Quests without covering the floor.
+In Walk mode, open Quests → Shop visitors. Recommend prints to three solo characters,
+then train Orbit on three obstacle courses after a delivery. Each first success earns
+50 XP and one ticket. At 40 × 40, earn Specialty, Showcase, Landmark and Masterwork
+at levels 9, 11, 13 and 15 with additional goals per room. These ranks grant prestige.
+Larger physical floors, roaming visitors and repeatable training remain planned.
+Multiplayer stays gated on solo testing and safety review.
+
 ## 2.7.52 — City requests and Orbit
 
 - Deliver three optional requests per UTC day from Phone → Quests. Pip and Mina check city scores. A rotating neighbor checks your saved home. Each delivery adds one ticket and 50 XP to its skill.

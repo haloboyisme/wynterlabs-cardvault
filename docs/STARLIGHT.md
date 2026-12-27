@@ -1,5 +1,15 @@
 # Starlight • the CardVault game roadmap
 
+## 2.7.53 — Shop visitors and flight school
+
+The Mini Gallery selection now stays in Phone → Quests without covering the floor.
+In Walk mode, open Quests → Shop visitors. Recommend prints to three solo characters,
+then train Orbit on three obstacle courses after a delivery. Each first success earns
+50 XP and one ticket. At 40 × 40, earn Specialty, Showcase, Landmark and Masterwork
+at levels 9, 11, 13 and 15 with additional goals per room. These ranks grant prestige.
+Larger physical floors, roaming visitors and repeatable training remain planned.
+Multiplayer stays gated on solo testing and safety review.
+
 The first visit should take a minute. Pick an avatar, place a favorite card, fill a shelf and expand. Leave without losing progress. A player with one inexpensive card should eventually be able to build a great shop through creative challenges too.
 
 ## Player skills and shop displays · 2.7.48

@@ -1,5 +1,15 @@
 # CardVault roadmap — remaining work
 
+## 2.7.53 — Shop visitors and flight school
+
+The Mini Gallery selection now stays in Phone → Quests without covering the floor.
+In Walk mode, open Quests → Shop visitors. Recommend prints to three solo characters,
+then train Orbit on three obstacle courses after a delivery. Each first success earns
+50 XP and one ticket. At 40 × 40, earn Specialty, Showcase, Landmark and Masterwork
+at levels 9, 11, 13 and 15 with additional goals per room. These ranks grant prestige.
+Larger physical floors, roaming visitors and repeatable training remain planned.
+Multiplayer stays gated on solo testing and safety review.
+
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
 **2.7.52 · Solo skills and characters.** Phone quests include rotating requests, skill XP, tickets and the Orbit companion. Shared play stays behind the [playtest requirements](STARLIGHT.md#when-to-start-multiplayer).

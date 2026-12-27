@@ -4,6 +4,7 @@ export const prizes={mint:3,sunset:6,nova:10};
 export const colors={mint:0x54ffcb,sunset:0xff9264,nova:0xff63ec};
 export type Glow=keyof typeof prizes;
 export type Arcade={
+  guests?:number;training?:number;
   round?:{id:string;game:Game;seed:number};
   best?:Partial<Record<Game,number>>;last?:{game:Game;score:number;earned:number};
   tickets?:number;owned?:Glow[];glow?:Glow|"off";clears?:number;
@@ -89,6 +90,6 @@ export function practice(a:Arcade,action:string,value:string){
   }
 }
 
-function log(a:Arcade,item:string,delta:number){
+export function log(a:Arcade,item:string,delta:number){
   a.receipts=[{at:new Date().toISOString(),item,delta,balance:a.tickets??0},...(a.receipts??[]).slice(0,99)];
 }

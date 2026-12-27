@@ -78,6 +78,7 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}
     </>}
+    {r.center&&<p>Mini gallery · {r.cards.map(k=>(k===r.center?"★ ":"")+prints[k]).join(" · ")}</p>}
     {r.size<3?<Expansion solo={s} task={task} layout={layout}/>:<p>★ Largest available floor · 40 × 40</p>}
     {(s.other||r.rank>=2)&&<Planner solo={s} task={task} layout={layout}/>}
     {s.other&&<button onClick={travel}>{s.here==="shop"?"Visit greenhouse":"Return home"}</button>}

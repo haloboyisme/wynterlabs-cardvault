@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.53", "Shop visitors", "In Walk mode, open Phone → Quests to recommend prints, train Orbit and earn advanced room ranks."],
   ["V2.7.52", "Meet Orbit", "Complete a request in Phone → Quests. Choose your companion’s shell in Achievements and review your progress in Skills."],
   ["V2.7.51", "A night in Starlight City", "Choose Phone → Travel to visit the Neon Arcade Lounge or Moonrise Card Café. Beat four solo challenges and spend tickets with Pip."],
   ["V2.7.50", "Find your way around", "Follow the arrow to furniture. A red cross marks a blocked approach. Cancel a walk or interaction before it finishes."],

@@ -87,9 +87,8 @@
 .night-house .shop-shelves{transform-origin:0 0;top:calc(9% * var(--scale));left:calc(29% * var(--scale));transform:scale(var(--scale))}
 .night-house .world-view .travel-door,.night-house .world-view .exit-build{position:absolute;z-index:3;right:2%;top:3%;font-size:.86rem}
 .night-house .world-view .travel-door{top:auto;bottom:3%;background:#29203e;color:#bcffde;border:1px solid #a5eaca}
-.window-print,.exhibit{position:absolute;z-index:1;pointer-events:none;color:#fff4c0;background:#25183be8;border:1px solid #e2b56d;border-radius:7px;padding:3px 6px;font-size:clamp(.6rem,1vw,.9rem)}
-.window-print{top:20%;left:6%}.exhibit{right:7%;top:31%;display:flex;gap:.5rem;font-size:1rem}
-.star-print{color:#9ef9fb;transform:scale(1.4)}
+.window-print{position:absolute;z-index:1;pointer-events:none;color:#fff4c0;background:#25183be8;border:1px solid #e2b56d;border-radius:7px;padding:3px 6px;font-size:clamp(.6rem,1vw,.9rem)}
+.window-print{top:20%;left:6%}
 .room-quick{margin-top:.8rem}.room-quick small{margin-right:auto}
 .fox-shop .room-quick button{font-size:.85rem;padding:.4rem .6rem}
 .leave-game{background:#241b3a;color:white;padding:1.4rem;border:1px solid #9789b8;max-width:94vw;border-radius:16px}
@@ -138,7 +137,6 @@
   .moment .unfold{transform-origin:50% 96px;animation:unroll .85s ease-out}
   .moment .shutter{animation:portal 1.65s ease-out}
   .moment .prize,.moment .reaction{animation:hop .65s .85s ease-in-out 2}
-  .night-house .star-print{animation:hop .6s ease-out 2}
 }
 @keyframes unroll{from{transform:scaleY(.04)}}
 @keyframes portal{0%,45%{transform:scaleX(1)}80%{filter:brightness(2)}}
@@ -357,3 +355,6 @@
 .world-view .use-target{position:absolute;z-index:8;pointer-events:none;transform:translate(-50%,-100%);display:grid;place-items:center;width:1.65rem;height:1.65rem;border:2px solid #fff;border-radius:50%;background:#69ffe2;color:#17132c;box-shadow:0 2px 0 2px #20113b;font:bold 1.2rem/1 system-ui}
 .world-view .use-target.blocked{background:#ff9088}
 .studio33 .route-stop,.studio33 .world-pad button{min-height:44px;touch-action:manipulation}
+.orbit-course{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(100%,12rem);margin:.75rem auto}
+.orbit-course span{display:grid;place-items:center;background:#191432;color:#83ffed;border:1px solid #8268b8;border-radius:6px;aspect-ratio:1;font-size:1.4rem}
+.orbit-course .barrier{background:repeating-linear-gradient(135deg,#a94b80 0 5px,#632c63 5px 10px)}

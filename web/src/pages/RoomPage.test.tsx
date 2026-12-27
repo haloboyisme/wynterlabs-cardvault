@@ -110,6 +110,8 @@ it("earns a room through the sample gallery and returns home",async()=>{
   click(/^Phone · Quests$/);click(/Mini gallery/);click(/Turn on the lamp/);await screen.findByRole("button",{name:"Close Phone"},{timeout:3200});
   click(/^☾ Moon hare$/);
   click(/^☀ Solar flare$/);click(/^♣ Fern spirit$/);click(/Feature .*Fern spirit/);
+  expect(document.querySelector(".exhibit")).toBeNull();
+  expect(screen.getByText(/Mini gallery · .*Fern spirit/)).toBeVisible();
   click(/Amber lamp/);
   fireEvent.click(screen.getByText("Preview larger floor"));
   click(/Expand floor/);

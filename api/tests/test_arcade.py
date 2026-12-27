@@ -93,3 +93,38 @@ class ArcadeTest(TestCase):
         self.assertEqual(s["arcade"]["tickets"], 6)
         commission(room, "companion", "gold", {}, day+timedelta(days=6))
         self.assertEqual(s["arcade"]["companion"], "gold")
+
+
+class MasteryTest(TestCase):
+    def test_shop_flights_and_promotions(self):
+        from app.arcade import mastery
+        r = dict(rank=3, size=3, snapshot=[{}])
+        a = dict(best=dict.fromkeys(["lights", "rail", "draft", "duel"], 100))
+        room = dict(solo=dict(here="garden", room=r, arcade=a, presets=[{}], xp={}))
+        def run(action, value):
+            mastery(room, action, value, {})
+        with self.assertRaises(ValueError):
+            run("host", "rain")
+        room["solo"]["here"] = "shop"
+        for answer in ("rain", "leaf", "moon"):
+            run("host", answer)
+            with self.assertRaises(ValueError):
+                run("host", answer)
+        with self.assertRaises(ValueError):
+            run("train", "0:DDDRRR")
+        a.update(deliveries={"games": 1}, companion="aqua")
+        for invalid in ("0:R", "0:DD", "1:RDDDRR"):
+            with self.assertRaises(ValueError):
+                run("train", invalid)
+        for route in ("0:DDDRRR", "1:RDDDRR", "2:DDDRURRD"):
+            run("train", route)
+            with self.assertRaises(ValueError):
+                run("train", route)
+        with self.assertRaises(ValueError):
+            run("promote", "4")
+        room["solo"]["xp"]["games"] = 4000
+        for rank in range(4, 8):
+            run("promote", str(rank))
+            with self.assertRaises(ValueError):
+                run("promote", str(rank))
+        self.assertEqual((r["rank"], a["tickets"], len(a["receipts"])), (7, 10, 10))

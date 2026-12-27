@@ -153,3 +153,50 @@ def commission(room, action, value, event, now=None):
         a["companion"] = "aqua"
     event.update(skill=skill, tickets=1)
     receipt(a, event, skill, 1, now)
+
+
+COURSES = ({1, 5, 9}, {4, 10, 11, 12}, {1, 5, 6, 14})
+RANKS = ("Specialty", "Showcase", "Landmark", "Masterwork")
+
+
+def mastery(room, action, value, event):
+    s = room["solo"]
+    a = s.setdefault("arcade", {})
+    r = s["room"]
+    guests, stage = a.get("guests", 0), a.get("training", 0)
+    if action == "host":
+        answers = ("rain", "leaf", "moon")
+        if s["here"] != "shop" or guests >= len(answers) or value != answers[guests]:
+            raise ValueError("Try another recommendation in your shop.")
+        a["guests"] = guests + 1
+        item = ("Pax", "Ivy", "Nova")[guests]
+    elif action == "train":
+        if not sum(a.get("deliveries", {}).values()) or a.get("companion") in (None, "rest"):
+            raise ValueError("Wake Orbit in Achievements after your first delivery.")
+        if stage >= len(COURSES) or not value.startswith(str(stage) + ":") or len(value) > 22:
+            raise ValueError("Start the current course.")
+        x = y = 0
+        for move in value[2:]:
+            if move not in "UDLR" or (x, y) == (3, 3):
+                raise ValueError("Invalid route.")
+            x += (move == "R") - (move == "L")
+            y += (move == "D") - (move == "U")
+            if not (0 <= x < 4 and 0 <= y < 4) or y * 4 + x in COURSES[stage]:
+                raise ValueError("Stay inside the course.")
+        if (x, y) != (3, 3):
+            raise ValueError("Reach the star.")
+        a["training"] = stage + 1
+        item = f"Orbit {stage + 1}"
+    else:
+        rank = r["rank"]
+        goals = (bool(r.get("snapshot")), bool(s.get("presets")) and guests >= 2,
+                 guests == 3 and stage == 3, len(a.get("best", {})) == 4)
+        if (not 3 <= rank <= 6 or r["size"] != 3 or value != str(rank + 1)
+                or sum(s.get("xp", {}).values()) < 25 * (rank * 2 + 3) * (rank * 2 + 2) // 2
+                or not goals[rank - 3]):
+            raise ValueError("Complete the next rank requirements first.")
+        item = RANKS[rank - 3]
+        r["rank"] += 1
+    a["tickets"] = a.get("tickets", 0) + 1
+    event.update(award=item, tickets=1)
+    receipt(a, event, item, 1, datetime.now(timezone.utc))
