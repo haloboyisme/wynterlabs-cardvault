@@ -1,3 +1,4 @@
+import {Awards,Requests} from "../game/Requests";
 import {Lounge,Goals} from "../game/Lounge";
 import {useRoomEffects} from "../game/motion";
 import {guestSkills,total,level} from "../game/Skills";
@@ -158,7 +159,7 @@ function Shop({demo}:{demo:boolean}){
       closeDevice();focusRoom(false);travel(enter);
     }
   }
-  if(away)return <Lounge key={away} place={away} travel={visit} demo={demo} solo={solo} look={room.look} addons={addons} effects={effects}
+  if(away)return <Lounge key={away} place={away} travel={visit} layout={room.layout} demo={demo} solo={solo} look={room.look} addons={addons} effects={effects}
     busy={busy} task={task} notice={notice} leave={()=>void visit(null)}/>;
   const cardPicker=<div>
         {room.slots[slot]?<><p>{cards[room.slots[slot]!]}</p><button onClick={()=>edit({action:"clear",slot})}>Remove from display</button></>:<p>Choose a card to display here.</p>}
@@ -170,9 +171,12 @@ function Shop({demo}:{demo:boolean}){
   const style=room.theme===4?"arcade":"gallery";
   return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {!device&&moments.scene}
-    {(device||arcade)&&<Devices goals={<Goals data={solo.arcade??{}}/>} lounge={<section>
-      <h3>Starlight City</h3><button disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("enter")}>Visit Arcade Lounge</button>
-      <button disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("cafe")}>Visit Card Café</button>
+    {(device||arcade)&&<Devices goals={<><Goals data={solo.arcade??{}}/><Requests solo={solo} task={task} busy={busy} layout={room.layout}/></>} lounge={<section>
+      <h3>Starlight City</h3>
+      <button className="city-stop neon-stop" aria-label="Visit Arcade Lounge" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("enter")}>
+        <span aria-hidden="true">✦</span><strong>Visit Arcade Lounge</strong><small>Puzzle cabinets · Pip’s prizes</small></button>
+      <button className="city-stop moon-stop" aria-label="Visit Card Café" disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("cafe")}>
+        <span aria-hidden="true">☾</span><strong>Visit Card Café</strong><small>Five Stars · Star Draft · Mina</small></button>
       <p>{mode!=="Walk"||draft?"Finish or discard your preview and switch to Walk before traveling.":"Solo games, card practice and prizes. Your room stays as you left it."}</p>
     </section>} effects={effects} arcade={arcade} inventory={<section>
       <h3>In your pocket</h3>
@@ -188,6 +192,7 @@ function Shop({demo}:{demo:boolean}){
         ["Growing collection",size>2],["Second home",!!solo.other],
         ["Room to grow",local.size>1||(solo.other?.room.size??1)>1]
       ].map(([name,earned])=><p key={String(name)}><strong>{earned?"★":"☆"} {name}</strong> · {earned?"Earned":"Locked"}</p>)}
+      <Awards solo={solo} task={task} busy={busy}/>
     </section>} roomName={solo.here==="shop"?"Home shop":"Greenhouse"} resetRoom={()=>void edit({action:"reset",value:solo.here})}
       display={<><label>Display spot<select value={slot} onChange={e=>{select(+e.target.value);filter("");}}>
         {room.slots.map((id,i)=><option key={i} value={i}>{i+1} · {id?cards[id]:"Empty"}</option>)}

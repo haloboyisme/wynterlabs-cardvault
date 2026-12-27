@@ -1,3 +1,4 @@
+import {drawOrbit} from "./Requests";
 import {colors} from "./arcade";
 import {timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
 import {level,total} from "./Skills";
@@ -400,6 +401,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         for(let i=0;i<4;i++)scene.box(0,.06,i*.09-.14,.09+i*.09,.04,.08,0xffce58);
       }
     }
+    if(mode==="Walk"&&!seat)drawOrbit(scene,solo.arcade,x,z,now);
     const glow=solo.arcade?.glow;
     if(glow&&glow!=="off"&&mode==="Walk"&&!seat){
       scene.at(x,z);scene.id=-1;
@@ -476,7 +478,7 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
   cameraGround.current=ground;
   useEffect(()=>{
     if(!path.current.length&&!cancelClip.current)paint(position.current.x,position.current.z,direction.current,0);
-  },[ground,slide,photo,inspected,simple,emote]);
+  },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow]);
   useEffect(()=>{
     if(simple||mode!=="Walk"||photo||deviceOpen||!scene)return;
     const timer=window.setInterval(()=>{

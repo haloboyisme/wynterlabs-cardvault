@@ -1,3 +1,4 @@
+import {Awards,Requests,drawOrbit} from "./Requests";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {actor,roomMesh} from "./models";
 import {Scene,floorPoint} from "./mesh";
@@ -45,12 +46,12 @@ function Scores({data:a}:{data:Arcade}){
   return <section><h3>Personal bests</h3>{titles.map(k=><p key={k}>{games[k]} · {a.best?.[k]??"—"}</p>)}</section>;
 }
 
-type Props={place:"enter"|"cafe";travel:(place:"enter"|"cafe")=>void;solo:Solo;task:TaskFn;busy:boolean;notice:string;look:Look;addons:Addons;effects:Effects;leave:()=>void;demo:boolean};
+type Props={layout:Piece[];place:"enter"|"cafe";travel:(place:"enter"|"cafe")=>void;solo:Solo;task:TaskFn;busy:boolean;notice:string;look:Look;addons:Addons;effects:Effects;leave:()=>void;demo:boolean};
 function Challenge({game,data:a,task,busy}:{game:Game;data:Arcade;task:TaskFn;busy:boolean}){
   const [moves,set]=useState("");
   const round=a.round?.game===game?a.round:null;
   if(!round)return <section>
-    {a.last?.game===game&&<h3 role="status">{a.last.score} points · +{a.last.earned} tickets</h3>}
+    {a.last?.game===game&&<h3 role="status">{a.last.score} points · +{a.last.earned} {a.last.earned===1?"ticket":"tickets"}</h3>}
     <p>{game==="duel"?"Play each of your five cards once against Mina’s visible lineup. Higher wins. Win at least three lanes.":game==="lights"?"Switch off the entire grid. Each button flips its neighbors above, below and to either side.":game==="rail"?"Swap neighbors to line up the signal from 1 to 6. Fewer swaps earn more points.":"Pick three cards that add up to the target. A wider gap between your highest and lowest card scores more."}</p>
     <p>Personal best · {a.best?.[game]??"—"}</p>
     {a.round&&<p>Starting replaces your unfinished {games[a.round.game]} board.</p>}
@@ -82,7 +83,7 @@ function Challenge({game,data:a,task,busy}:{game:Game;data:Arcade;task:TaskFn;bu
   </fieldset>;
 }
 
-export function Lounge({place,travel,solo,look,addons,task,busy,notice,effects,leave,demo}:Props){
+export function Lounge({layout,place,travel,solo,look,addons,task,busy,notice,effects,leave,demo}:Props){
   const coffee=place==="cafe",stations=coffee?cafe:lounge;
   const choices:Station[]=coffee?["duel","draft","rival","host","sofa"]:["lights","rail","draft","pairs","host","rival","sofa"];
   const a=solo.arcade??{},canvas=useRef<HTMLCanvasElement>(null),pos=useRef(entrance),cancel=useRef<()=>void>(()=>{});
@@ -111,10 +112,11 @@ export function Lounge({place,travel,solo,look,addons,task,busy,notice,effects,l
       frame.at(p.x,p.z);frame.id=-1;
       for(let i=0;i<16;i++)frame.box(.45*Math.cos(i*Math.PI/8),.04,.45*Math.sin(i*Math.PI/8),.09,.03,.09,colors[a.glow]);
     }
+    drawOrbit(frame,a,p.x,p.z,0);
     actor(frame,look,addons,p.x,p.z,yaw,phase,pose,reach);
     frame.outline();canvas.current?.getContext("2d")?.putImageData(frame.image,0,0);
   }
-  useEffect(()=>{paint();return ()=>cancel.current();},[scene,look,a.glow]);
+  useEffect(()=>{paint();return ()=>cancel.current();},[scene,look,a.glow,a.companion]);
   useEffect(()=>{
     if(panel)dialog.current?.showModal?.();
     return ()=>dialog.current?.close?.();
@@ -174,6 +176,7 @@ export function Lounge({place,travel,solo,look,addons,task,busy,notice,effects,l
     if(stations[id])walk(id);else walk(-1,floorPoint(x,y));
   }
   const root=useRef<HTMLElement>(null),pressed=useRef<boolean[]>([]);
+  useEffect(()=>{root.current?.scrollIntoView?.({block:"start",behavior:"instant"});},[]);
   const touch=useRef<{x:number;y:number;at:number}|null>(null);
   const close=()=>{show(null);paint();};
   useEffect(()=>{
@@ -200,7 +203,7 @@ export function Lounge({place,travel,solo,look,addons,task,busy,notice,effects,l
   const title=panel?names[panel]:"";
   return <section ref={root} className={"fox-shop studio33 arcade lounge"+(coffee?" café":"")}>
     <header><div><small>{demo?"GUEST · SESSION ONLY":"SOLO · STARLIGHT CITY"}</small><h1>{coffee?"Moonrise Card Café":"Neon Arcade Lounge"}</h1></div>
-      <strong>★ {a.tickets??0} tickets</strong><button disabled={busy} onClick={()=>visit("phone")}>Phone</button>
+      <strong>★ {a.tickets??0} {a.tickets===1?"ticket":"tickets"}</strong><button disabled={busy} onClick={()=>visit("phone")}>Phone</button>
       <button disabled={busy} onClick={()=>{stop();leave();}}>Return home</button></header>
     <div className="club-floor"><canvas ref={canvas} width={960} height={640} aria-label="Arcade floor" tabIndex={0}
       onPointerDown={e=>{touch.current=e.pointerType==="touch"?{x:e.clientX,y:e.clientY,at:performance.now()}:null;}}
@@ -225,11 +228,11 @@ export function Lounge({place,travel,solo,look,addons,task,busy,notice,effects,l
       {panel==="phone"&&<><button onClick={()=>app("quests")}>Quests</button><button onClick={()=>app("skills")}>Skills</button>
         <button onClick={()=>app("scores")}>Achievements</button><button onClick={()=>app("travel")}>Travel</button>
         {phone==="travel"&&<><button disabled={busy} onClick={()=>travel(coffee?"enter":"cafe")}>{coffee?"Visit Arcade Lounge":"Visit Card Café"}</button><button disabled={busy} onClick={leave}>Return to {solo.here==="shop"?"card shop":"greenhouse"}</button></>}
-        {phone==="quests"&&<Goals data={a}/>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<Scores data={a}/>}</>}
-      {panel==="computer"&&<><Scores data={a}/><Skills solo={solo}/><p>Network online · {a.clears??0} rewarded clears</p>
+        {phone==="quests"&&<><Goals data={a}/><Requests solo={solo} task={task} busy={busy} layout={layout}/></>}{phone==="skills"&&<Skills solo={solo}/>}{phone==="scores"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/></>}</>}
+      {panel==="computer"&&<><Scores data={a}/><Awards solo={solo} task={task} busy={busy}/><Skills solo={solo}/><p>Network online · {a.clears??0} rewarded clears</p>
         <h3>Ticket history</h3>{a.receipts?.map((r,i)=><p key={i}>{new Date(r.at).toLocaleDateString()} · {games[r.item as Game]??r.item} · {r.delta>0?"+":""}{r.delta} → {r.balance}</p>)??"No tickets yet."}</>}
       {panel==="host"&&<><p>“Hey, I’m Pip! Each first clear earns tickets. Pick a glow and wear it back home.”</p>
-        <h3>★ {a.tickets??0} tickets</h3>
+        <h3>★ {a.tickets??0} {a.tickets===1?"ticket":"tickets"}</h3>
         {(Object.keys(prizes) as Glow[]).map(k=>{
           const owned=a.owned?.includes(k);
           return <button key={k} disabled={busy||a.glow===k||(!owned&&(a.tickets??0)<prizes[k])} onClick={()=>task("prize",k)}>

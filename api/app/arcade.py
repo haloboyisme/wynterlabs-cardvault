@@ -107,3 +107,49 @@ def receipt(a, event, item, delta, now):
                revision=event.get("revision"))
     a["receipts"] = [row, *a.get("receipts", [])[:99]]
     event.update(balance=a["tickets"], before=a["tickets"] - delta)
+
+
+def commission(room, action, value, event, now=None):
+    """Claim from current saved work, never from a client-supplied count."""
+    now = now or datetime.now(timezone.utc)
+    day = now.date().isoformat()
+    s = room["solo"]
+    a = s.setdefault("arcade", {})
+    completed = a.setdefault("deliveries", {})
+    count = sum(completed.values())
+    if action == "companion":
+        needed = {"rest": 1, "aqua": 1, "berry": 3, "gold": 6}
+        if value not in needed or count < needed[value]:
+            raise ValueError("Complete more requests to unlock that companion style.")
+        event.update(before=a.get("companion"), after=value)
+        a["companion"] = value
+        return
+    date, _, skill = value.partition(":")
+    if date != day:
+        raise ValueError("A new day has started. Reopen Quests.")
+    index = (now.date().toordinal() - 719163) % 4
+    daily = ("lights", "rail", "draft", "duel")[index]
+    home = ("building", "design", "gardening", "projects")[index]
+    today = a.get("today", []) if a.get("day") == day else []
+    kinds = {p["kind"] for p in room["layout"]}
+    seats = bool(kinds & {"sofa", "chair", "stool"})
+    available = {
+        "games": daily in today,
+        "cards": bool(set(today) & {"draft", "duel"}),
+        "building": seats and "lamp" in kinds and bool(kinds & {"desk", "books"}),
+        "design": bool(s.get("presets")),
+        "gardening": "plant" in kinds and s["room"]["light"],
+        "projects": bool(s["room"]["done"]),
+    }
+    if skill not in {"games", "cards", home} or not available[skill]:
+        raise ValueError("Finish this request in your saved room or the city first.")
+    claimed = a.setdefault("claimed", {})
+    if claimed.get(skill) == day:
+        raise ValueError("Already delivered today.")
+    claimed[skill] = day
+    completed[skill] = completed.get(skill, 0) + 1
+    a["tickets"] = a.get("tickets", 0) + 1
+    if count == 0:
+        a["companion"] = "aqua"
+    event.update(skill=skill, tickets=1)
+    receipt(a, event, skill, 1, now)

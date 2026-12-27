@@ -34,3 +34,13 @@
 .fox-shop.lounge .orbit-os h2{font-size:1.35rem}
 .lounge .orbit-os small{display:block;margin:.65rem 0}
 .lounge .orbit-os progress{max-width:100%}
+.city-jobs article{padding:.85rem;margin:.65rem 0;background:#231d3e;border:1px solid #675881;border-radius:1rem}
+.city-jobs article p{margin:.4rem 0}
+.city-jobs article strong{color:#79ffe6}
+.city-jobs button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #71ffdf}
+.fox-shop.lounge{scroll-margin-top:5rem}
+.fox-shop .orbit-os .city-stop{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;width:100%;gap:.25rem .75rem;padding:1rem;margin:.65rem 0;border-radius:1rem;white-space:normal}
+.city-stop span{grid-row:span 2;font-size:2rem}
+.fox-shop .orbit-os .neon-stop{background:linear-gradient(120deg,#292663,#5c2e6b);border:1px solid #7cf9ef;color:#a4fff2}
+.fox-shop .orbit-os .moon-stop{background:linear-gradient(120deg,#4e2639,#743944);border:1px solid #ffbc73;color:#ffdfa1}
+.fox-shop .city-stop small{color:#fff}

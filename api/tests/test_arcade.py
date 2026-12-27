@@ -73,3 +73,23 @@ class ArcadeTest(TestCase):
         data["round"] = dict(id="new", game="lights", seed=11)
         play(s, "solve", "new:0", {}, start+timedelta(days=7))
         self.assertEqual(data["stamps"], 1)
+
+    def test_rotating_commissions_and_unlocks(self):
+        from app.arcade import commission
+        day = datetime(2026, 12, 21, tzinfo=timezone.utc)
+        s = {"room": {"light": True, "done": ["gallery"]}, "presets": ["test"]}
+        room = {"solo": s, "layout": [{"kind": k} for k in ("lamp", "chair", "desk", "plant")]}
+        with self.assertRaises(ValueError):
+            commission(room, "companion", "gold", {}, day)
+        for i in range(6):
+            now = day + timedelta(days=i)
+            home = ("building", "design", "gardening", "projects")[(now.date().toordinal()-719163)%4]
+            value = now.date().isoformat()+":"+home
+            commission(room, "commission", value, {}, now)
+            with self.assertRaises(ValueError):
+                commission(room, "commission", value, {}, now)
+            with self.assertRaises(ValueError):
+                commission(room, "commission", value, {}, now+timedelta(days=1))
+        self.assertEqual(s["arcade"]["tickets"], 6)
+        commission(room, "companion", "gold", {}, day+timedelta(days=6))
+        self.assertEqual(s["arcade"]["companion"], "gold")

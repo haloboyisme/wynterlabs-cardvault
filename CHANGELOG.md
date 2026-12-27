@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.52 — City requests and Orbit
+
+- Deliver three optional requests per UTC day from Phone → Quests. Pip and Mina check city scores. A rotating neighbor checks your saved home. Each delivery adds one ticket and 50 XP to its skill.
+- Unlock Orbit after one delivery. Choose a berry shell at three or gold at six. Achievements lets Orbit rest for as long as you like.
+- See city badges and the last 50 signed-in XP gains. Preserve existing card bonuses and reject duplicate deliveries. Phone travel now starts at the top of each destination.
+
 ## 2.7.51 — A night in Starlight City
 
 - Visit Neon Arcade Lounge and Moonrise Card Café from Phone → Travel in Walk mode. The old lounge layout button is retired. Existing home layouts and Neon Arcade finishes are preserved.

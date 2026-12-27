@@ -33,13 +33,20 @@ def refresh(room, event=None):
         "building": (50 if s["other"] else 0) + 25 * sum(r["size"] - 1 for r in rooms),
         "games": 50 * s.get("wins", 0) + 25 * s.get("arcade", {}).get("clears", 0),
     }
-    if s.get("arcade", {}).get("card_clears"):
-        # Keep display milestones independent from recurring card-table bonuses.
-        arcade = s["arcade"]
-        bonus = 25 * arcade["card_clears"]
-        previous = arcade.get("cards_bonus", 0)
-        best["cards"] = max(best["cards"], xp.get("cards", 0) - previous) + bonus
-        arcade["cards_bonus"] = bonus
+    # Subtract previously granted bonuses before comparing permanent milestones.
+    # This also reads the card-only bonus written by 2.7.51.
+    arcade = s.get("arcade", {})
+    if arcade.get("card_clears") or arcade.get("deliveries"):
+        previous = arcade.get("bonuses", {"cards": arcade.get("cards_bonus", 0)})
+        bonuses = {}
+        for skill in best:
+            bonus = 50 * arcade.get("deliveries", {}).get(skill, 0)
+            if skill == "cards":
+                bonus += 25 * arcade.get("card_clears", 0)
+            bonuses[skill] = bonus
+            best[skill] = max(best[skill], xp.get(skill, 0) - previous.get(skill, 0)) + bonus
+        arcade["bonuses"] = bonuses
+        arcade.pop("cards_bonus", None)
     before = level(sum(xp.values()))
     gains = {}
     for skill, score in best.items():
@@ -48,6 +55,9 @@ def refresh(room, event=None):
         if xp[skill] > old:
             gains[skill] = xp[skill] - old
     if event is not None and gains:
+        history = s.setdefault("skill_history", [])
+        s["skill_history"] = [dict(at=event.get("at"), action=event.get("action"), xp=gains),
+                              *history[:49]]
         event.update(xp=gains, level_before=before, level_after=level(sum(xp.values())))
 
 

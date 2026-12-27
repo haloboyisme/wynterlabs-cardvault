@@ -161,6 +161,10 @@ Keep a small project board with **Continue**, **Try something new** and **Just d
 
 **Phase 8 · First release.** Try both venues, talk to Pip and Mina, play solo, use a computer or rest. Add more locations, rotating customers and longer character stories after playtesting. Shared spaces still depend on the multiplayer checks below.
 
+**2.7.52 · Skill rewards and neighbors.** Each day Pip requests a rotating challenge, Mina checks either card game and one neighbor checks a saved design, a reading corner, a planted room with lights on or a finished project. Each request pays one ticket and 50 XP once per UTC date. The API checks saved facts before awarding progress. Phone → Achievements and computer Achievements show city badges and Orbit’s three shells, earned at one, three and six deliveries. Skills shows the last 50 signed-in gains from this release onward. Orbit travels with you and can rest without penalty.
+
+**Still planned for solo play.** Longer character stories, a companion course, NPCs visiting shops, specialty rooms beyond rank three and independent accounting for future valuable items. Keep paid ranks, player visits, shared trades and competitions off until the playtest and safety criteria are met.
+
 **Town and play · Social lounge (planned).** After the [multiplayer checks](#when-to-start-multiplayer) and moderation safeguards, let players opt into a shared lounge, meet friends, chat, relax, invite others to a cabinet or play together. Keep solo visits available. Show open seats and busy stations.
 
 **Casual card tables (planned).** Add joinable tables for Magic: The Gathering and Pokémon TCG, then more games through per-game rules and deck formats. Show the game and format before joining. Support inviting an opponent, ready checks, leaving and reconnecting. Keep hands private and log seat changes, match events and disconnects for recovery. Reserve ranked play for Official leagues.

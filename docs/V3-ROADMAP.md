@@ -2,6 +2,8 @@
 
 **Main game priority — [Single-player first](STARLIGHT.md#single-player-first).** Build a complete solo journey from a first display to a furnished home, a second room and long-term mastery. [Playtest the solo experience](STARLIGHT.md#when-to-start-multiplayer) before introducing multiplayer. Collector tools, scanner work, solo practice, backups and security continue alongside Play.
 
+**2.7.52 · Solo skills and characters.** Phone quests include rotating requests, skill XP, tickets and the Orbit companion. Shared play stays behind the [playtest requirements](STARLIGHT.md#when-to-start-multiplayer).
+
 **2.7.51 · [Arcade Lounge](STARLIGHT.md#arcade-lounge).** Visit the lounge and café from Phone → Travel. The first Phase 7 and 8 features include daily challenges, tickets, prize glows and two characters. Add shared hangouts, multiplayer games and card tables during Town and play after safety checks.
 
 **Solo progression · 2.7.48** — [Skills and shop displays](STARLIGHT.md#player-skills-and-shop-displays--2748) connect player levels to room-specific expansion goals.

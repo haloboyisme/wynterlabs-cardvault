@@ -47,6 +47,28 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(after["solo"]["arcade"]["tickets"], 1)
         self.assertEqual(after["solo"]["arcade"]["best"]["draft"], 920)
 
+    def test_commission_is_once_and_preserves_existing_skill_bonuses(self):
+        from datetime import datetime, timezone
+        from app.skills import refresh
+        self.edit("visit", value="cafe")
+        day = datetime.now(timezone.utc).date().isoformat()
+        solo = self.data["room"]["solo"]
+        solo["arcade"].update(card_clears=1, cards_bonus=25, today=["draft"], day=day)
+        solo["xp"]["cards"] = 125
+        self.edit("commission", value=day + ":cards")
+        with self.assertRaises(AppError):
+            self.edit("commission", value=day + ":cards")
+        with self.assertRaises(AppError):
+            self.edit("companion", value="gold")
+        self.edit("companion", value="rest")
+        actual = self.data["room"]
+        for _ in range(3):
+            refresh(actual)
+        self.assertEqual(actual["solo"]["xp"]["cards"], 175)
+        self.assertEqual(actual["solo"]["arcade"]["tickets"], 1)
+        self.assertEqual(actual["solo"]["arcade"]["companion"], "rest")
+        self.assertEqual(actual["solo"]["skill_history"][0]["xp"]["cards"], 50)
+
     def test_progression(self):
         self.keys.extend(str(uuid4()) for _ in range(6))
         for index, key in enumerate(self.keys):

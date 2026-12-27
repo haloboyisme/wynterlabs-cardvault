@@ -876,11 +876,14 @@ it("keeps a furnished home through a café win and an arcade transfer",async()=>
     await screen.findByText(/Total 0 \/ 13/);
     for(const n of [1,3,9])click("Card "+n);
     click("Bank score");
-    await screen.findByText(/920 points · \+1 tickets/);
+    await screen.findByText(/920 points · \+1 ticket/);
     click("Close");click("Phone");click("Travel");click("Visit Arcade Lounge");
     await screen.findByText("Neon Arcade Lounge");
-    expect(screen.getByText("★ 1 tickets")).toBeVisible();
+    expect(screen.getByText("★ 1 ticket")).toBeVisible();
     click("Phone");click("Quests");expect(screen.getByText("✓ Star Draft")).toBeVisible();
+    click("Deliver to Mina");await screen.findByText("✓ Delivered today");
+    click("Achievements");expect(screen.getByText("Orbit · 1 delivery")).toBeVisible();
+    click("rest");await screen.findByRole("button",{name:"rest",pressed:true});
     click("Close");click("Return home");
     await screen.findByText("Starlight Card Shop");
     expect(screen.getByText("Open drawer · 3, 2")).toBeVisible();

@@ -1,7 +1,7 @@
 import {practice,type Arcade} from "./arcade";
 import type {FinishSet} from "./Finishes";
 import type {Design,Look,Piece} from "./world";
-export type Task="visit"|"challenge"|"solve"|"prize"|"deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
+export type Task="commission"|"companion"|"visit"|"challenge"|"solve"|"prize"|"deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
 export const sizes=[[11,8],[20,20],[40,40]];
 export type Local={entry?:Port;showcase?:Port;packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
@@ -14,7 +14,7 @@ export function landing([wall,n]:Port,w:number,h=w===11?8:w){
 export function legacy(layout:Piece[]):Port{
   return ["front",[8,9,3,6,10,1,0].find(x=>!layout.some(p=>p.x===x&&p.z===0))??8];
 }
-export type Solo={arcade?:Arcade;xp?:Record<string,number>;blooms?:string[];wins?:number;round?:{id:string;deck:string};presets?:{name:string;surfaces:FinishSet}[];drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
+export type Solo={skill_history?:{action:string;at:string;xp:Record<string,number>}[];arcade?:Arcade;xp?:Record<string,number>;blooms?:string[];wins?:number;round?:{id:string;deck:string};presets?:{name:string;surfaces:FinishSet}[];drawers?:Record<string,Record<string,string[]>>;ports?:Record<string,Port>;here:string;other:Wing|null;link:string;favorites:string[];outfits:Look[];journal:string[];room:Local};
 export function initial():Solo{
   return {here:"shop",other:null,link:"",favorites:[],outfits:[],journal:[],room:{done:[],rank:1,size:1,light:false,project:"",finish:"",seed:"",snapshot:null,cards:[],seated:false,sample:""}};
 }
@@ -22,7 +22,7 @@ export function initial():Solo{
 export function preview(next:Design & {solo:Solo;theme:number},action:string,value=""){
   const s=next.solo=structuredClone(next.solo),r=s.room;
   switch(action){
-    case "challenge":case "solve":case "prize":practice(s.arcade??={},action,value);break;
+    case "commission":case "companion":case "challenge":case "solve":case "prize":practice(s.arcade??={},action,value);break;
     case "entry":
     case "showcase":{
       const [side,n]=value.split(":");

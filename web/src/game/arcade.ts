@@ -7,6 +7,8 @@ export type Arcade={
   round?:{id:string;game:Game;seed:number};
   best?:Partial<Record<Game,number>>;last?:{game:Game;score:number;earned:number};
   tickets?:number;owned?:Glow[];glow?:Glow|"off";clears?:number;
+  claimed?:Record<string,string>;deliveries?:Record<string,number>;bonuses?:Record<string,number>;
+  companion?:"rest"|"aqua"|"berry"|"gold";
   card_clears?:number;cards_bonus?:number;receipts?:{at:string;item:string;delta:number;balance:number}[];
   day?:string;week?:string;today?:Game[];stamps?:number;
 };
@@ -48,6 +50,15 @@ export function board(game:Game,seed:number,moves:string){
 
 // Preview state is ephemeral. Signed-in results are replayed by the API.
 export function practice(a:Arcade,action:string,value:string){
+  if(action==="commission"){
+    const [day,skill]=value.split(":");
+    if(day!==dates().day||a.claimed?.[skill]===day)return;
+    a.claimed={...a.claimed,[skill]:day};
+    a.deliveries={...a.deliveries,[skill]:(a.deliveries?.[skill]??0)+1};
+    a.tickets=(a.tickets??0)+1;log(a,skill,1);
+    a.companion??="aqua";
+  }
+  if(action==="companion")a.companion=value as Arcade["companion"];
   if(action==="challenge")a.round={id:crypto.randomUUID().slice(0,16),game:value as Game,seed:1+Math.floor(Math.random()*511)};
   if(action==="solve"&&a.round){
     const {id,game,seed}=a.round,[key,moves]=value.split(":");
