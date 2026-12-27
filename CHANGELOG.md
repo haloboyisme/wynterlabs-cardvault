@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.61 — Windows and arcade décor
+
+Single, double and grand frames keep their proportions and scenery when moved.
+Use Advanced design → Windows & wall décor to replace a previously flattened
+window. Old saves cannot identify whether a single window used to be wider.
+New decorations include an aquarium, jukebox, gumball machine, crystal pedestal,
+neon comet, arcade pennant and framed record.
+
 ## 2.7.60 — Whole-floor visibility
 
 Scale outline detection with camera distance so large floors retain tile colors.

@@ -6,7 +6,7 @@ import {colors} from "./arcade";
 import {sequence,frames as frameCount,smooth,stride,timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
 import {level,total} from "./Skills";
 import {material} from "./Finishes";
-import {wallId,faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
+import {wideWindow,wallId,faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
 import {hasInternet,type Device} from "./Devices";
 import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
@@ -188,14 +188,19 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const fixtureName=(id:number)=>id===-5?"card display":id===-3?solo.link||"door":"window";
   const finishes=local.surfaces??{};
   const accessible=useMemo(()=>doorway?doorAccess(layout,bounds):null,[doorway,layout,bounds]);
+  const windowFrame=fixture&&!doorway&&!caseMove?wallContent(finishes,fixture.from)??"":"";
   function blocked(target:Port){
     const [face,n]=target;
-    const radius=caseMove?2:0;
-    if(n<radius||n+radius>=bounds[face==="left"||face==="right"?1:0])return "Needs five spaces";
-    if(!caseMove&&face===display[0]&&Math.abs(n-display[1])<=2)return "Reserved for cards";
+    const radius=caseMove?2:wideWindow(windowFrame)?1:0;
+    if(n<radius||n+radius>=bounds[face==="left"||face==="right"?1:0])return radius===1?"Needs space on both sides":"Needs five spaces";
+    if(!caseMove&&face===display[0]&&Math.abs(n-display[1])<=2+radius)return "Reserved for cards";
     if(caseMove&&face===display[0]&&n===display[1])return "Current position";
     if(port[0]===face&&Math.abs(port[1]-n)<=radius)return "Doorway";
-    for(let i=n-radius;i<=n+radius;i++)if(wallContent(finishes,[face,i]))return "Occupied";
+    for(let i=n-radius;i<=n+radius;i++)if(!(fixture?.from[0]===face&&fixture.from[1]===i)&&wallContent(finishes,[face,i]))return "Occupied";
+    for(const i of [n-radius-1,n+radius+1]){
+      if(fixture?.from[0]===face&&fixture.from[1]===i)continue;
+      if(i>=0&&wideWindow(finishes[face==="front"?"pane:"+i:"hang:"+face+":"+i]))return "Window frame";
+    }
     if(accessible&&!accessible(target))return "Blocked path";
     return "";
   }
@@ -221,7 +226,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     const x=(u-480)/(80*factor)+left,z=(v/factor-277)/(80*Math.sin(32*Math.PI/180))+top;
     const wx=angle.cx+x*angle.a+z*angle.b,wz=angle.cz-x*angle.b+z*angle.a;
     const point=angle.lock?{x:wx,z:wz}:{x:x+5,z};
-    const to=mounted??projectWall(point,angle.b,angle.a,bounds,caseMove?2:0);
+    const to=mounted??projectWall(point,angle.b,angle.a,bounds,caseMove?2:wideWindow(windowFrame)?1:0);
     if(pin&&blocked(to)){selectFixture({...fixture,to,shadow:true});return;}
     if(pin)lockView([1,1,4,2][faces.indexOf(to[0])]);
     if(pin||fixture.to[0]!==to[0]||fixture.to[1]!==to[1])selectFixture({...fixture,to,shadow:!pin});
@@ -445,7 +450,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
       const [side]=fixture.to,anchor=landing(fixture.to,bounds[0]);
       scene.at(anchor.x,anchor.z,side==="front"?0:side==="bottom"?Math.PI:side==="left"?Math.PI/2:-Math.PI/2);
       scene.id=-6;
-      const tint=ready?0x56ffe2:0xff647b,w=caseMove?4.95:1,y=doorway?1.23:1.94,h=doorway?2.46:caseMove?2.38:1.92;
+      const tint=ready?0x56ffe2:0xff647b,w=caseMove?4.95:windowFrame.startsWith("grand-")?2.68:wideWindow(windowFrame)?2.28:1,y=doorway?1.23:windowFrame.startsWith("grand-")?1.68:2,h=doorway?2.46:caseMove?2.38:1.92;
       for(const sign of [-1,1]){
         scene.box(sign*w/2,y,.09,.06,h,.07,tint);
         scene.box(0,y+sign*h/2,.09,w,.06,.07,tint);

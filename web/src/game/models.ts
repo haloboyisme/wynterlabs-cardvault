@@ -1,4 +1,4 @@
-import {wallId} from "./WallMove";
+import {wallId,wallContent,wideWindow,windowStyle} from "./WallMove";
 import {material} from "./Finishes";
 import {initial,sizes,landing,type Port} from "./solo";
 import {Scene,orbit} from "./mesh";
@@ -138,7 +138,39 @@ export function furniture(m:Scene,p:Piece,a:Addons,light:boolean,finish:string,s
   const oak=dyed??0xe58c56,wood=dyed??0x8b4551,dark=dyed??0x35243f;
   m.at(p.x,p.z,p.turn*Math.PI/2);
   o(0,.022,0,.53,.017,.48,0xa36669);
-  if((kind==="bed"||kind==="longbed")&&!p.compact){
+  if(kind==="aquarium"){
+    b(0,.36,0,.89,.72,.64,wood);b(0,.4,.33,.68,.48,.04,accent);
+    b(0,1.16,0,.87,.77,.58,0x185884);
+    for(const y of [.76,1.58])b(0,y,0,.97,.1,.67,dark);
+    for(const j of [-1,1]){
+      o(.18*j,1.16+j*.14,.31,.13,.08,.04,j>0?gold:0xff7154);
+      b(.04*j,1.16+j*.14,.31,.08,.14,.04,0xff9568);
+      o(.24*j,1.19+j*.14,.35,.02,.02,.02,dark);
+      for(let i=0;i<3;i++)o(.34*j,1+i*.19,.31,.032,.032,.02,0x8cfff7);
+    }
+    b(0,1.49,.3,.85,.044,.06,teal);
+  }else if(kind==="jukebox"){
+    b(0,.73,0,.86,1.36,.65,dark);
+    o(0,1.41,0,.43,.43,.32,accent);
+    for(const j of [-1,1])b(j*.38,.81,.34,.084,1.3,.085,0xff69c0);
+    for(const y of [.26,.4,.54,.68])b(0,y,.34,.59,.055,.07,gold);
+    for(const [radius,z,c] of [[.31,.34,accent],[.23,.38,dark],[.09,.42,gold]])
+      o(0,1.32,z,radius,radius,.042,c);
+    b(0,.92,.36,.55,.095,.08,white);
+  }else if(kind==="gumball"){
+    r(0,0,0,[[.39,0],[.38,.13],[.22,.2],[.24,.64],[.35,.73]],dyed??0xe84968);
+    o(0,1.12,0,.4,.42,.4,0xa3d9ff);
+    for(let i=0;i<16;i++){
+      const t=i*2.4;
+      o(.25*Math.cos(t),.94+i*.021,.25*Math.sin(t),.097,.097,.097,[gold,teal,0xff69bd,0x8459ea][i%4]);
+    }
+    o(0,1.52,0,.27,.09,.27,dyed??0xe84968);b(0,.44,.25,.16,.14,.09,gold);
+  }else if(kind==="pedestal"){
+    b(0,.47,0,.6,.94,.6,dark);
+    for(const y of [.1,.9])b(0,y,0,.78,.12,.78,accent);
+    r(0,0,0,[[0,1.02],[.33,1.45],[.19,1.71],[0,1.75]],dyed??0xb78aff,1,6);
+    o(0,1.48,.24,.06,.11,.05,white);
+  }else if((kind==="bed"||kind==="longbed")&&!p.compact){
     const n=kind==="bed"?2:3,mid=(n-1)/2;
     b(0,.25,mid,.98,.39,n-.04,wood);
     b(0,.52,mid,.97,.3,n-.09,white);
@@ -323,13 +355,13 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   const paving=material("floor",surfaces?.floor);
   const color=(key:string,fallback:number)=>surfaces?.[key]?parseInt(surfaces[key].slice(1),16):fallback;
   const wall=paint?.[0]??(greenhouse?0x67bca2:arcade?0x3a2a67:house?0x81516a:[0x9072c1,0x429da5,0xe18474][theme]);
-  function windowAt(x:number,extra=false,mount?:string){
-    const key=mount??surfaces?.["pane:"+x];
-    const view=material("windows",key??surfaces?.windows);
+  function windowAt(x:number,mount?:string){
+    const key=mount??wallContent(surfaces??{},["front",x]);
+    if(!key)return;
+    const extra=key.startsWith("grand-"),narrow=!wideWindow(key);
+    const view=windowStyle(key)==="classic"?undefined:material("windows",key);
     const frame=view?.colors[1]??white;
     const skyline=!view||view.pattern==="skyline";
-    if(!key&&surfaces?.manual==="yes")return;
-    const narrow=key||surfaces?.["pane:"+(x-1)]||surfaces?.["pane:"+(x+1)];
     if(view?.pattern==="none")return;
     const y=extra?1.68:2,w=narrow?.72:extra?2.48:2.08;
     const sky=view?.colors[0]??(greenhouse?0x8ae5ed:arcade?0x33259a:house?0x5c416b:0x393881);
@@ -362,6 +394,19 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     if(item.startsWith("card")){
       b(x,2,-.35,.94,1.48,.15,gold);
       b(x,2,-.25,.85,1.38,.1,dark);
+    }else if(item==="vinyl"){
+      b(x,2,-.36,.94,1.18,.12,dark);
+      for(const [radius,z,c] of [[.37,-.25,gold],[.23,-.21,oak],[.12,-.17,teal]])
+        o(x,2.1,z,radius,radius,.04,c);
+      b(x,1.57,-.25,.54,.1,.08,gold);
+    }else if(item==="comet"){
+      for(let i=0;i<7;i++)b(x-.32+i*.09,1.66+i*.09,-.27,.13,.13,.1,i%2?glow:0xff68c1);
+      o(x+.22,2.24,-.22,.22,.22,.1,gold);
+      o(x+.22,2.24,-.14,.12,.12,.06,white);
+    }else if(item==="pennant"){
+      b(x,2.6,-.28,.98,.08,.12,gold);
+      for(let i=0;i<10;i++)b(x,2.49-i*.11,-.29,.83-Math.max(0,i-5)*.16,.12,.09,0x8c45df);
+      for(const j of [-1,1])b(x+j*.13,2.14,-.2,.12,.5,.06,glow);
     }else if(item==="light"){
       b(x,2,-.36,.32,1.14,.18,dark);
       for(const j of [-1,1])b(x,2+j*.48,-.205,.48,.12,.23,gold);
@@ -418,7 +463,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     const item=surfaces?.["hang:top:"+x];
     if(item)hanging(x,item);
     else if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x]){
-      m.id=wallId(0,x);windowAt(x,x>=11);m.id=-1;
+      m.id=wallId(0,x);windowAt(x);m.id=-1;
     }
   }
   // Marquee bulbs and illuminated skyline windows.
@@ -464,7 +509,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       const key=surfaces?.["hang:"+side+":"+i];
       if(key&&material("windows",key)){
         m.id=wallId(side==="left"?1:side==="right"?2:3,i);
-        windowAt(0,false,key);m.id=-1;
+        windowAt(0,key);m.id=-1;
       }
       else if(key)hanging(0,key);
     }

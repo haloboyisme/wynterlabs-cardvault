@@ -247,7 +247,7 @@ def validate_surfaces(values, before, size):
                 raise invalid
             if side == "top" and (values.get(f"pane:{index}") not in (None, "solid")):
                 raise invalid
-            if key in ("picture", "light", "shelf", "vine") or re.fullmatch(r"card(?:[0-9]|1[01])", key):
+            if key in ("picture", "light", "shelf", "vine", "comet", "vinyl", "pennant") or re.fullmatch(r"card(?:[0-9]|1[01])", key):
                 continue
             if side == "top" or key == "solid":
                 raise invalid
@@ -262,6 +262,11 @@ def validate_surfaces(values, before, size):
             if int(match[2]) >= width:
                 raise invalid
             category = "wall" if match[1] == "panel" else "windows"
+        if category == "windows" and group.startswith(("pane:", "hang:")) and key.startswith(("double-", "grand-")):
+            style = key.split("-", 1)[1]
+            if style == "classic" or (style in FINISHES["windows"] and style != "solid"):
+                continue
+            raise invalid
         if category not in FINISHES or (key not in FINISHES[category] and key != before.get(group)):
             raise invalid
 

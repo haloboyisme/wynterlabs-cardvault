@@ -358,16 +358,17 @@ it("moves a preset window to the side, hangs a light and restores both after sav
   const spot=(name:string)=>screen.getByLabelText(name);
   click("Build");fireEvent.click(screen.getByText("Floors & walls"));click("Advanced design");click("Windows & wall décor");
   fireEvent.change(spot("Wall tool"),{target:{value:"move"}});
-  fireEvent.click(spot("top 2 Neon skyline window"));
+  fireEvent.click(spot("top 2 Classic double window"));
   click("left");fireEvent.click(spot("left 4 Empty"));
   fireEvent.change(spot("Wall tool"),{target:{value:"light"}});
-  fireEvent.click(spot("left 5 Empty"));click("Save design");
+  expect(spot("left 5 Empty")).toBeDisabled();
+  fireEvent.click(spot("left 6 Empty"));click("Save design");
   click("Advanced design");click("Windows & wall décor");
   expect(spot("top 2 Empty")).toBeInTheDocument();
   expect(spot("top 6 Card display")).toBeDisabled();
   click("left");
-  expect(spot("left 4 Neon skyline window")).toBeInTheDocument();
-  expect(spot("left 5 Neon wall light")).toBeInTheDocument();
+  expect(spot("left 4 Classic double window")).toBeInTheDocument();
+  expect(spot("left 6 Neon wall light")).toBeInTheDocument();
 });
 
 import {movePane,wallSource} from "../game/WallMove";
@@ -375,8 +376,8 @@ it("moves a window between walls without changing the rest of the room",()=>{
   const from=wallSource(-101)!;
   const to=wallSource(-405)!;
   const next=movePane({windows:"lake",wall:"sea"},from,to);
-  expect(next).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:bottom:5":"lake"});
-  expect(movePane(next,to,["right",2])).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:right:2":"lake"});
+  expect(next).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:bottom:5":"double-lake"});
+  expect(movePane(next,to,["right",2])).toEqual({windows:"lake",wall:"sea","pane:1":"solid","hang:right:2":"double-lake"});
   expect(wallSource(-3,["bottom",4])).toEqual(["bottom",4]);
 });
 
@@ -410,7 +411,7 @@ it("holds a rendered window for three seconds and saves a bottom-wall preview",(
     fireEvent.click(screen.getByText("Floors & walls"));fireEvent.click(screen.getByText("Advanced design"));
     fireEvent.click(screen.getByText("Windows & wall décor"));
     fireEvent.click(screen.getByText("bottom"));
-    expect(screen.getByLabelText("bottom 1 Neon skyline window")).toBeVisible();
+    expect(screen.getByLabelText("bottom 2 Classic double window")).toBeVisible();
   }finally{
     cleanup();ctx.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();
   }

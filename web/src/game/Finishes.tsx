@@ -1,10 +1,14 @@
-import {wallContent} from "./WallMove";
+import {wallContent,windowStyle,wideWindow} from "./WallMove";
 import {useState} from "react";
 import catalog from "./finishes.json";
 
 export type FinishSet=Record<string,string>;
 const groups=Object.keys(catalog) as (keyof typeof catalog)[];
 export function material(group:keyof typeof catalog,id?:string){
+  if(group==="windows"&&id&&wideWindow(id)){
+    id=windowStyle(id);
+    if(id==="classic")id="city";
+  }
   if(!id||!Object.hasOwn(catalog[group],id))return;
   const row=(catalog[group] as Record<string,string[]>)[id];
   return {colors:row.slice(1,group==="floor"?5:4).map(c=>parseInt(c,16)),pattern:row[group==="floor"?5:4]};
@@ -19,8 +23,13 @@ export function Finishes({slots,showcase=["front",5],port,lockView,value,change,
   const range=(n:number)=>Array.from({length:Math.ceil(n/page)},(_,i)=>
     <option key={i} value={i*page}>{i*page+1}–{Math.min(n,(i+1)*page)}</option>);
   const [side,wall]=useState("top"),[decoration,choose]=useState("city"),[source,move]=useState("");
-  const choices:Record<string,string>={picture:"Sunset picture",light:"Neon wall light",shelf:"Trophy display",vine:"Hanging plant"};
-  for(const [id,[label]] of Object.entries(catalog.windows))if(id!=="solid")choices[id]=label+" window";
+  const choices:Record<string,string>={picture:"Sunset picture",light:"Neon wall light",shelf:"Trophy display",vine:"Hanging plant",comet:"Comet neon sign",pennant:"Arcade pennant",vinyl:"Gold record"};
+  for(const [id,[label]] of Object.entries(catalog.windows))if(id!=="solid"){
+    choices[id]=label+" window";
+    choices["double-"+id]=label+" double window";
+    choices["grand-"+id]=label+" grand window";
+  }
+  const itemLabel=(id:string)=>id==="double-classic"?"Classic double window":id==="grand-classic"?"Classic grand window":choices[id];
   slots.forEach((name,i)=>choices["card"+i]="Frame · "+name);
   const length=side==="left"||side==="right"?h:w;
   function mounted(face:string,i:number){return wallContent(value,[face==="top"?"front":face,i]);}
@@ -109,9 +118,19 @@ export function Finishes({slots,showcase=["front",5],port,lockView,value,change,
       {source&&<button onClick={()=>move("")}>Cancel wall move</button>}
       <div className="wall-spots">{Array.from({length},(_,i)=>{
         const item=mounted(side,i),taken=showcase[0]===(side==="top"?"front":side)&&Math.abs(i-showcase[1])<=2?"Card display":port?.[0]===(side==="top"?"front":side)&&port[1]===i?"Door":"";
-        return <button key={i} aria-label={side+" "+(i+1)+" "+(taken||choices[item]||"Empty")}
-          aria-pressed={source===side+":"+i} disabled={!!taken||decoration==="move"&&(source?!!item:!item)||!decoration&&!item}
-          onClick={()=>place(i)}><b>{i+1}</b>{taken||choices[item]||"＋"}</button>;
+        const selected=source.split(":");
+        const placing=decoration==="move"?(source?mounted(selected[0],+selected[1]):""):decoration;
+        const wide=wideWindow(placing),face=side==="top"?"front":side;
+        const edge=!!placing&&[i-1,i+1].some(n=>{
+          if(source===side+":"+n)return false;
+          if(n<0||n>=length)return wide;
+          if(wide&&(mounted(side,n)||port?.[0]===face&&port[1]===n||
+            showcase[0]===face&&Math.abs(n-showcase[1])<=2))return true;
+          return wideWindow(value[side==="top"?"pane:"+n:"hang:"+side+":"+n]);
+        });
+        return <button key={i} aria-label={side+" "+(i+1)+" "+(taken||itemLabel(item)||"Empty")}
+          aria-pressed={source===side+":"+i} disabled={edge||!!taken||decoration==="move"&&(source?!!item:!item)||!decoration&&!item}
+          onClick={()=>place(i)}><b>{i+1}</b>{taken||itemLabel(item)||"＋"}</button>;
       })}</div>
     </details>
     <details className="finish-tools"><summary>Paint tiles, walls &amp; windows</summary>

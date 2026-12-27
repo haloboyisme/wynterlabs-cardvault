@@ -446,3 +446,17 @@ class RoomTests(unittest.TestCase):
         self.edit("travel")
         self.assertEqual(self.data["room"]["layout"][0]["x"], 499)
         self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["bottom", 498])
+
+    def test_window_frame_and_arcade_decor_round_trip(self):
+        surfaces = {"pane:1": "solid", "hang:left:3": "double-classic",
+                    "hang:right:2": "grand-lake", "hang:bottom:5": "comet",
+                    "hang:bottom:6": "vinyl", "hang:bottom:7": "pennant"}
+        self.edit("surfaces", surfaces=surfaces)
+        kinds = ["aquarium", "jukebox", "gumball", "pedestal"]
+        self.edit("build", layout=[dict(kind=k, x=i, z=3, turn=0) for i,k in enumerate(kinds)])
+        saved = room_view(self.data, self.keys)
+        self.assertEqual(saved["solo"]["room"]["surfaces"], surfaces)
+        self.assertEqual([p["kind"] for p in saved["layout"]], kinds)
+        for key in ("grand-solid", "double-unknown", "double-grand-lake"):
+            with self.assertRaises(AppError):
+                self.edit("surfaces", surfaces={"hang:left:3": key})

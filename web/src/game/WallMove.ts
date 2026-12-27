@@ -11,13 +11,16 @@ export function wallSource(id:number,door?:Port,display?:Port):Port|undefined{
   if(id<=-1000&&id>-4500)return [faces[Math.floor(-id/1000)-1],-id%1000];
   if(id<=-100&&id>-500)return [faces[Math.floor(-id/100)-1],-id%100];
 }
+export const wideWindow=(id?:string)=>!!id&&/^(double|grand)-/.test(id);
+export const windowStyle=(id:string)=>id.replace(/^(double|grand)-/,"");
 export function wallContent(values:FinishSet,[wall,i]:Port){
   const decor=values["hang:"+(wall==="front"?"top":wall)+":"+i];
   if(decor||wall!=="front")return decor;
   const pane=values["pane:"+i];
   if(pane)return pane==="solid"?"":pane;
   if(values.manual==="yes"||values.windows==="solid")return "";
-  return i===1||i===9||i>=12&&i%4===0?values.windows||"city":"";
+  if(i!==1&&i!==9&&!(i>=12&&i%4===0))return "";
+  return (i>=12?"grand-":"double-")+(values.windows||"classic");
 }
 export function movePane(values:FinishSet,from:Port,to:Port){
   const next={...values};

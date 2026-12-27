@@ -79,3 +79,16 @@ it("keeps tile colors and grout after outlining every whole-floor view",()=>{
     }
   }finally{vi.unstubAllGlobals();}
 },15000);
+
+import {movePane,wallContent} from "./WallMove";
+it("keeps single, double and grand frames through repeated wall changes",()=>{
+  for(const [index,expected] of [[1,"double-dusk"],[9,"lake"],[12,"grand-dusk"]] as const){
+    const start={windows:"dusk","pane:9":"lake"};
+    const first=movePane(start,["front",index],["left",4]);
+    const saved=JSON.parse(JSON.stringify(first));
+    const second=movePane(saved,["left",4],["bottom",3]);
+    expect(wallContent(second,["bottom",3])).toBe(expected);
+    expect(wallContent(second,["front",index])).toBe("");
+    expect(wallContent(second,["left",4])).toBeFalsy();
+  }
+});
