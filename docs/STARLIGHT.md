@@ -1,5 +1,26 @@
 # Starlight • the CardVault game roadmap
 
+## 2.7.59 — Room to grow
+
+After both projects and the greenhouse connection, earn ranks 4–7 through
+Quests. Expand each floor separately. Keep the existing furniture and card layout.
+
+| Rank | Floor | Shop level | Greenhouse level | Furnishings |
+|---|---|---|---|---|
+| Specialty | 80 × 80 | 9 | 10 | 48 |
+| Showcase | 150 × 150 | 11 | 12 | 64 |
+| Landmark | 300 × 300 | 13 | 14 | 80 |
+| Masterwork | 500 × 500 | 15 | 16 | 96 |
+
+Large floors have a simplified distant view. Zoom in for tile detail. Paint
+in sections of up to 20 × 20. Four designer palettes add twelve finishes.
+Pax, Ivy and Nova browse an open shop aisle. Select a visitor to approach
+and open their request. Quests also works when the shop has no clear aisle.
+Reduced motion keeps visitors still.
+
+Two rooms remain available. Additional rooms, advanced specialty projects,
+physical device trials and multiplayer safety reviews remain on the roadmap.
+
 ## 2.7.58 — Signals over Starlight
 
 Phone → Travel → Observatory opens three solo star charts. Light every star once

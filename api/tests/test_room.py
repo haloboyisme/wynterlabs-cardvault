@@ -423,3 +423,26 @@ class RoomTests(unittest.TestCase):
         with self.assertRaises(AppError):
             self.edit("regular", value=value)
         self.assertEqual(self.data["room"]["solo"]["xp"]["projects"], 200)
+
+    def test_ranked_floor_limits_and_far_door(self):
+        self.edit("sample", value="sun")
+        s = self.data["room"]["solo"]
+        s["room"].update(size=3, rank=7, done=["nook", "gallery"])
+        s["xp"]["projects"] = 5000
+        self.edit("link", value="door")
+        for size in range(4, 8):
+            self.edit("expand")
+            self.assertEqual(size, self.data["room"]["solo"]["room"]["size"])
+        with self.assertRaises(AppError):
+            self.edit("expand")
+        self.edit("build", layout=[dict(kind="plant", x=499, z=499, turn=0)])
+        self.edit("surfaces", surfaces={"hang:left:499": "picture"})
+        with self.assertRaises(AppError):
+            self.edit("surfaces", surfaces={"hang:left:500": "picture"})
+        with self.assertRaises(AppError):
+            self.edit("relocate", value="door:bottom:499:front:8")
+        self.edit("relocate", value="door:bottom:498:front:8")
+        self.edit("travel")
+        self.edit("travel")
+        self.assertEqual(self.data["room"]["layout"][0]["x"], 499)
+        self.assertEqual(self.data["room"]["solo"]["ports"]["shop"], ["bottom", 498])

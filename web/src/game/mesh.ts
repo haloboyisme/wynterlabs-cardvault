@@ -28,7 +28,7 @@ export class Scene{
   orbit=orbit(0,[11,8]);
   image=new ImageData(width,height);
   rgb=new Uint32Array(this.image.data.buffer);
-  depth=new Float32Array(width*height).fill(-100);
+  depth=new Float32Array(width*height).fill(-Infinity);
   ids=new Int16Array(width*height).fill(-1);
   revealPlayer=false;
   id=-1;
@@ -103,8 +103,16 @@ export class Scene{
         this.project(x+w,y,z+d),this.project(x-w,y,z+d),color);
     };
     plane((cols-1)/2,(rows-1)/2,cols/2,rows/2,0,build?0x48375e:0x26203f);
-    for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
-      plane(x,z,dx,dz,.003,paint(x,z));
+    // Invert the viewport for all camera locks. Group subpixel tiles in overview.
+    const corners=[[0,0],[width,0],[0,height],[width,height]].map(([x,y])=>
+      this.orbit.tile((x-480)/this.factor+480+(this.center-5)*scale,y/this.factor+this.front*scale*s));
+    const xs=corners.map(p=>p.x),zs=corners.map(p=>p.z);
+    const step=cols>40?Math.max(1,Math.ceil(.1/this.factor)):1;
+    const start=(v:number[])=>Math.max(0,Math.floor((Math.min(...v)-2)/step)*step);
+    const endX=Math.min(cols,Math.max(...xs)+3),endZ=Math.min(rows,Math.max(...zs)+3);
+    for(let z=start(zs);z<endZ;z+=step)for(let x=start(xs);x<endX;x+=step){
+      const u=(Math.min(step,cols-x)-1)/2,v=(Math.min(step,rows-z)-1)/2;
+      plane(x+u,z+v,Math.max(.05,dx+u),Math.max(.05,dz+v),.003,paint(x,z));
     }
   }
   box(x:number,y:number,z:number,w:number,h:number,l:number,color:number){
@@ -140,7 +148,7 @@ export class Scene{
     // Thicken major depth breaks on the far side, preserving faces and hit IDs.
     for(let j=width+1;j<d.length-width-1;j++){
       const z=d[j];
-      if(z===-100)continue;
+      if(z===-Infinity)continue;
       const left=d[j-1],right=d[j+1],up=d[j-width],down=d[j+width];
       if(z-Math.min(left,right,up,down)<=.115)continue;
       rgb[j]=ink;

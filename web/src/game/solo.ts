@@ -3,7 +3,7 @@ import type {FinishSet} from "./Finishes";
 import type {Design,Look,Piece} from "./world";
 export type Task="chart"|"regular"|"host"|"train"|"promote"|"commission"|"companion"|"visit"|"challenge"|"solve"|"prize"|"deal"|"pairs"|"entry"|"showcase"|"deposit"|"retrieve"|"project"|"sample"|"light"|"seat"|"exhibit"|"complete"|"finish"|"expand"|"relocate"|"link"|"travel"|"seed"|"favorite"|"outfit"|"snapshot";
 export type TaskFn=(action:Task,value?:string)=>Promise<boolean>;
-export const sizes=[[11,8],[20,20],[40,40]];
+export const sizes=[[11,8],[20,20],[40,40],[80,80],[150,150],[300,300],[500,500]];
 export type Local={entry?:Port;showcase?:Port;packedSurfaces?:FinishSet;surfaces?:FinishSet;done:string[];rank:number;size:number;light:boolean;project:string;finish:string;seed:string;snapshot:Piece[]|null;cards:string[];center?:string;seated:boolean;sample:string};
 type Wing={room:Local;layout:Piece[];pocket:Record<string,number>;theme:number};
 export type Port=[string,number];
@@ -58,7 +58,7 @@ export function preview(next:Design & {solo:Solo;theme:number},action:string,val
       s.round={id:crypto.randomUUID().slice(0,8),deck:deck.join("")};break;
     }
     case "pairs":if(s.round&&value.startsWith(s.round.id+":")){s.wins=(s.wins??0)+1;delete s.round;}break;
-    case "expand":if(r.size<3&&r.size<r.rank)r.size++;break;
+    case "expand":if(r.size<sizes.length&&r.size<r.rank)r.size++;break;
     case "seed":r.seed=value;break;
     case "relocate":
     case "link":{

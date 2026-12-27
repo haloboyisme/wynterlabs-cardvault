@@ -13,6 +13,11 @@ export function material(group:keyof typeof catalog,id?:string){
 export function Finishes({slots,showcase=["front",5],port,lockView,value,change,cancel,save,busy,bounds,presets}:{slots:string[];showcase?:[string,number];port?:[string,number];lockView:(n:number)=>void;bounds:number[];presets:{name:string;surfaces:FinishSet}[];value:FinishSet;change:(s:FinishSet)=>void;cancel:()=>void;save:(name:string)=>void;busy:boolean}){
   const [name,rename]=useState(""),[tool,select]=useState("tile"),[brush,color]=useState("oak");
   const [w,h]=bounds;
+  const [col,chooseCol]=useState(0),[row,chooseRow]=useState(0);
+  const page=w>40?20:w,x0=col<w?col:0,z0=tool==="tile"&&row<h?row:0;
+  const across=Math.min(page,w-x0),down=tool==="tile"?Math.min(page,h-z0):1;
+  const range=(n:number)=>Array.from({length:Math.ceil(n/page)},(_,i)=>
+    <option key={i} value={i*page}>{i*page+1}–{Math.min(n,(i+1)*page)}</option>);
   const [side,wall]=useState("top"),[decoration,choose]=useState("city"),[source,move]=useState("");
   const choices:Record<string,string>={picture:"Sunset picture",light:"Neon wall light",shelf:"Trophy display",vine:"Hanging plant"};
   for(const [id,[label]] of Object.entries(catalog.windows))if(id!=="solid")choices[id]=label+" window";
@@ -66,6 +71,10 @@ export function Finishes({slots,showcase=["front",5],port,lockView,value,change,
     <details className="finish-tools"><summary>Designer rooms</summary>
       <small>Preview a palette. Keep your individual tiles and wall decorations.</small>
       {[
+        ["Laser tag","pulse","laser","dusk","slats","stars","#ff62c2"],
+        ["Rainforest café","jade","canopy","mist","glass","beams","#82fad3"],
+        ["Sunrise soda shop","solar","honey","sol","round","plain","#fff49e"],
+        ["Orbital station","slate","orbit","luna","glass","stars","#85baff"],
         ["Midnight diner","mono","neon","city","slats","stars","#ff70ba"],
         ["Winter observatory","ice","lilac","frost","round","stars","#82dfff"],
         ["Lagoon lodge","oak","sea","lake","glass","beams","#ffd286"]
@@ -115,9 +124,11 @@ export function Finishes({slots,showcase=["front",5],port,lockView,value,change,
       </select></label>
       <label><input type="checkbox" checked={value.manual==="yes"} onChange={e=>set("manual",e.target.checked?"":"yes")}/>Hide preset windows</label>
       <small>Tap a square to paint. Move the card display in Build. Use Windows &amp; wall décor to move windows.</small>
-      <div className="paint-map" style={{gridTemplateColumns:"repeat("+w+", minmax(32px,1fr))"}}>
-        {Array.from({length:w*(tool==="tile"?h:1)},(_,i)=>{
-          const x=i%w,z=Math.floor(i/w),key=tool+":"+x+(tool==="tile"?":"+z:"");
+      {w>40&&<><label>Columns<select value={x0} onChange={e=>chooseCol(+e.target.value)}>{range(w)}</select></label>
+        {tool==="tile"&&<label>Rows<select value={z0} onChange={e=>chooseRow(+e.target.value)}>{range(h)}</select></label>}</>}
+      <div className="paint-map" style={{gridTemplateColumns:"repeat("+across+", minmax(32px,1fr))"}}>
+        {Array.from({length:across*down},(_,i)=>{
+          const x=x0+i%across,z=z0+Math.floor(i/across),key=tool+":"+x+(tool==="tile"?":"+z:"");
           const swatch=material(group,value[key]||value[group]);
           return <button key={key} aria-label={tool+" "+(x+1)+" "+(z+1)} aria-pressed={!!value[key]}
             style={{background:swatch?"#"+swatch.colors[0].toString(16).padStart(6,"0"):undefined}}

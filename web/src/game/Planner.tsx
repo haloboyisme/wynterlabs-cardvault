@@ -7,6 +7,22 @@ type Props={solo:Solo;layout:Piece[];task:TaskFn};
 export function clearPath(items:Piece[],port:Port,bounds:number[]){
   return route(items,{x:5,z:5},landing(port,bounds[0]),bounds).length>0;
 }
+export function doorAccess(items:Piece[],bounds:number[]){
+    // Flood once per wing instead of finding a separate route for every wall slot.
+    const [w,h]=bounds,seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
+    for(const p of items.flatMap(cells))seen[p.x+w*p.z]=2;
+    queue[0]=5+5*w;seen[queue[0]]=1;
+    for(let head=0,tail=1;head<tail;head++){
+      const i=queue[head];
+      for(const j of [i-w,i+w,i%w?i-1:-1,i%w<w-1?i+1:-1]){
+        if(seen[j]===0){seen[j]=1;queue[tail++]=j;}
+      }
+    }
+    return (port:Port)=>{
+      const {x,z}=landing(port,w,h);
+      return seen[x+w*z]===1;
+    };
+}
 function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];port?:Port;expanded?:number[]}){
   const [w,h]=expanded,exit=port&&landing(port,w);
   return <svg className="floor-map" viewBox={[-.3,-.3,w+.6,h+.6].join(" ")} aria-label="Floor plan with furniture and entrance">
@@ -19,7 +35,7 @@ function MapView({items,size,port,expanded=size}:{items:Piece[];size:number[];po
 }
 export function canExpand(s:Solo){
   const r=s.room;
-  return r.size<sizes.length&&r.rank>r.size&&r.done.length>=r.size&&
+  return r.size<sizes.length&&r.rank>r.size&&r.done.length>=Math.min(2,r.size)&&
     (r.size===1||!!s.other)&&level(total(s))>=needed(s);
 }
 
@@ -29,6 +45,7 @@ function FloorPreview({solo:s,layout,task,cancel,busy=false}:Props&{cancel:()=>v
   return <>
     <MapView items={layout} size={a} expanded={b} port={s.ports?.[s.here]??s.room.entry??legacy(layout)}/>
     <p>{a.join(" × ")} → {b.join(" × ")} tiles · Free. Mint marks new space. Furniture stays in place.</p>
+    {s.room.size>=3&&<p>Furniture capacity increases to {32+16*(s.room.size-2)}. Use Find me to return to your character.</p>}
     <button className="quest-primary" disabled={busy} onClick={()=>task("expand")}>{busy?"Expanding…":"Expand floor"}</button>
     <button disabled={busy} onClick={cancel}>Cancel</button>
   </>;
@@ -77,7 +94,8 @@ export function Planner({solo:s,layout,task}:Props){
     const bounds=sizes[(here?s.room.size:s.other?.room.size??1)-1];
     const port=ports[name], [wall,n]=port;
     const display=(here?s.room:s.other?.room)?.showcase??["front",5];
-    const valid=Array.from({length:bounds[wall==="front"||wall==="bottom"?0:1]},(_,i)=>(wall!==display[0]||Math.abs(i-display[1])>2)&&clearPath(items,[wall,i],bounds));
+    const reachable=doorAccess(items,bounds);
+    const valid=Array.from({length:bounds[wall==="front"||wall==="bottom"?0:1]},(_,i)=>(wall!==display[0]||Math.abs(i-display[1])>2)&&reachable([wall,i]));
     return {name,items,bounds,port,wall,n,valid};
   }),[s,layout,ports]);
   useEffect(()=>{if(!kind)change(s.ports??{shop:s.room.entry??legacy(layout),garden:legacy(garden)});},[kind,s,layout]);

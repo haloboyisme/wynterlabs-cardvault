@@ -1,5 +1,9 @@
 {
   "floor": {
+    "pulse": ["Laser lanes", "271644", "6f389b", "301e59", "e853be", "check"],
+    "jade": ["Jade terrazzo", "18695d", "25856e", "3f9c89", "173545"],
+    "solar": ["Solar checker", "ce584b", "ffd879", "ef9c52", "813955", "check"],
+    "slate": ["Storm slate", "323653", "434863", "586384", "222039"],
     "oak": ["Honey oak", "b97854", "c78660", "de9f71", "71394a"],
     "volt": ["Electric violet", "433578", "4e408e", "3b326c", "42c6b7"],
     "mint": ["Mint stone", "73b795", "82c6a5", "9ed9b1", "488278"],
@@ -8,6 +12,10 @@
     "mono": ["Checkerboard", "302944", "f5e6ce", "302944", "44384a", "check"]
   },
   "wall": {
+    "laser": ["Laser pink", "582464", "38133c", "ff62c2"],
+    "canopy": ["Emerald canopy", "144e55", "17313f", "82fad3"],
+    "honey": ["Apricot soda", "ffa85b", "a74558", "fff49e"],
+    "orbit": ["Deep space", "181934", "272951", "85baff"],
     "plum": ["Velvet plum", "803263", "4b2043", "ffc892"],
     "neon": ["Midnight arcade", "392779", "262151", "54ffe7"],
     "sea": ["Ocean glass", "277987", "185061", "93ffc9"],
@@ -15,6 +23,10 @@
     "lilac": ["Wisteria", "b399ed", "675592", "ffbfed"]
   },
   "windows": {
+    "dusk": ["Magenta skyline", "8f3b95", "ff91da", "88fff9", "skyline"],
+    "mist": ["Forest morning", "79ceba", "284948", "fffdaf", "panorama"],
+    "sol": ["Sunrise plaza", "ffac68", "bc514d", "fff9aa", "skyline"],
+    "luna": ["Blue moon", "242463", "848aff", "b6edff", "cross"],
     "city": ["Neon skyline", "34207a", "55fce8", "ff85bc", "skyline"],
     "sunset": ["Golden hour", "f08b75", "733954", "fff5a8", "panorama"],
     "frost": ["Winter moon", "416398", "f7edff", "dfedff", "cross"],

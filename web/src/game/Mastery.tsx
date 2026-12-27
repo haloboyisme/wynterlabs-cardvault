@@ -2,7 +2,7 @@ import {useState} from "react";
 import {level,total} from "./Skills";
 import type {Solo,TaskFn} from "./solo";
 
-type Props={solo:Solo;task:TaskFn;busy:boolean};
+type Props={conversation?:boolean;solo:Solo;task:TaskFn;busy:boolean};
 const guests=[
   ["Pax","I skate across the sky and bring showers. Which print is mine?","rain"],
   ["Ivy","I want something green that unfurls in the shade.","leaf"],
@@ -34,7 +34,7 @@ function Course({stage,task,busy}:Pick<Props,"busy"|"task">&{stage:number}){
   </article>;
 }
 
-export function Mastery({solo,task,busy}:Props){
+export function Mastery({solo,task,busy,conversation}:Props){
   const [hint,say]=useState("");
   const a=solo.arcade??{},n=a.guests??0,t=a.training??0,r=solo.room;
   const titles=["Specialty","Showcase","Landmark","Masterwork"];
@@ -48,12 +48,13 @@ export function Mastery({solo,task,busy}:Props){
   const day=new Date().toISOString().slice(0,10);
   const customer=n<3?guests[n]:returns[Math.floor(Date.parse(day)/86400000)%3];
   const visitor=solo.here==="shop"&&(n<3||a.regularDay!==day),flight=t<3&&a.companion&&a.companion!=="rest";
-  const promotion=r.size===3&&goal;
+  const promotion=r.size>=3&&goal;
   const chart=a.stars??0;
   if(!visitor&&!flight&&!promotion&&chart>=3)return null;
   return <section className="city-jobs">
     <h3>Side stories</h3>
-    {visitor&&<details className="quest-fold" key={n}>
+    {visitor&&<details className="quest-fold" key={n} open={conversation||undefined}
+      ref={node=>{if(node&&conversation)node.scrollIntoView?.({block:"nearest"});}}>
       <summary>{n===3?"Daily visit · Help":"Help"} {customer[0]} choose a print · 50 Projects XP + 1 ticket</summary>
       <strong>{customer[0]} · Shop counter</strong>
       <p>“{customer[1]}”</p>

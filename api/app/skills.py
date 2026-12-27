@@ -5,7 +5,7 @@ from secrets import SystemRandom, token_hex
 from app.errors import AppError
 
 MAX_XP = 25 * 98 * 99 // 2
-FLOORS = {"shop": (1, 3, 5), "garden": (1, 6, 8)}
+FLOORS = {"shop": (1, 3, 5, 9, 11, 13, 15), "garden": (1, 6, 8, 10, 12, 14, 16)}
 
 
 def level(xp):
@@ -66,7 +66,7 @@ def refresh(room, event=None):
 def expand(s, event):
     r = s["room"]
     target = r["size"] + 1
-    if target > 3 or r["rank"] < target or len(r["done"]) < target - 1 or (target == 3 and not s["other"]):
+    if target > len(FLOORS[s["here"]]) or r["rank"] < target or len(r["done"]) < min(2, target - 1) or (target >= 3 and not s["other"]):
         raise AppError(409, "locked", "Finish this room’s goals first.")
     needed = FLOORS[s["here"]][target - 1]
     if level(sum(s["xp"].values())) < needed:

@@ -1,3 +1,4 @@
+import {wallId} from "./WallMove";
 import {material} from "./Finishes";
 import {initial,sizes,landing,type Port} from "./solo";
 import {Scene,orbit} from "./mesh";
@@ -6,16 +7,17 @@ import type {Addons,Look,Piece} from "./world";
 const palette:Record<string,number>={
   peach:0xffcea5,honey:0xe9a26d,chestnut:0xb86f4e,umber:0x764537,rose:0xffb6a6,
   ink:0x382846,copper:0xd45a38,snow:0xeae3ff,orchid:0xa579ed,sea:0x229eac,
+  laser:0xf5319a,forest:0x14645a,sunrise:0xff9332,slate:0x637092,lemon:0xffdb4b,
   violet:0x8551e7,melon:0xf65c6b,mint:0x42cbae,sky:0x449bea,night:0x323252,
   cream:0xffebcd,berry:0xcf3b69,black:0x302739,aqua:0x4ce7de,
   indigo:0x4a3f99,jade:0x177564,amber:0x9b5220
 };
 const dark=0x35243f,gold=0xffbe52,white=0xfff0cf,wood=0x8b4551,oak=0xe58c56,teal=0x42c6b7;
 const tint=(key:string,addons:Addons)=>addons[key]?parseInt(addons[key].tint.slice(1),16):palette[key];
-export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0,time=0,blend=1,elevation=0){
+export function actor(m:Scene,look:Look,addons:Addons,x:number,z:number,yaw:number,phase:number,pose="",reach=0,time=0,blend=1,elevation=0,actorId=-2){
   const b=m.box.bind(m),o=m.ball.bind(m),r=m.spin.bind(m);
   const skin=palette[look.skin],hair=tint(look.dye,addons),coat=tint(look.color,addons),shoe=tint(look.shoes,addons);
-  m.at(x,z,yaw,elevation);m.id=-2;
+  m.at(x,z,yaw,elevation);m.id=actorId;
   if(!pose)o(0,.022,0,.48,.016,.36,0x8a5266);
   const seated=["Sit","Read"].includes(pose);
   const h=seated ? .23*blend : .055*Math.abs(phase)+(time?.018*Math.sin(time*.0028):0),pants=look.legs==="jeans"?0x384e89:look.legs==="cargo"?0x4b615b:dark;
@@ -381,6 +383,12 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
         o(x+j*.21+.055*Math.cos(n*3),2.51-n*.285,-.07,.121,.21,.075,n%2?teal:0xaada69);
     }
   }
+  function visible(x:number,z:number){
+    if(cols<=40)return true;
+    const p=angle.map(x,z),unit=80*m.factor;
+    const u=480+(p.x-m.center)*unit,v=277*m.factor+(p.z-m.front)*.53*unit;
+    return u>=-2*unit&&u<=960+2*unit&&v>=-unit&&v<=640+5*unit;
+  }
   if(angle.a>0){
   if(build)m.id=-11;
   if(cols>11)b((cols-1)/2,1.69,-.8,cols,3.45,.14,wall);
@@ -389,6 +397,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   b(5,.19,-.446,11.13,.38,.133,wood);b(5,.397,-.413,11.14,.07,.18,oak);
   b((cols-1)/2,3.447,-.51,cols+.26,.132,.53,color("ceiling",dark));
   for(let i=0;i<cols;i++){
+    if(!visible(i,0))continue;
     const panel=material("wall",surfaces?.["panel:"+i])?.colors;
     if(panel)b(i,1.69,-.48,.985,3.35,.04,panel[0]);
     if(surfaces?.roof==="beams")b(i,3.5,-.28,.18,.2,.82,color("ceiling",oak));
@@ -404,11 +413,12 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   }
   m.id=-1;
   for(let x=0;x<cols;x++){
+    if(!visible(x,0))continue;
     if(port?.[0]==="front"&&port[1]===x)continue;
     const item=surfaces?.["hang:top:"+x];
     if(item)hanging(x,item);
     else if(x===1||x===9||x>=12&&x%4===0||surfaces?.["pane:"+x]){
-      m.id=-100-x;windowAt(x,x>=11);m.id=-1;
+      m.id=wallId(0,x);windowAt(x,x>=11);m.id=-1;
     }
   }
   // Marquee bulbs and illuminated skyline windows.
@@ -425,6 +435,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
   const trim=({Winter:0x9deaff,Spring:0xff96bc,Summer:gold,Autumn:0xff7534} as Record<string,number>)[season];
   if(angle.a>0&&trim&&quality!=="Low"){
     for(let i=0;i<cols;i++){
+      if(!visible(i,0))continue;
       const y=3.39-.19*Math.abs(Math.sin(i*1.24));
       b(i,y,-.34,1,.045,.04,dark);
       o(i,y-.07,-.27,.09,.11,.08,i%2?trim:white);
@@ -435,6 +446,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
     const raised=bottom?angle.a<0:side==="left"?angle.b>0:angle.b<0;
     const palette=material("wall",surfaces?.[side])?.colors??paint;
     for(let i=0;i<n;i++){
+      if(!visible(bottom?i:side==="left"?0:cols-1,bottom?rows-1:i))continue;
       if(build)m.id=side==="left"?-12:side==="right"?-13:-14;
       if(bottom)m.at(i,rows-1,Math.PI);
       else m.at(side==="left"?0:cols-1,i,side==="left"?Math.PI/2:-Math.PI/2);
@@ -451,7 +463,7 @@ export function roomMesh(layout:Piece[],theme:number,addons:Addons,build:boolean
       if(port?.[0]===side&&port[1]===i)continue;
       const key=surfaces?.["hang:"+side+":"+i];
       if(key&&material("windows",key)){
-        m.id=-(side==="left"?200:side==="right"?300:400)-i;
+        m.id=wallId(side==="left"?1:side==="right"?2:3,i);
         windowAt(0,false,key);m.id=-1;
       }
       else if(key)hanging(0,key);

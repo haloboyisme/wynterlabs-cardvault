@@ -995,7 +995,7 @@ import {Projects} from "../game/Projects";
 it("removes completed tasks while retaining room controls and journal records",()=>{
   cleanup();
   const solo=initial(),{day,week}=dates();
-  solo.room={...solo.room,rank:7,size:3,done:["gallery","nook"],project:"gallery",finish:"amber"};
+  solo.room={...solo.room,rank:7,size:7,done:["gallery","nook"],project:"gallery",finish:"amber"};
   solo.other={room:solo.room,pocket:{},layout:[],theme:4};
   solo.arcade={guests:3,training:3,regularDay:day,stars:3,day,week,stamps:6,today:["lights","rail","draft","duel"],
     claimed:Object.fromEntries(["games","cards","building","design","gardening","projects"].map(k=>[k,day]))};
@@ -1028,6 +1028,13 @@ it("offers only earned expansions for the current room and stops at the largest 
   s.other={layout:[],room:initial().room,theme:4,pocket:{}};
   expect(canExpand(s)).toBe(true);
   s.room.size=3;s.room.rank=7;
+  for(const level of [10,12,14,16]){
+    s.xp.projects=25*level*(level-1)/2-1;
+    expect(canExpand(s)).toBe(false);
+    s.xp.projects++;
+    expect(canExpand(s)).toBe(true);
+    s.room.size++;
+  }
   expect(canExpand(s)).toBe(false);
 });
 

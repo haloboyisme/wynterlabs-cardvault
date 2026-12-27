@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.room_finishes import FINISHES
 from app.skills import refresh as refresh_skills
 from app.solo import anchor_links, check_passage, check_showcase, command, identities, progress
-from app.room_catalog import Piece, customize, design, host_items
+from app.room_catalog import BOUNDS, Piece, customize, design, host_items
 from app import email_delivery as mail
 from app.collection_value import collection_price
 from app.custom_cards import visible_to
@@ -196,7 +196,7 @@ class RoomEdit(BaseModel):
     value: str = Field(default="", max_length=40)
     surfaces: dict[str, str] | None = Field(default=None, max_length=1900)
     look: dict[str, str] | None = Field(default=None, max_length=9)
-    layout: list[Piece] | None = Field(default=None, max_length=32)
+    layout: list[Piece] | None = Field(default=None, max_length=96)
     slot: int = Field(default=0, ge=0, le=11)
     card: UUID | None = None
     style: int = Field(default=0, ge=0, le=4)
@@ -219,7 +219,7 @@ def room_view(data, owned):
 
 
 def validate_surfaces(values, before, size):
-    width, height = [(11, 8), (20, 20), (40, 40)][size - 1]
+    width, height = BOUNDS[size - 1]
     invalid = AppError(422, "invalid", "Choose a valid finish and location.")
     if values is None:
         raise invalid
@@ -241,7 +241,7 @@ def validate_surfaces(values, before, size):
         if group == "rug" and key == "off":
             continue
         category = group
-        if match := re.fullmatch(r"hang:(top|left|right|bottom):(0|[1-9][0-9]?)", group):
+        if match := re.fullmatch(r"hang:(top|left|right|bottom):(0|[1-9][0-9]{0,2})", group):
             side, index = match[1], int(match[2])
             if index >= (height if side in ("left", "right") else width):
                 raise invalid
@@ -254,11 +254,11 @@ def validate_surfaces(values, before, size):
             category = "windows"
         elif group in ("left", "right", "bottom"):
             category = "wall"
-        elif match := re.fullmatch(r"tile:(0|[1-9][0-9]?):(0|[1-9][0-9]?)", group):
+        elif match := re.fullmatch(r"tile:(0|[1-9][0-9]{0,2}):(0|[1-9][0-9]{0,2})", group):
             if int(match[1]) >= width or int(match[2]) >= height:
                 raise invalid
             category = "floor"
-        elif match := re.fullmatch(r"(panel|pane):(0|[1-9][0-9]?)", group):
+        elif match := re.fullmatch(r"(panel|pane):(0|[1-9][0-9]{0,2})", group):
             if int(match[2]) >= width:
                 raise invalid
             category = "wall" if match[1] == "panel" else "windows"

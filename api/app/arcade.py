@@ -219,7 +219,7 @@ def mastery(room, action, value, event):
         rank = r["rank"]
         goals = (bool(r.get("snapshot")), bool(s.get("presets")) and guests >= 2,
                  guests == 3 and stage == 3, len(a.get("best", {})) == 4)
-        if (not 3 <= rank <= 6 or r["size"] != 3 or value != str(rank + 1)
+        if (not 3 <= rank <= 6 or r["size"] < 3 or value != str(rank + 1)
                 or sum(s.get("xp", {}).values()) < 25 * (rank * 2 + 3) * (rank * 2 + 2) // 2
                 or not goals[rank - 3]):
             raise ValueError("Complete the next rank requirements first.")

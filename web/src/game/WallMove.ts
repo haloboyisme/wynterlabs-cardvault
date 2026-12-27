@@ -2,9 +2,13 @@ import type {Port} from "./solo";
 import type {FinishSet} from "./Finishes";
 
 export const faces=["front","left","right","bottom"];
+export function wallId(index:number,i:number){
+  return -(i<100?100:1000)*(index+1)-i;
+}
 export function wallSource(id:number,door?:Port,display?:Port):Port|undefined{
   if(id===-5)return display;
   if(id===-3)return door;
+  if(id<=-1000&&id>-4500)return [faces[Math.floor(-id/1000)-1],-id%1000];
   if(id<=-100&&id>-500)return [faces[Math.floor(-id/100)-1],-id%100];
 }
 export function wallContent(values:FinishSet,[wall,i]:Port){

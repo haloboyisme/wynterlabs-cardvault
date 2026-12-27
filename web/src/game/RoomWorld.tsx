@@ -1,16 +1,17 @@
 import {SurfaceTray,coat,targets} from "./SurfaceTray";
+import {aisle,browseAt,customer} from "./visitors";
 import {Mastery} from "./Mastery";
 import {drawOrbit} from "./Requests";
 import {colors} from "./arcade";
 import {sequence,frames as frameCount,smooth,stride,timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
 import {level,total} from "./Skills";
 import {material} from "./Finishes";
-import {faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
+import {wallId,faces,projectWall,movePane,wallContent,wallSource} from "./WallMove";
 import type {Port} from "./solo";
 import {hasInternet,type Device} from "./Devices";
 import {pickupSeconds,anchored,categories,Thumbnail,usePickup} from "./BuildTools";
 import {useCamera} from "./camera";
-import {clearPath} from "./Planner";
+import {doorAccess,clearPath} from "./Planner";
 import {readingSeat,seatPath} from "./quest";
 import {landing,sizes,type Solo,type TaskFn} from "./solo";
 import {Projects,prints} from "./Projects";
@@ -108,6 +109,12 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const path=useRef<Point[]>([]),frame=useRef(0),direction=useRef(0);
   const drag=useRef(-1);
   const [seat,sit]=useState<{item:Piece;pose:string}|null>(null);
+  const roomCapacity=32+16*Math.max(0,local.size-3);
+  const guest=customer(solo);
+  const aislePath=useMemo(()=>aisle(layout,arrival),[layout,arrival.x,arrival.z]);
+  const lastGuest=useRef<Point|null>(null),pauseGuest=useRef(0);
+  const [conversation,focusGuest]=useState(false);
+  useEffect(()=>{if(!deviceOpen)focusGuest(false);},[deviceOpen]);
   const pocket=pocketAfter(design,layout);
   const build=mode==="Build";
   const angle=useMemo(()=>orbit(lock,bounds),[lock,bounds]);
@@ -180,6 +187,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const doorway=fixture?.id===-3,caseMove=fixture?.id===-5;
   const fixtureName=(id:number)=>id===-5?"card display":id===-3?solo.link||"door":"window";
   const finishes=local.surfaces??{};
+  const accessible=useMemo(()=>doorway?doorAccess(layout,bounds):null,[doorway,layout,bounds]);
   function blocked(target:Port){
     const [face,n]=target;
     const radius=caseMove?2:0;
@@ -188,7 +196,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
     if(caseMove&&face===display[0]&&n===display[1])return "Current position";
     if(port[0]===face&&Math.abs(port[1]-n)<=radius)return "Doorway";
     for(let i=n-radius;i<=n+radius;i++)if(wallContent(finishes,[face,i]))return "Occupied";
-    if(doorway&&!clearPath(layout,target,bounds))return "Blocked path";
+    if(accessible&&!accessible(target))return "Blocked path";
     return "";
   }
   const ready=fixture&&!blocked(fixture.to);
@@ -260,7 +268,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   const dimensions=size(candidate);
   const footprint=candidate.turn%2?[dimensions[1],dimensions[0]]:dimensions;
   const others=layout.filter((_,i)=>i!==picked);
-  const reason=adding&&layout.length>=32?"Room full · Pocket a piece first":!fits([...others,candidate],bounds)?"Clear the footprint and entrance":port&&!clearPath([...others,candidate],port,bounds)?"Keep the doorway accessible":"";
+  const reason=!build?"":adding&&layout.length>=roomCapacity?"Room full · Pocket a piece first":!fits([...others,candidate],bounds)?"Clear the footprint and entrance":port&&!clearPath([...others,candidate],port,bounds)?"Keep the doorway accessible":"";
   const valid=!reason;
   function drop(at=cursor){
     if(!moving||busy)return;
@@ -401,6 +409,13 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         for(let i=0;i<4;i++)scene.box(0,.06,i*.09-.14,.09+i*.09,.04,.08,0xffce58);
       }
     }
+    if(mode==="Walk"&&guest&&aislePath.length&&!photo){
+      const spot=browseAt(aislePath,simple?2000:now);
+      const visitor=now<pauseGuest.current&&lastGuest.current?{...lastGuest.current,phase:0,yaw:0}:spot;
+      lastGuest.current=visitor;
+      if(Math.hypot(visitor.x-x,visitor.z-z)>.72)
+        actor(scene,guest.look,{},visitor.x,visitor.z,visitor.yaw,visitor.phase,"",0,now,1,0,-20);
+    }
     if(mode==="Walk"&&!seat)drawOrbit(scene,solo.arcade,x,z,now,trail,bounds);
     const glow=solo.arcade?.glow;
     if(glow&&glow!=="off"&&mode==="Walk"&&!seat){
@@ -446,7 +461,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+((ground.rgb[i]>>>1)&0x7f7f7f);
     }
     if(fixture?.shadow&&ready){
-      const target=doorway||caseMove?fixture.id:-100*(1+faces.indexOf(fixture.to[0]))-fixture.to[1];
+      const target=doorway||caseMove?fixture.id:wallId(faces.indexOf(fixture.to[0]),fixture.to[1]);
       for(let i=0;i<scene.ids.length;i++)if(scene.ids[i]===target)
         scene.rgb[i]=0xff000000|((scene.rgb[i]>>>1)&0x7f7f7f)+0x6e7f26;
     }
@@ -479,7 +494,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   cameraGround.current=ground;
   useEffect(()=>{
     if(!path.current.length&&!cancelClip.current)paint(position.current.x,position.current.z,direction.current,0);
-  },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow]);
+  },[ground,slide,photo,inspected,simple,emote,solo.arcade?.companion,solo.arcade?.glow,guest?.name]);
   useEffect(()=>{
     if(simple||emote||mode!=="Walk"||photo||deviceOpen||!scene)return;
     const timer=window.setInterval(()=>{
@@ -602,6 +617,16 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   function wallUse([side,n]:Port,radius:number,use:()=>void){
     const targets=Array.from({length:radius*2+1},(_,i)=>landing([side,n+i-radius],bounds[0]));
     approachObject(targets,()=>side==="front"?Math.PI:side==="bottom"?0:side==="left"?-Math.PI/2:Math.PI/2,use);
+  }
+  function talkToGuest(){
+    const p=lastGuest.current;
+    if(!guest||!p)return;
+    pauseGuest.current=performance.now()+15000;
+    const x=Math.round(p.x),z=p.z;
+    approachObject([{x:x-1,z},{x:x+1,z},{x,z:z+1},{x,z:z-1}],
+      at=>Math.atan2(p.x-at.x,p.z-at.z),()=>animate("Reach",undefined,()=>{
+        focusGuest(true);openApps("Phone",true);
+      }),"visitor");
   }
   function openFrame(){wallUse(display,2,()=>animate("Inspect",undefined,()=>setMode("Cards")));}
   const [travelRequested,queueTravel]=useState(false);
@@ -806,7 +831,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
   function put(p:Point,index=picked,item=kind,rotation=turn){
     if(!item&&index<0){tell("Select furniture or choose an item to add.");return;}
     if(!open(layout.filter((_,j)=>j!==index),p.x,p.z)||p.x===5&&p.z===5){tell("Choose an empty tile away from the gold entrance.");return;}
-    if(index<0&&layout.length>=32){tell("32 item limit. Remove an item first.");return;}
+    if(index<0&&layout.length>=roomCapacity){tell(roomCapacity+" item limit. Remove an item first.");return;}
     const store=index<0&&!!storeNames[item];
     update(index<0?[...layout,{...p,kind:item,turn:rotation,model:addons[item]?.model}]:layout.map((v,j)=>j===index?{...v,...p,compact:false}:v),store?layout.length:-1);
   }
@@ -941,6 +966,9 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
       if(mode!=="Cards"||card.getAttribute("aria-pressed")!=="true")options.push([card.dataset.spot==="empty"?"Display a card":"Manage card",()=>card.click()]);
     }else if(id===-5||mode==="Cards"){
       title="Card display";
+    }else if(id===-20&&guest){
+      title=guest.name;
+      options.push(["Talk to "+guest.name,talkToGuest]);
     }else if(id===-2||mode==="Character"){
       title="Your character";
       const self:Option[]=[["Open phone",()=>openApps("Phone")],["Change outfit",()=>tab("Character")],["Walk mode",()=>tab("Walk")]];
@@ -1136,6 +1164,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
             if(mode!=="Walk")return;
             stopPickup();drag.current=-1;
             const target=hit(e);
+            if(target.id===-20){talkToGuest();return;}
             if(target.id===-5){openFrame();return;}
             if(target.id===-3){goDoor();return;}
             if(mode==="Walk"&&layout[target.id]){interact(layout[target.id]);return;}
@@ -1264,7 +1293,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         {!build&&mode!=="Character"&&["Wave","Cheer"].map(name=><button key={name} onClick={()=>{stopWalking();sit(null);gesture(name);}}>{name}</button>)}
       </>}
     </div>
-    {questPanel&&mode==="Walk"&&createPortal(<><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/><Mastery solo={solo} task={task} busy={busy} /></>,questPanel)}
+    {questPanel&&mode==="Walk"&&createPortal(<><Projects key={solo.here} solo={solo} plant={questPlant} lamp={questLamp} task={task} layout={layout} filled={filled} read={()=>{closeDevice();read();}} travel={()=>{closeDevice();tab("Travel");}} build={kind=>{closeDevice();startBuilding(kind);}}/><Mastery conversation={conversation} solo={solo} task={task} busy={busy} /></>,questPanel)}
     {panel&&createPortal(<details className="graphics"><summary>Graphics · {quality}</summary>
       <label>Detail<select value={quality} onChange={e=>camera.graphics(e.target.value)}>{["Low","Medium","High"].map(k=><option key={k}>{k}</option>)}</select></label>
       <label>Weather<select value={camera.weather} onChange={e=>camera.sky(e.target.value)}>{["Seasonal","Clear","Snow","Rain","Leaves","Sparks"].map(k=><option key={k}>{k}</option>)}</select></label>
@@ -1281,7 +1310,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         <button disabled={busy||dirty||previewing||moving} onClick={()=>selectWallItem(-5)}>Move card display</button>
         {faces.map((face,index)=>Array.from({length:index===1||index===2?bounds[1]:bounds[0]},(_,i)=>{
           if(port?.[0]===face&&port[1]===i||!material("windows",wallContent(finishes,[face,i])))return null;
-          const id=-100*(index+1)-i;
+          const id=wallId(index,i);
           return <button key={id} disabled={dirty||previewing} onClick={()=>selectWallItem(id)}>Move window · {face==="front"?"top":face} {i+1}</button>;
         }))}
         {local.packedSurfaces&&<button disabled={dirty||previewing} onClick={()=>saveWindows(local.packedSurfaces!)}>Restore packed décor</button>}
@@ -1335,7 +1364,7 @@ export function World({advanced,effects,playArcade,cardNames,renderCard,openApps
         {kind&&<button onClick={()=>task("favorite",kind)}>{solo.favorites.includes(kind)?"Unfavorite":"Favorite"} {label(kind)}</button>}
         <div><button disabled={dirty} onClick={()=>task("snapshot")}>Snapshot saved layout</button>
         {local.snapshot&&<button onClick={()=>update(local.snapshot!.map(({uid,...p})=>layout.some(q=>q.uid===uid)?{...p,uid}:p))}>Preview snapshot</button>}</div>
-        <label>Move existing · {layout.length}/32<select value={picked} onChange={e=>{const p=layout[+e.target.value];if(p)point({x:p.x,z:p.z});pick(+e.target.value);choose("");}}>
+        <label>Move existing · {layout.length}/{roomCapacity}<select value={picked} onChange={e=>{const p=layout[+e.target.value];if(p)point({x:p.x,z:p.z});pick(+e.target.value);choose("");}}>
           <option value={-1}>Select on floor</option>{layout.map((p,j)=><option key={j} value={j}>{label(p.kind)}{p.compact?" (compact)":""} · {p.x+1}, {p.z+1}</option>)}
         </select></label>
         <div className="build-dock"><button disabled={!selected&&!kind} onClick={()=>put(cursor)}>Place here</button>

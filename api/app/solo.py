@@ -5,7 +5,7 @@ from uuid import uuid4
 from app.arcade import commission, mastery, play
 from app.skills import expand, pairs
 from app.errors import AppError
-from app.room_catalog import allowed, cells, legacy_layout
+from app.room_catalog import BOUNDS, allowed, cells, legacy_layout
 
 
 def progress(saved):
@@ -56,7 +56,7 @@ def command(room, edit, event):
     event.update(location=s["here"], value=value)
     if key in ("entry", "showcase"):
         wall, _, n = value.partition(":")
-        require(wall in ("front", "left", "right", "bottom") and n.isascii() and n.isdigit() and len(n) <= 2)
+        require(wall in ("front", "left", "right", "bottom") and n.isascii() and n.isdigit() and len(n) <= 3)
         require(key != "entry" or not s["other"])
         event["before"] = r.get(key)
         r[key] = [wall, int(n)]
@@ -144,7 +144,7 @@ def command(room, edit, event):
         parts = value.split(":")
         require(len(parts) in (1, 5) and parts[0] in ("door", "stairs"))
         if len(parts) == 5:
-            require(all(i.isascii() and i.isdigit() and len(i) <= 2 for i in parts[2::2]))
+            require(all(i.isascii() and i.isdigit() and len(i) <= 3 for i in parts[2::2]))
             s["ports"] = {"shop": [parts[1], int(parts[2])], "garden": [parts[3], int(parts[4])]}
         if key == "relocate":
             require(s["other"] and len(parts) == 5)
@@ -198,7 +198,7 @@ def check_showcase(room):
     s = room["solo"]
     local = s["room"]
     side, center = local.get("showcase", ["front", 5])
-    width, height = [(11, 8), (20, 20), (40, 40)][local["size"] - 1]
+    width, height = BOUNDS[local["size"] - 1]
     require(2 <= center < (width if side in ("front", "bottom") else height) - 2)
     door = s.get("ports", {}).get(s["here"], local.get("entry", ["front", 8]))
     surfaces = local.get("surfaces", {})
@@ -220,7 +220,7 @@ def check_passage(room):
     for name, port in ports.items():
         wing = room if name == s["here"] else s["other"]
         size = s["room"]["size"] if wing is room else wing["room"]["size"]
-        w, h = [(11, 8), (20, 20), (40, 40)][size - 1]
+        w, h = BOUNDS[size - 1]
         wall, n = port
         local = s["room"] if wing is room else wing["room"]
         side, center = local.get("showcase", ["front", 5])
@@ -229,7 +229,17 @@ def check_passage(room):
         require(wall in ("left", "front", "right", "bottom") and 0 <= n < (w if horizontal else h))
         goal = (n, 0 if wall == "front" else h - 1) if horizontal else (0 if wall == "left" else w - 1, n)
         seen = {cell for p in wing["layout"] for cell in cells(p)}
-        queue = [(5, 5)]
+        # Collapse empty strips, keeping a walkable lane on each side of every obstacle.
+        def axis(k, limit):
+            points = {0, 5, goal[k], limit - 1}
+            points.update(p[k] + d for p in seen for d in (-1, 0, 1) if 0 <= p[k] + d < limit)
+            return {v: i for i, v in enumerate(sorted(points))}
+
+        xs, zs = axis(0, w), axis(1, h)
+        w, h = len(xs), len(zs)
+        seen = {(xs[x], zs[z]) for x, z in seen}
+        goal = (xs[goal[0]], zs[goal[1]])
+        queue = [(xs[5], zs[5])]
         seen.add(queue[0])
         for x, z in queue:
             if (x, z) == goal:

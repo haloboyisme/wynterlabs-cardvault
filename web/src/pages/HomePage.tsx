@@ -16,6 +16,7 @@ const shortcuts = [
 ];
 
 const updates = [
+  ["V2.7.59", "Room to grow", "Expand to 500 × 500, meet visitors in the shop and try four new designer rooms."],
   ["V2.7.58", "Signals over Starlight", "Travel to the Observatory, ask trained Orbit for a hint and welcome returning print collectors to your shop."],
   ["V2.7.57", "Your avatar on screen", "Replay unlocked Neon Arcade scenes in Journal with your current outfit. Each scene has 24 frames."],
   ["V2.7.56", "Room expansion", "When your floor is ready, choose Expand room in Walk mode to preview and confirm your free upgrade."],

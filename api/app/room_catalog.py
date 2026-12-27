@@ -9,15 +9,17 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from app.errors import AppError
 
+BOUNDS = ((11, 8), (20, 20), (40, 40), (80, 80), (150, 150), (300, 300), (500, 500))
+
 OPTIONS = {
     "skin": ("peach", "honey", "chestnut", "umber", "rose"),
     "hair": ("crop", "bob", "buns", "spikes"),
     "dye": ("ink", "copper", "snow", "orchid", "sea"),
     "hat": ("none", "cap", "ears", "crown"),
     "top": ("hoodie", "varsity", "sailor", "tee"),
-    "color": ("violet", "melon", "mint", "sky", "night"),
+    "color": ("violet", "melon", "mint", "sky","night","laser","forest","sunrise","slate"),
     "legs": ("jeans", "shorts", "skirt", "cargo"),
-    "shoes": ("cream", "berry", "black", "aqua"),
+    "shoes": ("cream", "berry", "black","aqua","laser","lemon","forest"),
     "eyes": ("indigo", "jade", "amber"),
 }
 FURNITURE = ("cardshelf","cardstand","boxcase","deckrack","chair", "desk", "plant", "lamp", "books", "stool", "case", "bed", "speaker", "longbed", "sofa", "wardrobe", "table", "drawer", "clock", "bonsai", "vase", "console", "computer", "laptop")
@@ -58,8 +60,8 @@ class Piece(BaseModel):
     compact: bool = False
     kind: str = Field(max_length=40)
     uid: str | None = Field(default=None, max_length=36)
-    x: int = Field(ge=0, le=39)
-    z: int = Field(ge=0, le=39)
+    x: int = Field(ge=0, le=499)
+    z: int = Field(ge=0, le=499)
     turn: int = Field(ge=0, le=3)
 
 
@@ -107,8 +109,11 @@ def customize(room, edit, event):
     else:
         if edit.layout is None:
             raise AppError(422, "missing", "Choose a layout.")
+        limit = 32 + 16 * max(0, room["solo"]["room"]["size"] - 3)
+        if len(edit.layout) > limit:
+            raise AppError(422, "capacity", f"This floor fits {limit} furnishings.")
         used = {(5, 5)}
-        width, height = [(11, 8), (20, 20), (40, 40)][room["solo"]["room"]["size"] - 1]
+        width, height = BOUNDS[room["solo"]["room"]["size"] - 1]
         for p in edit.layout:
             if len(p.products) > {"boxcase": 6, "deckrack": 4}.get(p.kind, 0):
                 raise AppError(422, "invalid", "Choose a suitable case for these products.")

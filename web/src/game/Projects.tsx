@@ -1,7 +1,7 @@
 import {Planner,Expansion} from "./Planner";
 import {objective,projectNames,prints} from "./quest";
 import {useState} from "react";
-import {type Solo,type TaskFn} from "./solo";
+import {sizes,type Solo,type TaskFn} from "./solo";
 import type {Piece} from "./world";
 
 export {prints};
@@ -81,7 +81,7 @@ export function Projects({solo:s,plant,lamp,task,layout,filled,read,travel,build
       <p>Pick a door or stairs, then confirm both entrances to open your new room.</p>
       <Planner solo={s} task={task} layout={layout}/>
     </details>}
-    {r.size<3&&r.rank>r.size&&<Expansion solo={s} task={task} layout={layout}/>}
+    {r.size<sizes.length&&r.rank>r.size&&<Expansion solo={s} task={task} layout={layout}/>}
     <details className="quest-fold"><summary>Room rewards &amp; tools</summary>
     {r.done.length>0&&<>
       {(!r.finish||r.done.length===2)&&<div className="project-row">{["amber","jade"].map(k=><button key={k} aria-pressed={r.finish===k} onClick={()=>task("finish",k)} disabled={r.finish===k}>{k==="amber"?"Amber lamp":"Jade frame"}</button>)}</div>}

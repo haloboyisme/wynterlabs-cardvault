@@ -1,8 +1,8 @@
 export const choices={
   skin:["peach","honey","chestnut","umber","rose"],hair:["crop","bob","buns","spikes"],
   dye:["ink","copper","snow","orchid","sea"],hat:["none","cap","ears","crown"],
-  top:["hoodie","varsity","sailor","tee"],color:["violet","melon","mint","sky","night"],
-  legs:["jeans","shorts","skirt","cargo"],shoes:["cream","berry","black","aqua"],eyes:["indigo","jade","amber"]
+  top:["hoodie","varsity","sailor","tee"],color:["violet","melon","mint","sky","night","laser","forest","sunrise","slate"],
+  legs:["jeans","shorts","skirt","cargo"],shoes:["cream","berry","black","aqua","laser","lemon","forest"],eyes:["indigo","jade","amber"]
 };
 export type Look=Record<keyof typeof choices,string>;
 export type Piece={products?:string[];display?:string[];caption?:string;uid?:string;tint?:string;compact?:boolean;model?:string;kind:string;x:number;z:number;turn:number};

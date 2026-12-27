@@ -12,7 +12,7 @@ const skills=[
 export const threshold=(level:number)=>25*level*(level-1)/2;
 export const level=(xp:number)=>Math.min(99,Math.floor((1+Math.sqrt(1+8*xp/25))/2));
 export const total=(s:Solo)=>Object.values(s.xp??{}).reduce((sum,xp)=>sum+xp,0);
-export const needed=(s:Solo)=>(s.here==="garden"?[1,6,8]:[1,3,5])[s.room.size];
+export const needed=(s:Solo)=>(s.here==="garden"?[1,6,8,10,12,14,16]:[1,3,5,9,11,13,15])[s.room.size];
 
 // Guest only. The API derives signed-in progress under the Studio row lock.
 export function guestSkills(s:Solo,slots:(string|null)[],layout:{display?:string[]}[]=[]){
