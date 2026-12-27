@@ -1,0 +1,36 @@
+.fox-shop.lounge{max-width:1120px;margin:auto;padding:clamp(.6rem,2vw,1.5rem);border-radius:1.5rem;color:#f8f5ff;background:radial-gradient(ellipse at 80% 5%,#462565,transparent 55%),#100e26;border:1px solid #8357ae}
+.lounge header,.lounge nav,.lounge .club-strip{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.lounge header>div{margin-right:auto}
+.lounge h1,.lounge h2{margin:.25rem 0;color:#fff;line-height:1.15}
+.lounge header small{letter-spacing:.16em;color:#73fbe6}
+.lounge header strong{color:#ffd86c}
+.lounge button{min-height:44px;margin:.14rem;border-radius:.85rem;background:#28204a;color:white;border:1px solid #74569d;cursor:pointer;padding:.6rem .85rem}
+.lounge button:disabled{opacity:.58;cursor:default}
+.lounge button:enabled:is(:focus-visible,:hover){outline:2px solid #66ffe6;background:#423361}
+.lounge .club-floor{position:relative;margin:.85rem auto 0;max-width:960px;background:#191130;border-radius:1rem;overflow:hidden;box-shadow:0 0 0 2px #7550b5}
+.club-floor canvas{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+.club-floor .marquee{position:absolute;pointer-events:none;left:50%;top:18%;transform:translate(-50%,-50%);font:1000 clamp(.74rem,3vw,2rem)/1.15 system-ui;text-align:center;color:#fff;text-shadow:0 0 8px #ff49ba;white-space:nowrap}
+.marquee small{display:block;font-size:.45em;letter-spacing:.15em;color:#60fff1}
+.lounge .club-strip{min-height:3.6rem;justify-content:center;color:#b9c9ec;font-size:.9rem;text-align:center}
+.lounge nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+.lounge nav button{align-self:stretch;margin:0;font-weight:bold;background:linear-gradient(#36235e,#201939);box-shadow:0 3px 0 #090617}
+.lounge nav b{display:block;color:#71ffdf;font-size:1.5rem}
+.lounge nav button:nth-child(even) b{color:#ff88d3}
+.lounge .orbit-os{max-width:min(95vw,31rem);overflow:auto}
+.lounge .orbit-os header{justify-content:space-between}
+.lounge fieldset{min-width:0;margin:0;padding:.45rem;border:0}
+.lounge .pulse-grid,.lounge .signal,.lounge .swaps{display:grid;gap:.25rem;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:.75rem}
+.lounge .pulse-grid button{height:clamp(48px,9vh,76px);font-size:1.45rem;font-weight:900}
+.lounge .pulse-grid button[aria-pressed=true]{color:#100c27;background:#67f8dc;box-shadow:inset 0 -4px #288f99}
+.lounge .signal{grid-template-columns:repeat(6,1fr);text-align:center;color:#ffcb66;font-size:1.55rem}
+.lounge .swaps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lounge .swaps button{padding:.25rem;font-size:1.25rem}
+.lounge .signal.duel{grid-template-columns:repeat(5,1fr)}
+.lounge .signal.duel b{background:#312154;padding:.5rem .1rem;border-radius:.3rem}
+.lounge .signal.duel b.next{outline:2px solid #71ffdf}
+.fox-shop.lounge.café{background:linear-gradient(130deg,#562e45,#27172f);border-color:#d49f66}
+.lounge.café nav button{background:linear-gradient(#70384b,#3c2542)}
+.fox-shop.lounge .orbit-os header button{width:auto;padding:.4rem .85rem;font-size:1rem}
+.fox-shop.lounge .orbit-os h2{font-size:1.35rem}
+.lounge .orbit-os small{display:block;margin:.65rem 0}
+.lounge .orbit-os progress{max-width:100%}

@@ -31,8 +31,15 @@ def refresh(room, event=None):
         "design": 25 * len(s.get("presets", [])),
         "gardening": 25 * len(seeds),
         "building": (50 if s["other"] else 0) + 25 * sum(r["size"] - 1 for r in rooms),
-        "games": 50 * s.get("wins", 0),
+        "games": 50 * s.get("wins", 0) + 25 * s.get("arcade", {}).get("clears", 0),
     }
+    if s.get("arcade", {}).get("card_clears"):
+        # Keep display milestones independent from recurring card-table bonuses.
+        arcade = s["arcade"]
+        bonus = 25 * arcade["card_clears"]
+        previous = arcade.get("cards_bonus", 0)
+        best["cards"] = max(best["cards"], xp.get("cards", 0) - previous) + bonus
+        arcade["cards_bonus"] = bonus
     before = level(sum(xp.values()))
     gains = {}
     for skill, score in best.items():

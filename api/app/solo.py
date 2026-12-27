@@ -2,6 +2,7 @@
 from copy import deepcopy
 from uuid import uuid4
 
+from app.arcade import play
 from app.skills import expand, pairs
 from app.errors import AppError
 from app.room_catalog import allowed, cells, legacy_layout
@@ -126,6 +127,11 @@ def command(room, edit, event):
         r["finish"] = value
     elif key == "expand":
         expand(s, event)
+    elif key in ("visit", "challenge", "solve", "prize"):
+        try:
+            play(s, key, value, event)
+        except ValueError as exc:
+            raise AppError(409, "arcade", str(exc)) from exc
     elif key in ("deal", "pairs"):
         pairs(s, key, value)
     elif key in ("link", "relocate"):

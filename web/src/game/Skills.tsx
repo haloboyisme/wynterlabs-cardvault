@@ -1,8 +1,8 @@
 import type {Solo} from "./solo";
 
 const skills=[
-  ["games","Games","Win a Cosmic Pairs XP round · +50"],
-  ["cards","Cards","Beat your best number of cards on display · +25 per spot"],
+  ["games","Games","Win a Cosmic Pairs XP round · +50. First clear per lounge game each day · +25"],
+  ["cards","Cards","Beat your best number of cards on display · +25 per spot. First daily clear at each card table · +25"],
   ["design","Design","Save a new named room preset · +25"],
   ["building","Building","Connect rooms · +50. Expand a floor · +25"],
   ["gardening","Gardening","Grow each flower for the first time · +25"],
@@ -19,9 +19,11 @@ export function guestSkills(s:Solo,slots:(string|null)[],layout:{display?:string
   const shown=new Set([...slots,...layout.flatMap(p=>p.display??[]),...(s.other?.layout??[]).flatMap(p=>p.display??[])].filter(Boolean));
   const rooms=s.other?[s.room,s.other.room]:[s.room];
   s.blooms=[...new Set([...(s.blooms??[]),...rooms.map(r=>r.seed).filter(Boolean)])];
+  const bonus=(s.arcade?.card_clears??0)*25,previous=s.arcade?.cards_bonus??0;
+  if(s.arcade)s.arcade.cards_bonus=bonus;
   s.xp={
-    games:Math.min(threshold(99),(s.wins??0)*50),
-    cards:Math.max(s.xp?.cards??0,25*Math.max(shown.size,slots.length-2)),
+    games:Math.min(threshold(99),(s.wins??0)*50+(s.arcade?.clears??0)*25),
+    cards:Math.min(threshold(99),bonus+Math.max((s.xp?.cards??0)-previous,25*Math.max(shown.size,slots.length-2))),
     design:25*(s.presets?.length??0),
     building:(s.other?50:0)+25*rooms.reduce((n,r)=>n+r.size-1,0),
     gardening:25*s.blooms.length,

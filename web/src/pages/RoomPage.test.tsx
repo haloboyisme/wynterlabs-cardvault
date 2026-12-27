@@ -706,10 +706,10 @@ it("places a touch selection at release on a phone-sized canvas",()=>{
   }finally{cleanup();vi.unstubAllGlobals();}
 });
 
-it("previews the lounge and applies a room palette with undo",()=>{
+it("previews a bedroom and applies a room palette with undo",()=>{
   cleanup();render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
   const click=(name:string)=>fireEvent.click(screen.getByText(name));
-  click("Build");click("Arcade lounge layout");expect(screen.getByText("Save layout")).toBeEnabled();
+  click("Build");click("Bedroom layout");expect(screen.getByText("Save layout")).toBeEnabled();
   click("Undo");expect(screen.getByText("Save layout")).toBeDisabled();
   click("Exit Build");click("Customize room");click("Designer rooms");click("Winter observatory");
   expect(screen.getByDisplayValue("Glacier")).toBeVisible();
@@ -781,10 +781,12 @@ it("shows pocket contents, honors system motion settings and isolates the cabine
     click("← All apps");click("Settings");
     expect(screen.getByLabelText("Reduce motion")).toBeDisabled();
     expect(screen.getByLabelText(/Sound effects/)).toHaveValue("0");
-    click("Close Phone");click("Build");click("Arcade lounge layout");click("Save layout");click("Exit Build");
-    click("Play at arcade cabinet");
-    expect(await screen.findByRole("dialog",{name:"Arcade"})).toBeVisible();
-    expect(screen.queryByText("← All apps")).toBeNull();click("Close Arcade");
+    click("← All apps");click("Travel");click("Visit Arcade Lounge");
+    await screen.findByText("Neon Arcade Lounge");
+    click("Cosmic Pairs");
+    expect(screen.getByRole("dialog",{name:"Cosmic Pairs"})).toBeVisible();
+    expect(screen.queryByText("← All apps")).toBeNull();click("Close");click("Return home");
+    await screen.findByText("Starlight Card Shop");
   }finally{media.mockRestore();}
 });
 
@@ -855,4 +857,34 @@ it("reveals the player behind fixtures while preserving the foreground hit targe
       expect(scene.rgb[4]).toBe(0);
     }
   }finally{vi.unstubAllGlobals();}
+});
+
+it("keeps a furnished home through a café win and an arcade transfer",async()=>{
+  cleanup();localStorage.clear();
+  const request=vi.spyOn(globalThis,"fetch");
+  try{
+    render(<MemoryRouter><RoomPage demo/></MemoryRouter>);
+    const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+    click("Build");expect(screen.queryByText("Arcade lounge layout")).toBeNull();
+    click("Bedroom layout");click("Save layout");click("Exit Build");
+    click("Phone");click("Travel");click("Visit Card Café");
+    await screen.findByText("Moonrise Card Café");
+    expect(screen.queryByText("Build")).toBeNull();
+    click("Star Draft");
+    const random=vi.spyOn(Math,"random").mockReturnValue(0);
+    try{click("Start round");}finally{random.mockRestore();}
+    await screen.findByText(/Total 0 \/ 13/);
+    for(const n of [1,3,9])click("Card "+n);
+    click("Bank score");
+    await screen.findByText(/920 points · \+1 tickets/);
+    click("Close");click("Phone");click("Travel");click("Visit Arcade Lounge");
+    await screen.findByText("Neon Arcade Lounge");
+    expect(screen.getByText("★ 1 tickets")).toBeVisible();
+    click("Phone");click("Quests");expect(screen.getByText("✓ Star Draft")).toBeVisible();
+    click("Close");click("Return home");
+    await screen.findByText("Starlight Card Shop");
+    expect(screen.getByText("Open drawer · 3, 2")).toBeVisible();
+    expect(screen.getByRole("button",{name:"Spot 1: Moon hare"})).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
+  }finally{request.mockRestore();cleanup();}
 });

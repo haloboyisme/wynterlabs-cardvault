@@ -22,6 +22,31 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.data["room"]["pocket"], {})
         self.assertEqual(room_view({"revision": 0}, [])["pocket"], {})
 
+    def test_arcade_round_trip_and_replay(self):
+        from unittest.mock import patch
+        self.edit("place", card=self.keys[0], slot=0)
+        before = room_view(self.data, self.keys)
+        self.edit("visit", value="cafe")
+        with patch("app.arcade.randbelow", return_value=0):
+            self.edit("challenge", value="draft")
+        game = self.data["room"]["solo"]["arcade"]["round"]
+        picks = "".join(str(next(i for i in range(9) if 1+(1+5*i)%9 == n))
+                        for n in (1, 3, 9))
+        submission = game["id"] + ":" + picks
+        self.edit("solve", value=submission)
+        with self.assertRaises(AppError):
+            self.edit("solve", value=submission)
+        self.edit("visit", value="enter")
+        self.edit("visit", value="leave")
+        after = room_view(self.data, self.keys)
+        for key in ("layout", "slots", "look", "pocket", "theme", "stock"):
+            self.assertEqual(before[key], after[key])
+        self.assertEqual(before["solo"]["room"], after["solo"]["room"])
+        self.assertEqual(after["solo"]["xp"]["cards"], before["solo"]["xp"]["cards"]+25)
+        self.assertEqual(after["solo"]["xp"]["games"], 25)
+        self.assertEqual(after["solo"]["arcade"]["tickets"], 1)
+        self.assertEqual(after["solo"]["arcade"]["best"]["draft"], 920)
+
     def test_progression(self):
         self.keys.extend(str(uuid4()) for _ in range(6))
         for index, key in enumerate(self.keys):

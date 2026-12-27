@@ -1,3 +1,4 @@
+import {colors} from "./arcade";
 import {timeline,turnToward,type Action,type Motion,type Effects} from "./motion";
 import {level,total} from "./Skills";
 import {material} from "./Finishes";
@@ -398,6 +399,11 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         scene.at(tile.x,tile.z,candidate.turn*Math.PI/2);
         for(let i=0;i<4;i++)scene.box(0,.06,i*.09-.14,.09+i*.09,.04,.08,0xffce58);
       }
+    }
+    const glow=solo.arcade?.glow;
+    if(glow&&glow!=="off"&&mode==="Walk"&&!seat){
+      scene.at(x,z);scene.id=-1;
+      for(let i=0;i<16;i++)scene.box(.47*Math.cos(i*Math.PI/8),.04,.47*Math.sin(i*Math.PI/8),.09,.035,.09,colors[glow]);
     }
     if(mode==="Character"){
       scene.center=5;scene.factor=1;scene.zoom=2.25;
@@ -1318,13 +1324,6 @@ export function World({effects,playArcade,cardNames,renderCard,openApps,dock,dev
         <button disabled={!history.length} onClick={()=>{redo([...future,layout]);arrange(history[history.length-1]);remember(history.slice(0,-1));pick(-1);tell("");}}>Undo</button>
         <button disabled={!future.length} onClick={()=>{remember([...history,layout]);arrange(future.at(-1)!);redo(future.slice(0,-1));pick(-1);choose("");}}>Redo build</button>
         </div><div className="room-templates"><button onClick={()=>update(bedroom())}>Bedroom layout</button>
-        <button onClick={()=>update([
-          {kind:"console",x:1,z:1,turn:0,tint:"#f475b8"},{kind:"console",x:2,z:1,turn:0,tint:"#55d6ca"},
-          {kind:"speaker",x:0,z:1,turn:0},{kind:"speaker",x:3,z:1,turn:0},
-          {kind:"sofa",x:1,z:4,turn:0,tint:"#8173ef"},{kind:"lamp",x:4,z:4,turn:0},
-          {kind:"case",x:9,z:1,turn:0},{kind:"computer",x:7,z:4,turn:0},
-          {kind:"books",x:9,z:4,turn:0},{kind:"chair",x:7,z:6,turn:0},{kind:"desk",x:4,z:1,turn:0}
-        ])}>Arcade lounge layout</button>
         <button onClick={()=>update(starter().layout.map(p=>({...p,x:11-p.x-size(p)[0],turn:0})))}>Mirror studio</button>
         <button onClick={()=>update(starter().layout)}>Starter layout</button></div>
       </>:<div className="closet">{(Object.keys(choices) as (keyof Look)[]).map(cat=><label key={cat}>

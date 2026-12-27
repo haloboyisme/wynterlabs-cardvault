@@ -19,7 +19,7 @@ Place multiple store fixtures within the 32-piece room budget. Shelves hold six 
 
 ## Phase 4 closeout and Phase 5 — Living World & Avatar Interactions
 
-**2.7.47 · Phase 4 playtest.** Check mouse release, touch placement, wall snapping in each corner and the dotted avatar silhouette. In Build try Arcade lounge and the new furniture trims. In Customize room preview three Designer rooms. Automated input tests cover a scaled touch canvas and standard controller wall controls. Physical phones, tablets and controllers still need hands-on testing.
+**2.7.47 · Phase 4 playtest.** Check mouse release, touch placement, wall snapping in each corner and the dotted avatar silhouette. Try the furniture trims in Build. The lounge moved to Travel in 2.7.51. In Customize room preview three Designer rooms. Automated input tests cover a scaled touch canvas and standard controller wall controls. Physical phones, tablets and controllers still need hands-on testing.
 
 **Phase 5.1 · First release in 2.7.47.** Room clicks and object menus now route to usable tiles. Door travel and the phone quest lamp use walking too. Drawer reach and slide are the first paired animation. Display management shortcuts and computer lighting remain remote. Check every remaining shortcut, including greenhouse planting, before calling all interactions complete.
 
@@ -155,10 +155,11 @@ Keep a small project board with **Continue**, **Try something new** and **Just d
 
 ### Arcade Lounge
 
-**Phase 6 · Solo travel first (planned).** Open Phone → Travel → Arcade Lounge to visit a dedicated venue. Return Home restores the same room and furnishings. Retire the lounge preset from Build while keeping Neon Arcade decor and individual cabinets available for home use. Preserve previously saved layouts. Prompt to save or cancel pending edits before travel.
+**Phase 6 · 2.7.51.** Phone → Travel in Walk mode opens two solo locations. The lounge has six arcade cabinets, computers, a Star Draft table and a sofa. The café adds Five Stars against Mina. Pip sells cosmetic glows. The retired lounge template no longer replaces furniture. Existing layouts remain editable. Visiting uses a separate scene. Return home and page reload both restore the original room. Unbanked moves reset when a board closes.
 
-- Fill the venue with rows of playable cabinets, connected computer stations, tech exhibits, card tables and relaxed seating. Walk up to use each station. Let a solo visitor play Cosmic Pairs, try new games as they arrive or practice at a table.
-- Keep venue furniture separate from player inventory. Test a round trip, reload and interrupted connection from a furnished home. Verify positions, displays, pocket counts and room rank remain unchanged.
+**Phase 7 · First release.** Earn 25 Games XP and a ticket per first clear of each of the four city challenges per UTC day. Card tables add 25 Cards XP. The fourth daily clear adds two tickets and the sixth weekly stamp adds five. Monday begins a new week. Personal bests, ownership and the latest 100 ticket receipts persist for signed-in players. Guests practice in memory. Cosmic Pairs keeps its separate XP rounds. Next work includes broader skill milestones, collectible rewards and an independent transaction ledger before any exchange of valuables.
+
+**Phase 8 · First release.** Try both venues, talk to Pip and Mina, play solo, use a computer or rest. Add more locations, rotating customers and longer character stories after playtesting. Shared spaces still depend on the multiplayer checks below.
 
 **Town and play · Social lounge (planned).** After the [multiplayer checks](#when-to-start-multiplayer) and moderation safeguards, let players opt into a shared lounge, meet friends, chat, relax, invite others to a cabinet or play together. Keep solo visits available. Show open seats and busy stations.
 

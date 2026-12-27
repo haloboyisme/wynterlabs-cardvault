@@ -42,7 +42,7 @@ function shuffle(){
   }
   return cards;
 }
-function Pairs({solo,task,busy}:{solo:Solo;task:TaskFn;busy:boolean}){
+export function Pairs({solo,task,busy}:{solo:Solo;task:TaskFn;busy:boolean}){
   const [deck,deal]=useState(()=>solo.round?Array.from(solo.round.deck,k=>["☾","✿","♣","☀"][+k]):shuffle()),[up,flip]=useState<number[]>([]),[found,keep]=useState<number[]>([]),[turns,count]=useState(0);
   useEffect(()=>{
     if(up.length!==2)return;
@@ -83,9 +83,9 @@ function Settings({roomName,resetRoom}:{roomName:string;resetRoom:()=>void}){
   </section>;
 }
 
-type Props={effects:Effects;arcade:boolean;inventory:ReactNode;solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
+type Props={lounge:ReactNode;goals:ReactNode;effects:Effects;arcade:boolean;inventory:ReactNode;solo:Solo;task:TaskFn;achievements:ReactNode;display:ReactNode;roomName:string;resetRoom:()=>void;scene:ReactNode;startQuests:boolean;device:Device;close:()=>void;quests:(target:HTMLDivElement|null)=>void;walk:boolean;go:(target:Device|"Walk"|"Cards"|"Travel")=>void;
   journal:ReactNode;lighting:ReactNode;activity:ReactNode;destination:string;rank:number;notice:string;busy:boolean};
-export function Devices({effects,arcade,inventory,solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
+export function Devices({lounge,goals,effects,arcade,inventory,solo,task,achievements,display,roomName,resetRoom,scene,startQuests,device,close,quests,walk,go,journal,lighting,activity,destination,rank,notice,busy}:Props){
   const [app,launch]=useState<App|null>(arcade?"Games":startQuests&&device==="Phone"?"Quests":null);
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null);
   const pc=device==="Computer";
@@ -108,13 +108,13 @@ export function Devices({effects,arcade,inventory,solo,task,achievements,display
         launch(name);
       }}><Icon name={name}/>{name}</button>)}</div></>}
     {app==="Achievements"&&achievements}
-    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/></fieldset>{scene}</>}
+    {!pc&&app==="Quests"&&<><fieldset disabled={busy}><div ref={quests}/>{goals}</fieldset>{scene}</>}
     {app==="Inventory"&&inventory}
     {app==="Skills"&&<Skills solo={solo}/>}
     {app==="Games"&&<Pairs key={solo.round?.id??"practice"} solo={solo} task={task} busy={busy}/>}
     {app==="Journal"&&<div onClick={e=>{if((e.target as Element).closest("button"))close();}}>{journal}</div>}
     {app==="Travel"&&<section><h3>My rooms</h3>{destination?<button onClick={()=>go("Travel")}>Visit {destination}</button>:<p>Complete a quest and connect the greenhouse to visit it.</p>}
-      <p>World map · Coming later</p></section>}
+      {!pc&&lounge}</section>}
     {app==="Display"&&<fieldset disabled={busy}>{display}</fieldset>}
     {!pc&&app==="Settings"&&<fieldset disabled={busy}><label><input type="checkbox" checked={effects.reduced} disabled={effects.system} onChange={e=>effects.motion(e.target.checked)}/> Reduce motion</label>
       <label>Sound effects · {effects.volume}%<input type="range" min="0" max="100" value={effects.volume} onChange={e=>effects.volumeTo(+e.target.value)}/></label>

@@ -1,0 +1,109 @@
+"""Solo arcade. Called under the Studio revision lock. No client scores or balances."""
+from datetime import datetime, timezone
+from secrets import randbelow, token_hex
+
+GAMES = ("lights", "rail", "draft", "duel")
+PRICES = {"mint": 3, "sunset": 6, "nova": 10}
+MASKS = (11, 23, 38, 89, 186, 308, 200, 464, 416)
+
+
+def score(game, seed, moves):
+    if not 1 <= len(moves) <= 20 or any(c not in "012345678" for c in moves):
+        return 0
+    steps = list(map(int, moves))
+    if game == "lights":
+        grid = seed
+        for i in steps:
+            grid ^= MASKS[i]
+        return 1100 - 50 * len(steps) if not grid else 0
+    if game == "rail":
+        rail = list(range(1, 7))
+        for n in range(6, 1, -1):
+            i = seed % n
+            seed //= n
+            rail[i], rail[n-1] = rail[n-1], rail[i]
+        for i in steps:
+            if i > 4:
+                return 0
+            rail[i], rail[i+1] = rail[i+1], rail[i]
+        return 1100 - 50 * len(steps) if rail == sorted(rail) else 0
+    if game == "duel" and sorted(steps) == list(range(5)):
+        opponent = list(range(5))
+        for n in range(5, 1, -1):
+            seed, i = divmod(seed, n)
+            opponent[i], opponent[n-1] = opponent[n-1], opponent[i]
+        wins = sum(x > y for x, y in zip(steps, opponent))
+        return 250 * wins if wins >= 3 else 0
+    if game == "draft" and len(steps) == 3 and len(set(steps)) == 3:
+        values = [1 + (seed + 5*i) % 9 for i in steps]
+        if sum(values) == 12 + seed % 7:
+            return 600 + 40 * (max(values) - min(values))
+    return 0
+
+
+def play(s, action, value, event, now=None):
+    now = now or datetime.now(timezone.utc)
+    day, week = now.date().isoformat(), now.strftime("%G-W%V")
+    a = s.setdefault("arcade", {})
+    event.update(location=a.get("venue", "arcade"))
+    if action == "visit":
+        if value not in ("enter", "leave", "cafe"):
+            raise ValueError("Unknown destination.")
+        if value != "leave":
+            a["visits"] = a.get("visits", 0) + 1
+            a["venue"] = event["location"] = "cafe" if value == "cafe" else "arcade"
+        else:
+            a.pop("venue", None)
+        return
+    if action == "challenge":
+        if value not in GAMES:
+            raise ValueError("Choose a cabinet or card table.")
+        a["round"] = dict(id=token_hex(8), game=value, seed=1 + randbelow(511))
+        return
+    if action == "prize":
+        owned = a.setdefault("owned", [])
+        if value not in PRICES and value != "off":
+            raise ValueError("Unknown glow.")
+        if value != "off" and value not in owned:
+            cost = PRICES[value]
+            if a.get("tickets", 0) < cost:
+                raise ValueError("Earn more tickets first.")
+            a["tickets"] -= cost
+            owned.append(value)
+            event["spent"] = cost
+            receipt(a, event, value, -cost, now)
+        a["glow"] = value
+        return
+    token, _, moves = value.partition(":")
+    game = a.get("round")
+    if action != "solve" or not game or token != game["id"]:
+        raise ValueError("Start a fresh challenge.")
+    key = game["game"]
+    points = score(key, game["seed"], moves)
+    if not points:
+        raise ValueError("Finish the puzzle before banking a score.")
+    del a["round"]
+    best = a.setdefault("best", {})
+    best[key] = max(points, best.get(key, 0))
+    if a.get("day") != day:
+        a.update(day=day, today=[])
+    if a.get("week") != week:
+        a.update(week=week, stamps=0)
+    earned = 0
+    if key not in a["today"]:
+        a["today"].append(key)
+        a["stamps"] += 1
+        earned = 1 + (2 if len(a["today"]) == len(GAMES) else 0) + (5 if a["stamps"] == 6 else 0)
+        a["tickets"] = a.get("tickets", 0) + earned
+        a["clears"] = a.get("clears", 0) + 1
+        if key in ("draft", "duel"):
+            a["card_clears"] = a.get("card_clears", 0) + 1
+        receipt(a, event, key, earned, now)
+    a["last"] = dict(game=key, score=points, earned=earned)
+    event.update(game=key, score=points, tickets=earned)
+
+def receipt(a, event, item, delta, now):
+    row = dict(at=now.isoformat(), item=item, delta=delta, balance=a["tickets"],
+               revision=event.get("revision"))
+    a["receipts"] = [row, *a.get("receipts", [])[:99]]
+    event.update(balance=a["tickets"], before=a["tickets"] - delta)

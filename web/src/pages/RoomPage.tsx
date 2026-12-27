@@ -1,3 +1,4 @@
+import {Lounge,Goals} from "../game/Lounge";
 import {useRoomEffects} from "../game/motion";
 import {guestSkills,total,level} from "../game/Skills";
 import {Devices,Dock,hasInternet,type Device} from "../game/Devices";
@@ -32,6 +33,7 @@ export function RoomPage({demo=false}:{demo?:boolean}){
 
 function Shop({demo}:{demo:boolean}){
   const effects=useRoomEffects();
+  const [away,travel]=useState<"enter"|"cafe"|null>(null);
   const [arcade,playArcade]=useState(false);
   const [room,setRoom]=useState<Room|null>(demo?{...starter(),solo:{...initial(),xp:{cards:25}},avatar:0,theme:4,slots:["moon",null],events:[],revision:0}:null);
   const [cards,setCards]=useState<Cards>(demo?samples:{});
@@ -150,6 +152,14 @@ function Shop({demo}:{demo:boolean}){
       return true;
     }catch(e){say(errorText(e));return false;}finally{lock(false);}
   }
+  async function visit(enter:"enter"|"cafe"|null){
+    if(busy||mode!=="Walk"||draft)return;
+    if(await task("visit",enter??"leave")){
+      closeDevice();focusRoom(false);travel(enter);
+    }
+  }
+  if(away)return <Lounge key={away} place={away} travel={visit} demo={demo} solo={solo} look={room.look} addons={addons} effects={effects}
+    busy={busy} task={task} notice={notice} leave={()=>void visit(null)}/>;
   const cardPicker=<div>
         {room.slots[slot]?<><p>{cards[room.slots[slot]!]}</p><button onClick={()=>edit({action:"clear",slot})}>Remove from display</button></>:<p>Choose a card to display here.</p>}
         <label>Find a card<input type="search" value={search} onChange={e=>filter(e.target.value)} placeholder="Name, set or number"/></label>
@@ -160,7 +170,11 @@ function Shop({demo}:{demo:boolean}){
   const style=room.theme===4?"arcade":"gallery";
   return <section className={"fox-shop night-house studio33 "+(effects.reduced?"still-room ":"")+style+(wide?" wide-room":"")+" sky-"+room.theme+" fur-"+room.avatar}>
     {!device&&moments.scene}
-    {(device||arcade)&&<Devices effects={effects} arcade={arcade} inventory={<section>
+    {(device||arcade)&&<Devices goals={<Goals data={solo.arcade??{}}/>} lounge={<section>
+      <h3>Starlight City</h3><button disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("enter")}>Visit Arcade Lounge</button>
+      <button disabled={busy||mode!=="Walk"||!!draft} onClick={()=>visit("cafe")}>Visit Card Café</button>
+      <p>{mode!=="Walk"||draft?"Finish or discard your preview and switch to Walk before traveling.":"Solo games, card practice and prizes. Your room stays as you left it."}</p>
+    </section>} effects={effects} arcade={arcade} inventory={<section>
       <h3>In your pocket</h3>
       {Object.entries(room.pocket??{}).some(([,n])=>n>0)?
         Object.entries(room.pocket??{}).filter(([,n])=>n>0).map(([kind,n])=><p key={kind}>{kind} × {n}</p>):

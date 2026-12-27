@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.51 — A night in Starlight City
+
+- Visit Neon Arcade Lounge and Moonrise Card Café from Phone → Travel in Walk mode. The old lounge layout button is retired. Existing home layouts and Neon Arcade finishes are preserved.
+- Solve Neon Grid, sort Signal Shuffle, practice Star Draft or challenge Mina at Five Stars. Cosmic Pairs remains available. Right-click a venue computer to see records and recent ticket activity.
+- Earn tickets, Games XP and card-table Cards XP on daily first clears. Check Phone → Quests for daily and weekly bonuses. Pip offers three permanent cosmetic glows.
+- Account scores are calculated from submitted moves under the Studio revision lock. Guest scores last for the session. No multiplayer or real-world trading is enabled.
+
 ## 2.7.50 — Phase 5 interaction polish
 
 - See where your avatar will stand and which approach needs clearing. Cancel during the walk or final pose. Repeated taps on furniture no longer restart the walk.
